@@ -1,4 +1,48 @@
+# ============================================================
+# KucingKita — files that must never be committed
+# ============================================================
+
+# --- Android / Gradle build output ---
 build/
+*/build/
 .gradle/
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# --- Machine-specific config (local.properties holds an absolute SDK path) ---
 local.properties
+
+# --- Signing material: never commit keys or their passwords ---
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+keystore.properties
+signing.properties
+
+# --- Logs, crash dumps, profiler output ---
 *.log
+build-*.log
+hs_err_pid*
+*.hprof
+
+# --- IDE / editor ---
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.DS_Store
+Thumbs.db
+
+# --- Local scratch files ---
+*.tmp
+notes.local.md
