@@ -6,6 +6,8 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+/* ---------- kucing sendiri ---------- */
+
 /** gender: 0 = tak pasti, 1 = jantan, 2 = betina */
 @Entity(tableName = "cats")
 data class Cat(
@@ -73,7 +75,20 @@ data class VetRecord(
     @ColumnInfo(defaultValue = "0") val done: Boolean = false,
 )
 
-/** Kucing jalanan / komuniti. */
+/* ---------- kucing jalanan ---------- */
+
+/** status TNR: 0 tak pasti, 1 belum neuter, 2 dah plan, 3 dalam pemulihan, 4 dah neuter */
+object Tnr {
+    const val TAK_PASTI = 0
+    const val BELUM = 1
+    const val DAH_PLAN = 2
+    const val PEMULIHAN = 3
+    const val DAH_NEUTER = 4
+    val labels = listOf("Tak pasti", "Belum neuter", "Dah plan", "Dalam pemulihan", "Dah neuter")
+    fun label(v: Int) = labels.getOrElse(v) { labels[0] }
+}
+
+/** sex: 0 tak pasti, 1 jantan, 2 betina */
 @Entity(tableName = "strays")
 data class StrayCat(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -85,39 +100,133 @@ data class StrayCat(
     val neuterDateMillis: Long? = null,
     val procedure: String = "",
     val clinic: String = "",
+    @ColumnInfo(defaultValue = "") val markings: String = "",
+    @ColumnInfo(defaultValue = "") val estimatedAge: String = "",
+    @ColumnInfo(defaultValue = "0") val sex: Int = 0,
+    @ColumnInfo(defaultValue = "0") val tnrStatus: Int = Tnr.TAK_PASTI,
+    val tnrDateMillis: Long? = null,
+    val tnrCostRm: Double? = null,
+    val tnrPhotoPath: String? = null,
+    @ColumnInfo(defaultValue = "") val tnrNotes: String = "",
+    val tnrFollowUpMillis: Long? = null,
 )
 
 @Entity(tableName = "spots")
 data class Spot(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
+    /** keterangan lokasi (teks bebas, boleh tanpa koordinat) */
     val area: String = "",
+    val photoPath: String? = null,
+    val lat: Double? = null,
+    val lon: Double? = null,
+    @ColumnInfo(defaultValue = "") val notes: String = "",
+    @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
+)
+
+/** kaitan kucing jalanan dengan spot makan (banyak ke banyak) */
+@Entity(
+    tableName = "cat_spots",
+    primaryKeys = ["strayId", "spotId"],
+    foreignKeys = [
+        ForeignKey(StrayCat::class, ["id"], ["strayId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(Spot::class, ["id"], ["spotId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("spotId")],
+)
+data class CatSpot(
+    val strayId: Long,
+    val spotId: Long,
 )
 
 @Entity(
     tableName = "sightings",
-    foreignKeys = [ForeignKey(StrayCat::class, ["id"], ["strayId"], onDelete = ForeignKey.CASCADE)],
-    indices = [Index("strayId")],
+    foreignKeys = [
+        ForeignKey(StrayCat::class, ["id"], ["strayId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(Spot::class, ["id"], ["spotId"], onDelete = ForeignKey.SET_NULL),
+    ],
+    indices = [Index("strayId"), Index("spotId")],
 )
 data class Sighting(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val strayId: Long,
     val timeMillis: Long,
+    /** keterangan tempat (boleh tanpa GPS) */
     val place: String,
+    val note: String = "",
+    val lat: Double? = null,
+    val lon: Double? = null,
+    val accuracy: Float? = null,
+    val spotId: Long? = null,
+    val photoPath: String? = null,
+    @ColumnInfo(defaultValue = "") val appetite: String = "",
+    @ColumnInfo(defaultValue = "") val behaviour: String = "",
+    @ColumnInfo(defaultValue = "") val health: String = "",
+)
+
+/** Satu log bagi makan (boleh untuk spot = kumpulan, atau kucing individu). */
+@Entity(
+    tableName = "feed_events",
+    foreignKeys = [ForeignKey(Spot::class, ["id"], ["spotId"], onDelete = ForeignKey.SET_NULL)],
+    indices = [Index("spotId")],
+)
+data class FeedEvent(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val timeMillis: Long,
+    val spotId: Long? = null,
+    /** Makanan kering / Makanan basah / Campur */
+    val foodType: String = "Makanan kering",
+    val quantity: String = "",
+    val unit: String = "g",
+    @ColumnInfo(defaultValue = "0") val unknownCats: Int = 0,
+    @ColumnInfo(defaultValue = "0") val water: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val cleaned: Boolean = false,
+    val photoPath: String? = null,
+    val note: String = "",
+)
+
+/** Siapa yang hadir dalam satu log, dan sama ada betul-betul makan. */
+@Entity(
+    tableName = "feed_participants",
+    foreignKeys = [
+        ForeignKey(FeedEvent::class, ["id"], ["feedId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(StrayCat::class, ["id"], ["strayId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("feedId"), Index("strayId")],
+)
+data class FeedParticipant(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val feedId: Long,
+    val strayId: Long,
+    @ColumnInfo(defaultValue = "1") val eating: Boolean = true,
+)
+
+/** type: "water" = isi air, "clean" = bersihkan kawasan */
+@Entity(
+    tableName = "spot_logs",
+    foreignKeys = [ForeignKey(Spot::class, ["id"], ["spotId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("spotId")],
+)
+data class SpotLog(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val spotId: Long,
+    val timeMillis: Long,
+    val type: String,
     val note: String = "",
 )
 
 @Entity(
-    tableName = "stray_feedings",
-    foreignKeys = [ForeignKey(StrayCat::class, ["id"], ["strayId"], onDelete = ForeignKey.CASCADE)],
-    indices = [Index("strayId")],
+    tableName = "spot_schedules",
+    foreignKeys = [ForeignKey(Spot::class, ["id"], ["spotId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("spotId")],
 )
-data class StrayFeeding(
+data class SpotSchedule(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val strayId: Long,
-    val timeMillis: Long,
-    val food: String,
-    val amount: String = "",
+    val spotId: Long,
+    val hour: Int,
+    val minute: Int,
+    val label: String,
+    @ColumnInfo(defaultValue = "1") val enabled: Boolean = true,
 )
 
 @Entity(
@@ -141,5 +250,5 @@ data class CareMember(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val strayId: Long,
     val name: String,
-    val role: String = "Feeder",
+    val role: String,
 )

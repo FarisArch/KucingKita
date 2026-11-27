@@ -5,8 +5,12 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kucingkita.app.data.*
+import com.kucingkita.app.location.Fix
+import com.kucingkita.app.location.Loc
 import com.kucingkita.app.reminder.cancelFeed
+import com.kucingkita.app.reminder.cancelSpotFeed
 import com.kucingkita.app.reminder.scheduleFeed
+import com.kucingkita.app.reminder.scheduleSpotFeed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -14,21 +18,32 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 
-@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 enum class Mode { OWNED, STRAY }
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AppViewModel(private val app: Application) : AndroidViewModel(app) {
-    private val repo = CatRepository(AppDb.get(app).dao())
+    private val repo = CatRepository(AppDb.get(app))
     private val prefs = app.getSharedPreferences("kucingkita", 0)
+
+    /* ---------- mod ---------- */
     private val _mode = MutableStateFlow(if (prefs.getString("mode", "owned") == "stray") Mode.STRAY else Mode.OWNED)
     val mode: StateFlow<Mode> = _mode
     fun setMode(m: Mode) {
         _mode.value = m
         prefs.edit().putString("mode", if (m == Mode.STRAY) "stray" else "owned").apply()
     }
+
+    /** Berapa hari tanpa sighting dianggap "tak nampak" (boleh ubah di Profil). */
+    private val _notSeenDays = MutableStateFlow(prefs.getInt("not_seen_days", 14))
+    val notSeenDays: StateFlow<Int> = _notSeenDays
+    fun setNotSeenDays(days: Int) {
+        _notSeenDays.value = days
+        prefs.edit().putInt("not_seen_days", days).apply()
+    }
+
+    /* ---------- kucing sendiri ---------- */
     val cats = repo.cats
     private val selectedId = MutableStateFlow<Long?>(null)
-    /** Kucing terpilih, atau kucing pertama kalau belum pilih / yang dipilih dah dipadam. */
     val selected: StateFlow<Cat?> = combine(cats, selectedId) { l, id -> l.firstOrNull { it.id == id } ?: l.firstOrNull() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     fun select(id: Long) { selectedId.value = id }
@@ -40,10 +55,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun add(c: Cat) = viewModelScope.launch { selectedId.value = repo.add(c) }
     fun update(c: Cat) = viewModelScope.launch { repo.update(c) }
-    fun remove(c: Cat) = viewModelScope.launch {
-        repo.remove(c)
-        // alarm yang tinggal akan diabaikan oleh receiver bila kucing dah tiada
-    }
+    fun remove(c: Cat) = viewModelScope.launch { repo.remove(c) }
     fun add(f: FeedingLog) = viewModelScope.launch { repo.add(f) }
     fun remove(f: FeedingLog) = viewModelScope.launch { repo.remove(f) }
     fun add(w: WeightLog) = viewModelScope.launch { repo.add(w) }
@@ -51,7 +63,6 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     fun add(v: VetRecord) = viewModelScope.launch { repo.add(v) }
     fun remove(v: VetRecord) = viewModelScope.launch { repo.remove(v) }
     fun setDone(v: VetRecord, done: Boolean) = viewModelScope.launch { repo.setDone(v, done) }
-
     fun add(s: FeedingSchedule) = viewModelScope.launch {
         val id = repo.add(s)
         if (s.enabled) scheduleFeed(app, s.copy(id = id))
@@ -60,40 +71,82 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         repo.update(s.copy(enabled = on))
         if (on) scheduleFeed(app, s) else cancelFeed(app, s.id)
     }
-    fun remove(s: FeedingSchedule) = viewModelScope.launch {
-        cancelFeed(app, s.id); repo.remove(s)
-    }
+    fun remove(s: FeedingSchedule) = viewModelScope.launch { cancelFeed(app, s.id); repo.remove(s) }
 
-    // ---- mod stray ----
+    /* ---------- kucing jalanan ---------- */
     val strays = repo.strays
     val spots = repo.spots
+    val catSpots = repo.catSpots
+    val allSightings = repo.allSightings()
+    val allHealth = repo.allHealthNotes()
+    val allSpotLogs = repo.allSpotLogs()
+    val feedEvents = repo.feedEvents()
+    val allParticipants = repo.allParticipants()
+    val catsEatingToday = repo.catsEatingSince(todayStart()).onStart { emit(0) }
+
     private val strayId = MutableStateFlow<Long?>(null)
-    val stray: StateFlow<StrayCat?> = combine(strays, strayId) { l, id ->
-        l.firstOrNull { it.id == id } ?: l.firstOrNull()
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val stray: StateFlow<StrayCat?> = combine(strays, strayId) { l, id -> l.firstOrNull { it.id == id } ?: l.firstOrNull() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     fun selectStray(id: Long) { strayId.value = id }
 
     val selSightings = stray.flatMapLatest { s -> s?.let { repo.sightings(it.id) } ?: flowOf(emptyList()) }
-    val selStrayFeedings = stray.flatMapLatest { s -> s?.let { repo.strayFeedings(it.id) } ?: flowOf(emptyList()) }
     val selHealth = stray.flatMapLatest { s -> s?.let { repo.healthNotes(it.id) } ?: flowOf(emptyList()) }
+    val selCatFeeds = stray.flatMapLatest { s -> s?.let { repo.feedEventsForCat(it.id) } ?: flowOf(emptyList()) }
+    val selCatParticipants = stray.flatMapLatest { s -> s?.let { repo.participantsForCat(it.id) } ?: flowOf(emptyList()) }
     val members = stray.flatMapLatest { s -> s?.let { repo.careMembers(it.id) } ?: flowOf(emptyList()) }
-    val fedToday = repo.fedSince(todayStart())
-    val allHealth = repo.allHealthNotes()
-    val allSightings = repo.allSightings()
+    val selStraySpots = combine(spots, catSpots, stray) { sp, cs, s ->
+        if (s == null) emptyList() else sp.filter { p -> cs.any { it.strayId == s.id && it.spotId == p.id } }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    fun addStray(s: StrayCat) = viewModelScope.launch { strayId.value = repo.add(s) }
-    fun updateStray(s: StrayCat) = viewModelScope.launch { repo.update(s) }
+    val selSpotIds = catSpots.map { list -> list }
+    private val spotId = MutableStateFlow<Long?>(null)
+    val spot: StateFlow<Spot?> = combine(spots, spotId) { l, id -> l.firstOrNull { it.id == id } ?: l.firstOrNull() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    fun selectSpot(id: Long) { spotId.value = id }
+    val selSpotSchedules = spot.flatMapLatest { s -> s?.let { repo.spotSchedules(it.id) } ?: flowOf(emptyList()) }
+    val selSpotLogs = spot.flatMapLatest { s -> s?.let { repo.spotLogs(it.id) } ?: flowOf(emptyList()) }
+    val selSpotFeeds = spot.flatMapLatest { s -> s?.let { repo.feedEventsForSpot(it.id) } ?: flowOf(emptyList()) }
+    val selSpotSightings = spot.flatMapLatest { s -> s?.let { repo.sightingsForSpot(it.id) } ?: flowOf(emptyList()) }
+
+    fun addStray(s: StrayCat, spotIds: List<Long>) = viewModelScope.launch {
+        strayId.value = repo.saveStrayWithSpots(s, spotIds)
+    }
+    fun updateStray(s: StrayCat, spotIds: List<Long>) = viewModelScope.launch { repo.saveStrayWithSpots(s, spotIds) }
     fun removeStray(s: StrayCat) = viewModelScope.launch { repo.remove(s) }
-    fun addSpot(p: Spot) = viewModelScope.launch { repo.add(p) }
+
+    fun addSpot(p: Spot): kotlinx.coroutines.Job = viewModelScope.launch { spotId.value = repo.add(p) }
+    fun updateSpot(p: Spot) = viewModelScope.launch { repo.update(p) }
+    fun archiveSpot(p: Spot, archived: Boolean) = viewModelScope.launch { repo.update(p.copy(archived = archived)) }
     fun removeSpot(p: Spot) = viewModelScope.launch { repo.remove(p) }
+    fun linkCatToSpot(strayId: Long, spotId: Long) = viewModelScope.launch { repo.add(CatSpot(strayId, spotId)) }
+    fun unlinkCatFromSpot(strayId: Long, spotId: Long) = viewModelScope.launch { repo.removeCatSpot(strayId, spotId) }
+
     fun addSighting(s: Sighting) = viewModelScope.launch { repo.add(s) }
+    fun updateSighting(s: Sighting) = viewModelScope.launch { repo.update(s) }
     fun removeSighting(s: Sighting) = viewModelScope.launch { repo.remove(s) }
-    fun addStrayFeeding(f: StrayFeeding) = viewModelScope.launch { repo.add(f) }
-    fun removeStrayFeeding(f: StrayFeeding) = viewModelScope.launch { repo.remove(f) }
     fun addHealth(h: HealthNote) = viewModelScope.launch { repo.add(h) }
     fun removeHealth(h: HealthNote) = viewModelScope.launch { repo.remove(h) }
     fun addMember(m: CareMember) = viewModelScope.launch { repo.add(m) }
     fun removeMember(m: CareMember) = viewModelScope.launch { repo.remove(m) }
+    fun addSpotLog(l: SpotLog) = viewModelScope.launch { repo.add(l) }
+    fun removeSpotLog(l: SpotLog) = viewModelScope.launch { repo.remove(l) }
+
+    /** Satu log = satu feed_event + peserta. Takkan berganda dalam sejarah/statistik. */
+    fun addFeed(event: FeedEvent, participants: List<FeedParticipant>) = viewModelScope.launch { repo.addFeed(event, participants) }
+    fun removeFeed(e: FeedEvent) = viewModelScope.launch { repo.deleteFeed(e) }
+
+    fun addSpotSchedule(s: SpotSchedule) = viewModelScope.launch {
+        val id = repo.add(s)
+        if (s.enabled) scheduleSpotFeed(app, s.copy(id = id))
+    }
+    fun toggleSpotSchedule(s: SpotSchedule, on: Boolean) = viewModelScope.launch {
+        repo.update(s.copy(enabled = on))
+        if (on) scheduleSpotFeed(app, s) else cancelSpotFeed(app, s.id)
+    }
+    fun removeSpotSchedule(s: SpotSchedule) = viewModelScope.launch { cancelSpotFeed(app, s.id); repo.remove(s) }
+
+    /* ---------- lokasi ---------- */
+    suspend fun currentFix(timeoutMs: Long = 15_000): Fix? = Loc.current(app, timeoutMs)
 
     suspend fun storePhoto(uri: Uri): String? = withContext(Dispatchers.IO) { savePhoto(app, uri) }
 }

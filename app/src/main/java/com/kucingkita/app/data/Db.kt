@@ -5,12 +5,18 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
+import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.coroutines.flow.Flow
 
 @Database(
-    entities = [Cat::class, FeedingLog::class, FeedingSchedule::class, WeightLog::class, VetRecord::class,
-        StrayCat::class, Spot::class, Sighting::class, StrayFeeding::class, HealthNote::class, CareMember::class],
-    version = 4,
+    entities = [
+        Cat::class, FeedingLog::class, FeedingSchedule::class, WeightLog::class, VetRecord::class,
+        StrayCat::class, Spot::class, CatSpot::class, Sighting::class,
+        FeedEvent::class, FeedParticipant::class, SpotLog::class, SpotSchedule::class,
+        HealthNote::class, CareMember::class,
+    ],
+    version = 5,
     exportSchema = true,
 )
 abstract class AppDb : RoomDatabase() {
@@ -20,7 +26,8 @@ abstract class AppDb : RoomDatabase() {
         @Volatile private var inst: AppDb? = null
         fun get(ctx: Context): AppDb = inst ?: synchronized(this) {
             inst ?: Room.databaseBuilder(ctx.applicationContext, AppDb::class.java, "kucingkita.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { inst = it }
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .build().also { inst = it }
         }
     }
 }
@@ -44,7 +51,6 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_feeding_schedules_catId ON feeding_schedules (catId)")
     }
 }
-
 
 val MIGRATION_3_4 = object : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -81,8 +87,111 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     }
 }
 
-/** Single access point for data. Swap/extend this for cloud sync later. */
-class CatRepository(private val dao: AppDao) {
+/**
+ * v5: lokasi (GPS), spot makan lebih lengkap, log makan berkumpulan, sighting geotag, TNR 5 status.
+ * stray_feedings dipindahkan ke feed_events + feed_participants (satu sumber, tiada statistik berganda).
+ */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // --- spot makan ---
+        db.execSQL("ALTER TABLE spots ADD COLUMN photoPath TEXT")
+        db.execSQL("ALTER TABLE spots ADD COLUMN lat REAL")
+        db.execSQL("ALTER TABLE spots ADD COLUMN lon REAL")
+        db.execSQL("ALTER TABLE spots ADD COLUMN notes TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE spots ADD COLUMN archived INTEGER NOT NULL DEFAULT 0")
+
+        // --- kucing jalanan: tanda, umur anggaran, jantina, TNR ---
+        db.execSQL("ALTER TABLE strays ADD COLUMN markings TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE strays ADD COLUMN estimatedAge TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE strays ADD COLUMN sex INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE strays ADD COLUMN tnrStatus INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE strays ADD COLUMN tnrDateMillis INTEGER")
+        db.execSQL("ALTER TABLE strays ADD COLUMN tnrCostRm REAL")
+        db.execSQL("ALTER TABLE strays ADD COLUMN tnrPhotoPath TEXT")
+        db.execSQL("ALTER TABLE strays ADD COLUMN tnrNotes TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE strays ADD COLUMN tnrFollowUpMillis INTEGER")
+        // data lama: toggle neuter = 1 -> 'dah neuter', toggle = 0 -> 'belum neuter'
+        db.execSQL("UPDATE strays SET tnrStatus = CASE WHEN neutered = 1 THEN 4 ELSE 1 END, tnrDateMillis = neuterDateMillis")
+
+        // --- sighting geotag ---
+        // SQLite tak boleh tambah FOREIGN KEY pada jadual sedia ada, jadi bina semula `sightings`.
+        db.execSQL("DROP INDEX IF EXISTS index_sightings_strayId")
+        db.execSQL("ALTER TABLE sightings RENAME TO sightings_old")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `sightings` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`strayId` INTEGER NOT NULL, `timeMillis` INTEGER NOT NULL, `place` TEXT NOT NULL, `note` TEXT NOT NULL, " +
+                "`lat` REAL, `lon` REAL, `accuracy` REAL, `spotId` INTEGER, `photoPath` TEXT, " +
+                "`appetite` TEXT NOT NULL DEFAULT '', `behaviour` TEXT NOT NULL DEFAULT '', `health` TEXT NOT NULL DEFAULT '', " +
+                "FOREIGN KEY(`strayId`) REFERENCES `strays`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                "FOREIGN KEY(`spotId`) REFERENCES `spots`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )"
+        )
+        db.execSQL(
+            "INSERT INTO sightings (id, strayId, timeMillis, place, note) " +
+                "SELECT id, strayId, timeMillis, place, note FROM sightings_old"
+        )
+        db.execSQL("DROP TABLE sightings_old")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_sightings_strayId` ON `sightings` (`strayId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_sightings_spotId` ON `sightings` (`spotId`)")
+
+        // --- jadual baru ---
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS cat_spots (strayId INTEGER NOT NULL, spotId INTEGER NOT NULL, " +
+                "PRIMARY KEY(strayId, spotId), " +
+                "FOREIGN KEY(strayId) REFERENCES strays(id) ON UPDATE NO ACTION ON DELETE CASCADE, " +
+                "FOREIGN KEY(spotId) REFERENCES spots(id) ON UPDATE NO ACTION ON DELETE CASCADE)"
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_cat_spots_spotId ON cat_spots (spotId)")
+
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS feed_events (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "timeMillis INTEGER NOT NULL, spotId INTEGER, foodType TEXT NOT NULL, quantity TEXT NOT NULL, " +
+                "unit TEXT NOT NULL, unknownCats INTEGER NOT NULL DEFAULT 0, water INTEGER NOT NULL DEFAULT 0, " +
+                "cleaned INTEGER NOT NULL DEFAULT 0, photoPath TEXT, note TEXT NOT NULL, " +
+                "FOREIGN KEY(spotId) REFERENCES spots(id) ON UPDATE NO ACTION ON DELETE SET NULL)"
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_feed_events_spotId ON feed_events (spotId)")
+
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS feed_participants (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "feedId INTEGER NOT NULL, strayId INTEGER NOT NULL, eating INTEGER NOT NULL DEFAULT 1, " +
+                "FOREIGN KEY(feedId) REFERENCES feed_events(id) ON UPDATE NO ACTION ON DELETE CASCADE, " +
+                "FOREIGN KEY(strayId) REFERENCES strays(id) ON UPDATE NO ACTION ON DELETE CASCADE)"
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_feed_participants_feedId ON feed_participants (feedId)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_feed_participants_strayId ON feed_participants (strayId)")
+
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS spot_logs (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "spotId INTEGER NOT NULL, timeMillis INTEGER NOT NULL, type TEXT NOT NULL, note TEXT NOT NULL, " +
+                "FOREIGN KEY(spotId) REFERENCES spots(id) ON UPDATE NO ACTION ON DELETE CASCADE)"
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_spot_logs_spotId ON spot_logs (spotId)")
+
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS spot_schedules (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "spotId INTEGER NOT NULL, hour INTEGER NOT NULL, minute INTEGER NOT NULL, label TEXT NOT NULL, " +
+                "enabled INTEGER NOT NULL DEFAULT 1, " +
+                "FOREIGN KEY(spotId) REFERENCES spots(id) ON UPDATE NO ACTION ON DELETE CASCADE)"
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_spot_schedules_spotId ON spot_schedules (spotId)")
+
+        // --- pindahkan data lama ---
+        db.execSQL("INSERT OR IGNORE INTO cat_spots (strayId, spotId) SELECT id, spotId FROM strays WHERE spotId IS NOT NULL")
+        db.execSQL(
+            "INSERT INTO feed_events (id, timeMillis, spotId, foodType, quantity, unit, unknownCats, water, cleaned, photoPath, note) " +
+                "SELECT f.id, f.timeMillis, s.spotId, f.food, f.amount, '', 0, 0, 0, NULL, '' FROM stray_feedings f " +
+                "LEFT JOIN strays s ON s.id = f.strayId"
+        )
+        db.execSQL("INSERT INTO feed_participants (feedId, strayId, eating) SELECT id, strayId, 1 FROM stray_feedings")
+        db.execSQL("DROP TABLE stray_feedings")
+    }
+}
+
+/** Satu titik masuk data. Tukar/tambah di sini untuk sync awan nanti. */
+class CatRepository(private val db: AppDb) {
+    private val dao = db.dao()
+
+    /* kucing sendiri */
     val cats = dao.cats()
     fun cat(id: Long) = dao.cat(id)
     fun feedings(id: Long) = dao.feedings(id)
@@ -103,27 +212,71 @@ class CatRepository(private val dao: AppDao) {
     suspend fun remove(v: VetRecord) = dao.delete(v)
     suspend fun setDone(v: VetRecord, done: Boolean) = dao.setDone(v.id, done)
 
+    /* kucing jalanan */
     val strays = dao.strays()
     fun stray(id: Long) = dao.stray(id)
+    suspend fun strayOnce(id: Long) = dao.strayOnce(id)
     val spots = dao.spots()
+    fun spot(id: Long) = dao.spot(id)
+    suspend fun spotOnce(id: Long) = dao.spotOnce(id)
+    val catSpots = dao.catSpots()
     fun sightings(id: Long) = dao.sightings(id)
-    fun strayFeedings(id: Long) = dao.strayFeedings(id)
+    fun sightingsForSpot(spotId: Long) = dao.sightingsForSpot(spotId)
+    fun allSightings() = dao.allSightings()
     fun healthNotes(id: Long) = dao.healthNotes(id)
     fun careMembers(id: Long) = dao.careMembers(id)
     fun allHealthNotes() = dao.allHealthNotes()
-    fun allSightings() = dao.allSightings()
-    fun fedSince(ms: Long) = dao.strayFeedingsSince(ms)
+    fun spotLogs(spotId: Long) = dao.spotLogs(spotId)
+    fun allSpotLogs() = dao.allSpotLogs()
+    fun spotSchedules(spotId: Long) = dao.spotSchedules(spotId)
+    suspend fun enabledSpotSchedules() = dao.enabledSpotSchedules()
+    suspend fun spotScheduleOnce(id: Long) = dao.spotScheduleOnce(id)
+
+    /* log makan */
+    fun feedEvents() = dao.feedEvents()
+    fun feedEventsForSpot(spotId: Long) = dao.feedEventsForSpot(spotId)
+    fun feedEventsForCat(strayId: Long) = dao.feedEventsForCat(strayId)
+    fun feedEventsSince(since: Long) = dao.feedEventsSince(since)
+    fun allParticipants() = dao.allParticipants()
+    fun participantsForCat(strayId: Long) = dao.participantsForCat(strayId)
+    fun catsEatingSince(since: Long) = dao.catsEatingSince(since)
+
     suspend fun add(s: StrayCat) = dao.insert(s)
     suspend fun update(s: StrayCat) = dao.update(s)
     suspend fun remove(s: StrayCat) = dao.delete(s)
     suspend fun add(p: Spot) = dao.insert(p)
+    suspend fun update(p: Spot) = dao.update(p)
     suspend fun remove(p: Spot) = dao.delete(p)
+    suspend fun add(cs: CatSpot) = dao.insert(cs)
+    suspend fun clearSpotsForCat(strayId: Long) = dao.clearSpotsForCat(strayId)
+    suspend fun removeCatSpot(strayId: Long, spotId: Long) = dao.removeCatSpot(strayId, spotId)
     suspend fun add(s: Sighting) = dao.insert(s)
+    suspend fun update(s: Sighting) = dao.update(s)
     suspend fun remove(s: Sighting) = dao.delete(s)
-    suspend fun add(f: StrayFeeding) = dao.insert(f)
-    suspend fun remove(f: StrayFeeding) = dao.delete(f)
     suspend fun add(h: HealthNote) = dao.insert(h)
     suspend fun remove(h: HealthNote) = dao.delete(h)
     suspend fun add(m: CareMember) = dao.insert(m)
     suspend fun remove(m: CareMember) = dao.delete(m)
+    suspend fun add(l: SpotLog) = dao.insert(l)
+    suspend fun remove(l: SpotLog) = dao.delete(l)
+    suspend fun add(s: SpotSchedule) = dao.insert(s)
+    suspend fun update(s: SpotSchedule) = dao.update(s)
+    suspend fun remove(s: SpotSchedule) = dao.delete(s)
+    suspend fun remove(e: FeedEvent) = dao.delete(e)
+
+    /** Satu log + peserta, dalam satu transaksi. Tiada rekod berganda. */
+    suspend fun addFeed(event: FeedEvent, participants: List<FeedParticipant>): Long = db.withTransaction {
+        val id = dao.insert(event)
+        participants.forEach { dao.insert(it.copy(feedId = id)) }
+        id
+    }
+
+    suspend fun deleteFeed(event: FeedEvent) = db.withTransaction { dao.delete(event) }
+
+    suspend fun saveStrayWithSpots(stray: StrayCat, spotIds: List<Long>): Long = db.withTransaction {
+        val id = if (stray.id == 0L) dao.insert(stray) else { dao.update(stray); stray.id }
+        dao.clearSpotsForCat(id)
+        spotIds.forEach { dao.insert(CatSpot(id, it)) }
+        id
+    }
 }

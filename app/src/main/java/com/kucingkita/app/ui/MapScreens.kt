@@ -1,0 +1,133 @@
+package com.kucingkita.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kucingkita.app.data.*
+import com.kucingkita.app.map.KkMap
+import com.kucingkita.app.map.KkPoint
+import com.kucingkita.app.map.openInMaps
+
+/**
+ * Peta spot makan & sejarah sighting. Peta hanya paparan — semua data kekal dalam DB walaupun
+ * jubin peta gagal dimuat (ada senarai sandaran).
+ */
+@Composable
+fun MapScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    val spots by vm.spots.collectAsStateWithLifecycle(emptyList())
+    val strays by vm.strays.collectAsStateWithLifecycle(emptyList())
+    val catSpots by vm.catSpots.collectAsStateWithLifecycle(emptyList())
+    val sightings by vm.allSightings.collectAsStateWithLifecycle(emptyList())
+    val feeds by vm.feedEvents.collectAsStateWithLifecycle(emptyList())
+    var showSightings by remember { mutableStateOf(false) }
+    var selectedSpot by remember { mutableStateOf<Spot?>(null) }
+    var selectedSighting by remember { mutableStateOf<Sighting?>(null) }
+    var feed by remember { mutableStateOf(false) }
+    var sighting by remember { mutableStateOf(false) }
+
+    val spotPoints = spots.filter { !it.archived && it.lat != null && it.lon != null }
+        .map { KkPoint(it.lat!!, it.lon!!, it.name, KkPoint.Kind.SPOT, it.id) }
+    val sightPoints = sightings.filter { it.lat != null && it.lon != null }
+        .map { g ->
+            KkPoint(
+                g.lat!!, g.lon!!,
+                "${strays.firstOrNull { it.id == g.strayId }?.name ?: "Kucing"} · ${fmtDateTime(g.timeMillis)}",
+                KkPoint.Kind.SIGHTING, g.id,
+            )
+        }
+    val points = if (showSightings) sightPoints else spotPoints
+    val centre = points.firstOrNull()?.let { it.lat to it.lon }
+
+    Column {
+        TopBar(if (showSightings) "Peta Sighting" else "Peta Spot Makan", onBack) {
+            TextButton({ if (showSightings) sighting = true else feed = true }) {
+                Text(if (showSightings) "+ Sighting" else "+ Makan", fontSize = 12.sp)
+            }
+        }
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterPill("Spot Makan (${spotPoints.size})", !showSightings) { showSightings = false }
+            FilterPill("Sighting (${sightPoints.size})", showSightings) { showSightings = true }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(16.dp))) {
+            if (points.isEmpty()) {
+                Box(Modifier.fillMaxSize().background(Peach), Alignment.Center) {
+                    Text(
+                        if (showSightings) "Belum ada sighting dengan koordinat.\nLog sighting dengan GPS untuk lihat di sini."
+                        else "Belum ada spot dengan koordinat.\nTambah spot dan pilih lokasi atas peta.",
+                        fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                }
+            } else {
+                KkMap(
+                    modifier = Modifier.fillMaxSize(),
+                    points = points,
+                    center = centre,
+                    zoom = 15.0,
+                    onPointTap = { kp ->
+                        if (kp.kind == KkPoint.Kind.SPOT) {
+                            selectedSpot = spots.firstOrNull { it.id == kp.id }; selectedSighting = null
+                        } else {
+                            selectedSighting = sightings.firstOrNull { it.id == kp.id }; selectedSpot = null
+                        }
+                    },
+                )
+            }
+        }
+        selectedSpot?.let { p ->
+            val cats = catsAtSpot(catSpots, strays, p.id)
+            val lastFed = lastFeedForSpot(feeds, p.id)
+            Card2(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(p.name, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(
+                            if (cats.isEmpty()) "Tiada kucing dikaitkan" else cats.joinToString(", ") { it.name },
+                            fontSize = 12.sp,
+                        )
+                        Text(
+                            lastFed?.let { "Terakhir bagi makan: ${fmtDateTime(it.timeMillis)}" } ?: "Belum ada rekod makan",
+                            fontSize = 11.sp, color = if (lastFed != null) Teal else Orange,
+                        )
+                    }
+                    IconButton({ selectedSpot = null }) { Icon(Icons.Default.Close, "Tutup") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
+                    ActionChip("Log Makan", "🍚", { feed = true }, Orange, Color.White)
+                    ActionChip("Sighting", "👀", { sighting = true }, TealLight, Teal)
+                    if (p.lat != null && p.lon != null) ActionChip("Navigasi", "🧭", { openInMaps(ctx, p.lat!!, p.lon!!, p.name) })
+                    ActionChip("Butiran", "›", { go("spot") })
+                }
+            }
+        }
+        selectedSighting?.let { g ->
+            val cat = strays.firstOrNull { it.id == g.strayId }
+            Card2(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(cat?.name ?: "Kucing", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(fmtDateTime(g.timeMillis), fontSize = 12.sp)
+                        Text(listOfNotNull(g.appetite.takeIf { it.isNotBlank() }, g.behaviour.takeIf { it.isNotBlank() }).joinToString(" · "), fontSize = 11.sp, color = Teal)
+                    }
+                    IconButton({ selectedSighting = null }) { Icon(Icons.Default.Close, "Tutup") }
+                }
+                if (cat != null) TextButton({ vm.selectStray(cat.id); go("stray") }) { Text("Tengok profil", fontSize = 12.sp) }
+            }
+        }
+    }
+    if (feed) FeedDialog(vm, spots, strays, catSpots, presetSpot = selectedSpot, onDismiss = { feed = false })
+    if (sighting) SightingDialog(vm, strays, spots, presetSpot = selectedSpot, onDismiss = { sighting = false })
+}

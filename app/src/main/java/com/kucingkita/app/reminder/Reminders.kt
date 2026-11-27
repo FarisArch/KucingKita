@@ -19,6 +19,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.kucingkita.app.data.AppDb
 import com.kucingkita.app.data.FeedingSchedule
+import com.kucingkita.app.data.SpotSchedule
+import com.kucingkita.app.data.Spot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -88,31 +90,66 @@ fun cancelFeed(ctx: Context, id: Long) {
     ctx.getSystemService(AlarmManager::class.java).cancel(feedIntent(ctx, id))
 }
 
+private fun spotFeedIntent(ctx: Context, id: Long) = PendingIntent.getBroadcast(
+    ctx, (500_000 + id).toInt(),
+    Intent(ctx, FeedReceiver::class.java).putExtra("id", id).putExtra("type", "spot"),
+    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+)
+
+fun scheduleSpotFeed(ctx: Context, s: SpotSchedule) {
+    ctx.getSystemService(AlarmManager::class.java)
+        .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextTrigger(s.hour, s.minute), spotFeedIntent(ctx, s.id))
+}
+
+fun cancelSpotFeed(ctx: Context, id: Long) {
+    ctx.getSystemService(AlarmManager::class.java).cancel(spotFeedIntent(ctx, id))
+}
+
 suspend fun rescheduleAll(ctx: Context) {
-    AppDb.get(ctx).dao().enabledSchedules().forEach { scheduleFeed(ctx, it) }
+    val dao = AppDb.get(ctx).dao()
+    dao.enabledSchedules().forEach { scheduleFeed(ctx, it) }
+    dao.enabledSpotSchedules().forEach { scheduleSpotFeed(ctx, it) }
 }
 
 class FeedReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val id = intent.getLongExtra("id", -1)
+        val isSpot = intent.getStringExtra("type") == "spot"
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val dao = AppDb.get(ctx).dao()
-                val s = dao.scheduleOnce(id)
-                val cat = s?.let { dao.catOnce(it.catId) }
-                if (s != null && s.enabled && cat != null) {
-                    if (canNotify(ctx)) {
-                        ensureChannel(ctx)
-                        val extra = s.grams?.let { " (±$it g)" } ?: ""
-                        val n = NotificationCompat.Builder(ctx, CH_FEED)
-                            .setSmallIcon(android.R.drawable.ic_dialog_info)
-                            .setContentTitle("Masa makan untuk ${cat.name} \uD83C\uDF7D\uFE0F")
-                            .setContentText("${s.label}$extra. Jangan lupa bagi dia makan tau!")
-                            .setAutoCancel(true).build()
-                        NotificationManagerCompat.from(ctx).notify(1_000_000 + s.id.toInt(), n)
+                if (isSpot) {
+                    val s = dao.spotScheduleOnce(id)
+                    val spot = s?.let { dao.spotOnce(it.spotId) }
+                    if (s != null && s.enabled && spot != null) {
+                        if (canNotify(ctx)) {
+                            ensureChannel(ctx)
+                            val n = NotificationCompat.Builder(ctx, CH_FEED)
+                                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                                .setContentTitle("Masa bagi makan di ${spot.name} \uD83C\uDF7D\uFE0F")
+                                .setContentText("${s.label}. Kucing kat situ tunggu kot \uD83D\uDE3A")
+                                .setAutoCancel(true).build()
+                            NotificationManagerCompat.from(ctx).notify(2_000_000 + s.id.toInt(), n)
+                        }
+                        scheduleSpotFeed(ctx, s)
                     }
-                    scheduleFeed(ctx, s)
+                } else {
+                    val s = dao.scheduleOnce(id)
+                    val cat = s?.let { dao.catOnce(it.catId) }
+                    if (s != null && s.enabled && cat != null) {
+                        if (canNotify(ctx)) {
+                            ensureChannel(ctx)
+                            val extra = s.grams?.let { " (±$it g)" } ?: ""
+                            val n = NotificationCompat.Builder(ctx, CH_FEED)
+                                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                                .setContentTitle("Masa makan untuk ${cat.name} \uD83C\uDF7D\uFE0F")
+                                .setContentText("${s.label}$extra. Jangan lupa bagi dia makan tau!")
+                                .setAutoCancel(true).build()
+                            NotificationManagerCompat.from(ctx).notify(1_000_000 + s.id.toInt(), n)
+                        }
+                        scheduleFeed(ctx, s)
+                    }
                 }
             } finally { pending.finish() }
         }

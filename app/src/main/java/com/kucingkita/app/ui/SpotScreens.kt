@@ -1,0 +1,367 @@
+package com.kucingkita.app.ui
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import com.kucingkita.app.data.*
+import com.kucingkita.app.map.openInMaps
+import kotlinx.coroutines.launch
+import java.io.File
+
+// ---------- Senarai spot ----------
+
+@Composable
+fun SpotListScreen(vm: AppViewModel, go: (String) -> Unit) {
+    val spots by vm.spots.collectAsStateWithLifecycle(emptyList())
+    val strays by vm.strays.collectAsStateWithLifecycle(emptyList())
+    val catSpots by vm.catSpots.collectAsStateWithLifecycle(emptyList())
+    val feeds by vm.feedEvents.collectAsStateWithLifecycle(emptyList())
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf(0) } // 0 semua, 1 aktif, 2 tidak aktif
+    var editing by remember { mutableStateOf<Spot?>(null) }
+    var adding by remember { mutableStateOf(false) }
+
+    val filtered = spots.filter { p ->
+        (filter == 0 || (filter == 1 && !p.archived) || (filter == 2 && p.archived)) &&
+            (query.isBlank() || p.name.contains(query, true) || p.area.contains(query, true))
+    }
+
+    Column {
+        TopBar("Spot Makan", null) {
+            IconButton({ go("map") }) { Icon(Icons.Default.Map, "Peta") }
+        }
+        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton({ adding = true }, Modifier.weight(1f)) { Icon(Icons.Default.Add, null); Text(" Spot baru") }
+            OutlinedButton({ go("map") }) { Text("Peta") }
+        }
+        OutlinedTextField(
+            query, { query = it }, placeholder = { Text("Cari spot...", fontSize = 13.sp) },
+            leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(16.dp, 10.dp),
+            shape = RoundedCornerShape(14.dp),
+        )
+        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterPill("Semua (${spots.size})", filter == 0) { filter = 0 }
+            FilterPill("Aktif (${spots.count { !it.archived }})", filter == 1) { filter = 1 }
+            FilterPill("Tidak aktif (${spots.count { it.archived }})", filter == 2) { filter = 2 }
+        }
+        if (filtered.isEmpty()) Empty("Belum ada spot ni. Spot = tempat kau selalu bagi makan 🍽️")
+        else LazyColumn(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(filtered, key = { it.id }) { p ->
+                val cats = catsAtSpot(catSpots, strays, p.id)
+                val fed = fedTodayAt(feeds, p.id)
+                Card2(Modifier.fillMaxWidth(), onClick = { vm.selectSpot(p.id); go("spot") }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(Peach), Alignment.Center) {
+                            val ph = p.photoPath
+                            if (ph != null) AsyncImage(File(ph), p.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            else Icon(Icons.Filled.Place, null, tint = Orange)
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(p.name, fontWeight = FontWeight.Bold)
+                            Text(
+                                listOfNotNull(
+                                    if (cats.isEmpty()) null else "${cats.size} kucing",
+                                    p.area.takeIf { it.isNotBlank() },
+                                ).joinToString(" · ").ifBlank { "Tiada koordinat" },
+                                fontSize = 12.sp,
+                            )
+                        }
+                        if (p.archived) StrayBadge("Arkib", Brown, Color(0xFFEFE6DC))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (fed != null) StrayBadge("✓ Diberi makan hari ini, ${fmtTime(fed.timeMillis)}")
+                        else StrayBadge("Belum bagi makan", Orange, Peach)
+                        Spacer(Modifier.weight(1f))
+                        cats.take(4).forEach { c -> StrayAvatar(c, 22) }
+                    }
+                }
+            }
+        }
+    }
+    if (adding) SpotEditDialog(vm, null, { adding = false }) { vm.addSpot(it); adding = false }
+    editing?.let { e -> SpotEditDialog(vm, e, { editing = null }) { vm.updateSpot(it); editing = null } }
+}
+
+// ---------- Butiran spot ----------
+
+@Composable
+fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val spot by vm.spot.collectAsStateWithLifecycle()
+    val schedules by vm.selSpotSchedules.collectAsStateWithLifecycle(emptyList())
+    val logs by vm.selSpotLogs.collectAsStateWithLifecycle(emptyList())
+    val feeds by vm.selSpotFeeds.collectAsStateWithLifecycle(emptyList())
+    val sightings by vm.selSpotSightings.collectAsStateWithLifecycle(emptyList())
+    val strays by vm.strays.collectAsStateWithLifecycle(emptyList())
+    val catSpots by vm.catSpots.collectAsStateWithLifecycle(emptyList())
+    val participants by vm.allParticipants.collectAsStateWithLifecycle(emptyList())
+    val allSpots by vm.spots.collectAsStateWithLifecycle(emptyList())
+    var menu by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    var feed by remember { mutableStateOf(false) }
+    var sighting by remember { mutableStateOf(false) }
+    var logType by remember { mutableStateOf<String?>(null) }
+    var addSchedule by remember { mutableStateOf(false) }
+    var linkCats by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val p = spot
+
+    Column {
+        TopBar(p?.name ?: "Spot", onBack) {
+            IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Lagi") }
+            DropdownMenu(menu, { menu = false }) {
+                DropdownMenuItem({ Text("Edit spot") }, { editing = true; menu = false })
+                if (p != null) DropdownMenuItem({ Text(if (p.archived) "Aktifkan semula" else "Arkibkan") }, {
+                    vm.archiveSpot(p, !p.archived); menu = false
+                })
+                DropdownMenuItem({ Text("Padam spot") }, { confirmDelete = true; menu = false })
+            }
+        }
+        if (p == null) Empty("Pilih spot dulu.") else Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(18.dp)).background(Peach), Alignment.Center) {
+                val ph = p.photoPath
+                if (ph != null) AsyncImage(File(ph), p.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                else Icon(Icons.Filled.Place, null, tint = Orange, modifier = Modifier.size(56.dp))
+                if (p.archived) Text(
+                    "ARKIB", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                    modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
+                        .clip(RoundedCornerShape(8.dp)).background(Brown).padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
+            if (p.area.isNotBlank() || p.lat == null) Text(
+                p.area.ifBlank { "Tiada keterangan lokasi" }, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp),
+            )
+            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(coordsText(p.lat, p.lon), fontSize = 12.sp, color = Teal, modifier = Modifier.weight(1f))
+                if (p.lat != null && p.lon != null) {
+                    TextButton({ openInMaps(ctx, p.lat!!, p.lon!!, p.name) }) { Text("Buka peta", fontSize = 12.sp) }
+                    TextButton({
+                        val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("koordinat", coordsText(p.lat, p.lon)))
+                        android.widget.Toast.makeText(ctx, "Koordinat disalin", android.widget.Toast.LENGTH_SHORT).show()
+                    }) { Text("Salin", fontSize = 12.sp) }
+                }
+            }
+            if (p.notes.isNotBlank()) Card2(Modifier.fillMaxWidth().padding(top = 6.dp), TealLight) {
+                Text(p.notes, fontSize = 13.sp)
+            }
+
+            Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ActionChip("Log Makan", "🍚", { feed = true }, Orange, Color.White)
+                ActionChip("Isi Air", "💧", { logType = "water" })
+                ActionChip("Bersih", "🧹", { logType = "clean" })
+                ActionChip("Sighting", "👀", { sighting = true }, TealLight, Teal)
+            }
+
+            SectionTitle("Ringkasan")
+            val cats = catsAtSpot(catSpots, strays, p.id)
+            val lastFed = lastFeedForSpot(feeds, p.id)
+            Card2(Modifier.fillMaxWidth()) {
+                InfoRow("Kucing dikaitkan", "${cats.size}")
+                InfoRow("Terakhir bagi makan", lastFed?.let { fmtDateTime(it.timeMillis) } ?: "Belum ada rekod")
+                InfoRow("Air diisi terakhir", logs.firstOrNull { it.type == "water" }?.let { fmtDateTime(it.timeMillis) } ?: "Belum ada rekod")
+                InfoRow("Kawasan dibersihkan", logs.firstOrNull { it.type == "clean" }?.let { fmtDateTime(it.timeMillis) } ?: "Belum ada rekod")
+                InfoRow("Sighting di spot ni", "${sightings.size}")
+            }
+
+            SectionTitle("Kucing di sini", "Urus") { linkCats = true }
+            Card2(Modifier.fillMaxWidth()) {
+                if (cats.isEmpty()) Text("Belum ada kucing dikaitkan.", fontSize = 13.sp)
+                cats.forEach { c ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        StrayAvatar(c, 34); Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(c.name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(sexText(c.sex), fontSize = 11.sp)
+                        }
+                        TextButton({ vm.selectStray(c.id); go("stray") }) { Text("Profil", fontSize = 12.sp) }
+                    }
+                }
+                TextButton({ linkCats = true }) { Icon(Icons.Default.Add, null); Text("Kait kucing") }
+            }
+
+            SectionTitle("Jadual bagi makan", "Tambah") { addSchedule = true }
+            Card2(Modifier.fillMaxWidth()) {
+                if (schedules.isEmpty()) Text("Belum ada jadual.", fontSize = 13.sp)
+                schedules.forEach { s ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(String.format("%02d:%02d", s.hour, s.minute), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(s.label, Modifier.weight(1f), fontSize = 13.sp)
+                        Switch(s.enabled, { vm.toggleSpotSchedule(s, it) }, colors = SwitchDefaults.colors(checkedTrackColor = Teal))
+                        IconButton({ vm.removeSpotSchedule(s) }) { Icon(Icons.Default.Close, "Buang", modifier = Modifier.size(16.dp)) }
+                    }
+                }
+            }
+
+            SectionTitle("Sejarah bagi makan")
+            Card2(Modifier.fillMaxWidth()) {
+                if (feeds.isEmpty()) Text("Belum ada log.", fontSize = 13.sp)
+                feeds.take(12).forEach { e ->
+                    val who = participants.filter { it.feedId == e.id }
+                    val eaten = who.filter { it.eating }.mapNotNull { fp -> strays.firstOrNull { it.id == fp.strayId }?.name }
+                    RowItem(
+                        fmtDateTime(e.timeMillis),
+                        "${e.foodType} ${e.quantity}${if (e.quantity.isNotBlank()) " ${e.unit}" else ""}".trim(),
+                        buildString {
+                            if (eaten.isNotEmpty()) append(eaten.joinToString(", "))
+                            if (e.unknownCats > 0) append(if (isEmpty()) "" else " + ").append("${e.unknownCats} tak dikenali")
+                            if (e.note.isNotBlank()) append(" · ${e.note}")
+                        }.ifBlank { "—" },
+                    ) { vm.removeFeed(e) }
+                }
+            }
+
+            SectionTitle("Rekod air & kebersihan")
+            Card2(Modifier.fillMaxWidth()) {
+                if (logs.isEmpty()) Text("Belum ada rekod.", fontSize = 13.sp)
+                logs.take(8).forEach { l ->
+                    RowItem(fmtDateTime(l.timeMillis), if (l.type == "water") "Isi air" else "Bersih kawasan", l.note) { vm.removeSpotLog(l) }
+                }
+            }
+
+            SectionTitle("Sighting di sini")
+            Card2(Modifier.fillMaxWidth()) {
+                if (sightings.isEmpty()) Text("Belum ada sighting.", fontSize = 13.sp)
+                sightings.take(6).forEach { g ->
+                    RowItem(
+                        fmtDateTime(g.timeMillis),
+                        strays.firstOrNull { it.id == g.strayId }?.name ?: "Kucing",
+                        listOfNotNull(g.appetite.takeIf { it.isNotBlank() }, g.behaviour.takeIf { it.isNotBlank() }, g.note.takeIf { it.isNotBlank() }).joinToString(" · "),
+                    ) { vm.removeSighting(g) }
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+
+    if (editing && p != null) SpotEditDialog(vm, p, { editing = false }) { vm.updateSpot(it); editing = false }
+    if (feed && p != null) FeedDialog(vm, allSpots, strays, catSpots, presetSpot = p, onDismiss = { feed = false })
+    if (sighting && p != null) SightingDialog(vm, strays, allSpots, presetSpot = p, onDismiss = { sighting = false })
+    logType?.let { t -> SpotLogDialog(t, { logType = null }) { note ->
+        p?.let { vm.addSpotLog(SpotLog(spotId = it.id, timeMillis = System.currentTimeMillis(), type = t, note = note)) }
+    } }
+    if (addSchedule && p != null) ScheduleDialog({ addSchedule = false }) { h, m, label, _ ->
+        vm.addSpotSchedule(SpotSchedule(spotId = p.id, hour = h, minute = m, label = label)); addSchedule = false
+    }
+    if (linkCats && p != null) LinkCatsDialog(
+        strays = strays,
+        linked = catsAtSpot(catSpots, strays, p.id).map { it.id }.toSet(),
+        onDismiss = { linkCats = false },
+        onSave = { ids ->
+            val before = catSpots.filter { it.spotId == p.id }.map { it.strayId }.toSet()
+            (ids - before).forEach { vm.linkCatToSpot(it, p.id) }
+            (before - ids).forEach { vm.unlinkCatFromSpot(it, p.id) }
+            linkCats = false
+        },
+    )
+    if (confirmDelete && p != null) AlertDialog(
+        onDismissRequest = { confirmDelete = false },
+        title = { Text("Padam ${p.name}?") },
+        text = { Text("Rekod makan, air dan sighting spot ni akan hilang. Kalau nak simpan sejarah, guna Arkibkan je.") },
+        confirmButton = { TextButton({ vm.removeSpot(p); confirmDelete = false; onBack() }) { Text("Padam") } },
+        dismissButton = { TextButton({ confirmDelete = false }) { Text("Tak jadi") } },
+    )
+}
+
+@Composable
+fun LinkCatsDialog(strays: List<StrayCat>, linked: Set<Long>, onDismiss: () -> Unit, onSave: (Set<Long>) -> Unit) {
+    val sel = remember { mutableStateListOf<Long>().apply { addAll(linked) } }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Kucing di spot ni") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (strays.isEmpty()) Text("Belum ada kucing jalanan.")
+                strays.forEach { s ->
+                    Row(Modifier.fillMaxWidth().clickable {
+                        if (sel.contains(s.id)) sel.remove(s.id) else sel.add(s.id)
+                    }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(sel.contains(s.id), { c -> if (c) sel.add(s.id) else sel.remove(s.id) })
+                        StrayAvatar(s, 28); Spacer(Modifier.width(8.dp)); Text(s.name, fontSize = 14.sp)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton({ onSave(sel.toSet()) }) { Text("Simpan") } },
+        dismissButton = { TextButton(onDismiss) { Text("Batal") } },
+    )
+}
+
+// ---------- Borang spot ----------
+
+@Composable
+fun SpotEditDialog(vm: AppViewModel, initial: Spot?, onDismiss: () -> Unit, onSave: (Spot) -> Unit) {
+    var name by remember { mutableStateOf(initial?.name ?: "") }
+    var area by remember { mutableStateOf(initial?.area ?: "") }
+    var notes by remember { mutableStateOf(initial?.notes ?: "") }
+    var lat by remember { mutableStateOf(initial?.lat) }
+    var lon by remember { mutableStateOf(initial?.lon) }
+    var photo by remember { mutableStateOf(initial?.photoPath) }
+    val scope = rememberCoroutineScope()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch { vm.storePhoto(uri)?.let { photo = it } }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (initial == null) "Spot Makan Baru" else "Edit Spot") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(Peach).clickable {
+                        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }, Alignment.Center) {
+                        if (photo != null) AsyncImage(File(photo!!), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        else Icon(Icons.Default.Add, "Gambar (pilihan)", tint = Orange)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Text(if (photo == null) "Gambar spot (pilihan)" else "Tukar gambar", fontSize = 12.sp)
+                }
+                OutlinedTextField(name, { name = it }, label = { Text("Nama spot") }, singleLine = true)
+                OutlinedTextField(area, { area = it }, label = { Text("Keterangan lokasi (pilihan)") }, singleLine = true)
+                LocationField(
+                    vm = vm, lat = lat, lon = lon, accuracy = null, text = area,
+                    onLoc = { a, b, _ -> lat = a; lon = b }, onText = { area = it },
+                    label = "Koordinat (pilihan)", hint = "Boleh simpan spot tanpa koordinat pun",
+                )
+                OutlinedTextField(notes, { notes = it }, label = { Text("Nota (pilihan)") }, minLines = 1, maxLines = 3)
+            }
+        },
+        confirmButton = {
+            TextButton({
+                if (name.isNotBlank()) onSave(
+                    (initial ?: Spot(name = "")).copy(
+                        name = name.trim(), area = area.trim(), notes = notes.trim(), lat = lat, lon = lon, photoPath = photo,
+                    )
+                )
+            }) { Text("Simpan") }
+        },
+        dismissButton = { TextButton(onDismiss) { Text("Batal") } },
+    )
+}

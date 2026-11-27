@@ -80,15 +80,19 @@ fun KucingKitaApp() {
             composable("home") { HomeScreen(vm, nav::navigate) }
             composable("cats") { CatsScreen(vm) { id -> vm.select(id); nav.navigate("cat") } }
             composable("reminders") { VetScreen(vm, null) }
-            composable("profile") { ProfileScreen() }
+            composable("profile") { ProfileScreen(vm) }
             composable("cat") { CatDetailScreen(vm, onBack = { nav.popBackStack() }, go = nav::navigate) }
             composable("feeding") { FeedingScreen(vm) { nav.popBackStack() } }
             composable("weight") { WeightScreen(vm) { nav.popBackStack() } }
             composable("vet") { VetScreen(vm) { nav.popBackStack() } }
-            composable("straycats") { StrayCatsScreen(vm) { nav.navigate("stray") } }
-            composable("stray") { StrayDetailScreen(vm) { nav.popBackStack() } }
-            composable("spots") { SpotsScreen(vm) }
-            composable("strayreminders") { StrayRemindersScreen(vm) { nav.navigate("stray") } }
+            composable("straycats") { StrayCatsScreen(vm, nav::navigate) }
+            composable("stray") { StrayDetailScreen(vm, nav::navigate) { nav.popBackStack() } }
+            composable("spots") { SpotListScreen(vm, nav::navigate) }
+            composable("spot") { SpotDetailScreen(vm, onBack = { nav.popBackStack() }, go = nav::navigate) }
+            composable("map") { MapScreen(vm, nav::navigate) { nav.popBackStack() } }
+            composable("sightings") { SightingsScreen(vm, nav::navigate) { nav.popBackStack() } }
+            composable("tnr") { TnrScreen(vm, nav::navigate) { nav.popBackStack() } }
+            composable("strayreminders") { StrayRemindersScreen(vm, nav::navigate) }
         }
     }
 }
@@ -469,13 +473,36 @@ fun VetScreen(vm: AppViewModel, onBack: (() -> Unit)?) {
 }
 
 @Composable
-fun ProfileScreen() {
+fun ProfileScreen(vm: AppViewModel) {
+    val mode by vm.mode.collectAsStateWithLifecycle()
+    val notSeenDays by vm.notSeenDays.collectAsStateWithLifecycle(14)
     Column {
         TopBar("Profil", null)
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Card2(Modifier.fillMaxWidth()) {
-                Text("KucingKita v0.4.0", fontWeight = FontWeight.Bold)
+                Text("KucingKita v0.5.0", fontWeight = FontWeight.Bold)
                 Text("Semua data duduk dalam phone kau je. Takde server, takde stalking \uD83D\uDE0E", fontSize = 13.sp)
+            }
+            if (mode == Mode.STRAY) {
+                Card2(Modifier.fillMaxWidth()) {
+                    Text("Tetapan kucing jalanan", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("Anggap \"dah lama tak nampak\" selepas:", fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
+                        listOf(7, 14, 30).forEach { d ->
+                            FilterPill("$d hari", notSeenDays == d) { vm.setNotSeenDays(d) }
+                        }
+                    }
+                }
+                Card2(Modifier.fillMaxWidth(), TealLight) {
+                    Text("Privasi & peta", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(
+                        "• GPS dibaca sekali je bila kau tekan butang — tiada tracking di belakang.\n" +
+                            "• Lokasi kucing disimpan dalam phone, tak dihantar ke server mana-mana.\n" +
+                            "• Peta guna jubin OpenStreetMap, jadi bila peta dibuka, telefon akan minta gambar peta dari internet.\n" +
+                            "• Navigasi ke spot guna app Waze / Google Maps kalau ada.",
+                        fontSize = 12.sp,
+                    )
+                }
             }
         }
     }
