@@ -1,0 +1,128 @@
+package com.kucingkita.app.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.kucingkita.app.data.*
+import java.time.LocalDate
+import java.time.YearMonth
+
+private val bulan = listOf("Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember")
+private val hari = listOf("Isn", "Sel", "Rab", "Kha", "Jum", "Sab", "Aha")
+
+enum class EvType(val label: String, val color: Color) {
+    VET("Vet", Orange), MAKAN("Makan", Teal), BERAT("Berat", Color(0xFF8E6BBF)), BDAY("Hari jadi", Color(0xFFE05A8A))
+}
+
+data class CalEvent(val date: LocalDate, val type: EvType, val title: String, val sub: String)
+
+fun buildEvents(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vets: List<VetRecord>, month: YearMonth): List<CalEvent> {
+    val out = mutableListOf<CalEvent>()
+    feeds.forEach {
+        val d = toLocalDate(it.timeMillis)
+        if (YearMonth.from(d) == month) out += CalEvent(d, EvType.MAKAN, "Makan: ${it.food}", fmtTime(it.timeMillis) + (it.amountGrams?.let { g -> " · $g g" } ?: ""))
+    }
+    weights.forEach {
+        val d = toLocalDate(it.timeMillis)
+        if (YearMonth.from(d) == month) out += CalEvent(d, EvType.BERAT, "Timbang: %.2f kg".format(it.kg), "")
+    }
+    vets.forEach {
+        val due = it.nextDueMillis ?: return@forEach
+        val d = toLocalDate(due)
+        if (YearMonth.from(d) == month) out += CalEvent(d, EvType.VET, it.title, if (it.done) "Dah siap ✅" else it.notes.ifBlank { "Belum siap" })
+    }
+    cat.birthDateMillis?.let {
+        val b = toLocalDate(it)
+        val age = month.year - b.year
+        if (b.monthValue == month.monthValue && b.dayOfMonth <= month.lengthOfMonth() && age >= 0)
+            out += CalEvent(month.atDay(b.dayOfMonth), EvType.BDAY, if (age == 0) "${cat.name} lahir \uD83C\uDF82" else "Hari jadi ${cat.name} ke-$age \uD83C\uDF82", "")
+    }
+    return out
+}
+
+@Composable
+fun CatCalendar(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vets: List<VetRecord>) {
+    var month by remember { mutableStateOf(YearMonth.now()) }
+    var selDay by remember { mutableStateOf(LocalDate.now()) }
+    val events = remember(cat, feeds, weights, vets, month) { buildEvents(cat, feeds, weights, vets, month) }
+    val today = LocalDate.now()
+
+    fun go(m: YearMonth) { month = m; selDay = if (m == YearMonth.now()) today else m.atDay(1) }
+
+    Card2(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton({ go(month.minusMonths(1)) }) { Icon(Icons.Default.ChevronLeft, "Bulan lepas") }
+            Text("${bulan[month.monthValue - 1]} ${month.year}", Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+            IconButton({ go(month.plusMonths(1)) }) { Icon(Icons.Default.ChevronRight, "Bulan depan") }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            hari.forEach { Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 12.sp, color = Teal, fontWeight = FontWeight.SemiBold) }
+        }
+        val offset = month.atDay(1).dayOfWeek.value - 1
+        val rows = (offset + month.lengthOfMonth() + 6) / 7
+        for (r in 0 until rows) Row(Modifier.fillMaxWidth().height(46.dp)) {
+            for (c in 0 until 7) {
+                val dayNum = r * 7 + c - offset + 1
+                if (dayNum < 1 || dayNum > month.lengthOfMonth()) { Spacer(Modifier.weight(1f)); continue }
+                val date = month.atDay(dayNum)
+                val dots = events.filter { it.date == date }.map { it.type }.distinct().take(3)
+                val isSel = date == selDay
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().padding(2.dp).clip(RoundedCornerShape(12.dp))
+                        .background(if (isSel) Orange else Color.Transparent)
+                        .let { if (date == today && !isSel) it.border(1.dp, Orange, RoundedCornerShape(12.dp)) else it }
+                        .clickable { selDay = date },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                ) {
+                    Text("$dayNum", fontSize = 14.sp, color = if (isSel) Color.White else Brown, fontWeight = if (date == today) FontWeight.Bold else FontWeight.Normal)
+                    Row(Modifier.height(8.dp).padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        dots.forEach { Box(Modifier.size(5.dp).clip(CircleShape).background(if (isSel) Color.White else it.color)) }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            EvType.values().forEach {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(it.color)); Spacer(Modifier.width(4.dp)); Text(it.label, fontSize = 11.sp)
+                }
+            }
+        }
+    }
+    val dayEvents = events.filter { it.date == selDay }
+    Text(
+        if (selDay == today) "Hari ni" else "${selDay.dayOfMonth} ${bulan[selDay.monthValue - 1]}",
+        Modifier.padding(top = 12.dp, bottom = 6.dp), fontWeight = FontWeight.Bold,
+    )
+    if (dayEvents.isEmpty()) Text("Takde apa-apa untuk ${cat.name} hari ni. Chill je \uD83D\uDE0C", fontSize = 13.sp)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        dayEvents.forEach { e ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.width(4.dp).height(34.dp).clip(RoundedCornerShape(2.dp)).background(e.type.color))
+                Spacer(Modifier.width(10.dp))
+                Column { Text(e.title, fontWeight = FontWeight.SemiBold); if (e.sub.isNotBlank()) Text(e.sub, fontSize = 12.sp) }
+            }
+        }
+    }
+}

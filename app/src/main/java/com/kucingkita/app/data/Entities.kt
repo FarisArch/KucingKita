@@ -6,6 +6,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+/** gender: 0 = tak pasti, 1 = jantan, 2 = betina */
 @Entity(tableName = "cats")
 data class Cat(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -13,6 +14,8 @@ data class Cat(
     val breed: String = "",
     val birthDateMillis: Long? = null,
     val notes: String = "",
+    @ColumnInfo(defaultValue = "0") val gender: Int = 0,
+    val photoPath: String? = null,
 )
 
 @Entity(
@@ -26,6 +29,21 @@ data class FeedingLog(
     val timeMillis: Long,
     val food: String,
     val amountGrams: Int? = null,
+)
+
+@Entity(
+    tableName = "feeding_schedules",
+    foreignKeys = [ForeignKey(Cat::class, ["id"], ["catId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("catId")],
+)
+data class FeedingSchedule(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val catId: Long,
+    val hour: Int,
+    val minute: Int,
+    val label: String,
+    val grams: Int? = null,
+    val enabled: Boolean = true,
 )
 
 @Entity(

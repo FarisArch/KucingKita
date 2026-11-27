@@ -1,9 +1,13 @@
 package com.kucingkita.app.reminder
 
 import android.Manifest
+import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -14,48 +18,113 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.kucingkita.app.data.AppDb
+import com.kucingkita.app.data.FeedingSchedule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
-private const val CHANNEL = "vet_due"
+private const val CH_VET = "vet_due"
+private const val CH_FEED = "feed_time"
+
+private fun canNotify(ctx: Context): Boolean =
+    android.os.Build.VERSION.SDK_INT < 33 ||
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+fun ensureChannel(ctx: Context) {
+    val nm = ctx.getSystemService(NotificationManager::class.java)
+    nm.createNotificationChannel(NotificationChannel(CH_VET, "Peringatan vet", NotificationManager.IMPORTANCE_DEFAULT))
+    nm.createNotificationChannel(NotificationChannel(CH_FEED, "Masa makan", NotificationManager.IMPORTANCE_HIGH))
+}
+
+// ---------- Vet (semakan harian) ----------
 
 class VetReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val dao = AppDb.get(applicationContext).dao()
-        val until = System.currentTimeMillis() + TimeUnit.DAYS.toMillis(2)
-        val due = dao.dueVets(until)
-        if (due.isEmpty()) return Result.success()
+        val due = dao.dueVets(System.currentTimeMillis() + TimeUnit.DAYS.toMillis(2))
+        if (due.isEmpty() || !canNotify(applicationContext)) return Result.success()
         ensureChannel(applicationContext)
-        val granted = Build_SDK_ok(applicationContext)
-        if (!granted) return Result.success()
         due.forEach { v ->
-            val cat = dao.catOnce(v.catId)?.name ?: "your cat"
-            val n = NotificationCompat.Builder(applicationContext, CHANNEL)
+            val cat = dao.catOnce(v.catId)?.name ?: "Kucing kau"
+            val n = NotificationCompat.Builder(applicationContext, CH_VET)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("Vet reminder: $cat")
-                .setContentText("${v.title} is due soon")
-                .setAutoCancel(true)
-                .build()
+                .setContentTitle("$cat ada hal dengan vet \uD83E\uDE7A")
+                .setContentText("${v.title} dah dekat, jangan lupa tau!")
+                .setAutoCancel(true).build()
             NotificationManagerCompat.from(applicationContext).notify(v.id.toInt(), n)
         }
         return Result.success()
     }
 }
 
-@Suppress("FunctionName")
-private fun Build_SDK_ok(ctx: Context): Boolean =
-    android.os.Build.VERSION.SDK_INT < 33 ||
-        ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) ==
-        PackageManager.PERMISSION_GRANTED
-
-fun ensureChannel(ctx: Context) {
-    val nm = ctx.getSystemService(NotificationManager::class.java)
-    nm.createNotificationChannel(
-        NotificationChannel(CHANNEL, "Vet reminders", NotificationManager.IMPORTANCE_DEFAULT)
-    )
-}
-
 fun scheduleReminders(ctx: Context) {
     val req = PeriodicWorkRequestBuilder<VetReminderWorker>(1, TimeUnit.DAYS).build()
-    WorkManager.getInstance(ctx)
-        .enqueueUniquePeriodicWork("vet_reminders", ExistingPeriodicWorkPolicy.KEEP, req)
+    WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("vet_reminders", ExistingPeriodicWorkPolicy.KEEP, req)
+}
+
+// ---------- Jadual makan (penggera harian) ----------
+
+private fun feedIntent(ctx: Context, id: Long) = PendingIntent.getBroadcast(
+    ctx, id.toInt(), Intent(ctx, FeedReceiver::class.java).putExtra("id", id),
+    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+)
+
+private fun nextTrigger(h: Int, m: Int): Long {
+    val c = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, m); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+    }
+    if (c.timeInMillis <= System.currentTimeMillis() + 1000) c.add(Calendar.DAY_OF_YEAR, 1)
+    return c.timeInMillis
+}
+
+fun scheduleFeed(ctx: Context, s: FeedingSchedule) {
+    val am = ctx.getSystemService(AlarmManager::class.java)
+    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextTrigger(s.hour, s.minute), feedIntent(ctx, s.id))
+}
+
+fun cancelFeed(ctx: Context, id: Long) {
+    ctx.getSystemService(AlarmManager::class.java).cancel(feedIntent(ctx, id))
+}
+
+suspend fun rescheduleAll(ctx: Context) {
+    AppDb.get(ctx).dao().enabledSchedules().forEach { scheduleFeed(ctx, it) }
+}
+
+class FeedReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val id = intent.getLongExtra("id", -1)
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val dao = AppDb.get(ctx).dao()
+                val s = dao.scheduleOnce(id)
+                val cat = s?.let { dao.catOnce(it.catId) }
+                if (s != null && s.enabled && cat != null) {
+                    if (canNotify(ctx)) {
+                        ensureChannel(ctx)
+                        val extra = s.grams?.let { " (±$it g)" } ?: ""
+                        val n = NotificationCompat.Builder(ctx, CH_FEED)
+                            .setSmallIcon(android.R.drawable.ic_dialog_info)
+                            .setContentTitle("Masa makan untuk ${cat.name} \uD83C\uDF7D\uFE0F")
+                            .setContentText("${s.label}$extra. Jangan lupa bagi dia makan tau!")
+                            .setAutoCancel(true).build()
+                        NotificationManagerCompat.from(ctx).notify(1_000_000 + s.id.toInt(), n)
+                    }
+                    scheduleFeed(ctx, s)
+                }
+            } finally { pending.finish() }
+        }
+    }
+}
+
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try { rescheduleAll(ctx) } finally { pending.finish() }
+        }
+    }
 }
