@@ -6,10 +6,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.MaterialTheme
+import com.kucingkita.app.ui.KucingKitaTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.ui.graphics.Color
 import com.kucingkita.app.reminder.ensureChannel
 import com.kucingkita.app.reminder.scheduleReminders
 import com.kucingkita.app.ui.KucingKitaApp
@@ -23,8 +21,8 @@ class MainActivity : ComponentActivity() {
         scheduleReminders(this)
         if (Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
         setContent {
-            MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFFE8833A))) {
-                Surface { KucingKitaApp() }
+            KucingKitaTheme {
+                Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.background) { KucingKitaApp() }
             }
         }
     }

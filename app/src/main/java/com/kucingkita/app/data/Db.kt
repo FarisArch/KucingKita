@@ -4,10 +4,12 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Cat::class, FeedingLog::class, WeightLog::class, VetRecord::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class AppDb : RoomDatabase() {
@@ -17,12 +19,18 @@ abstract class AppDb : RoomDatabase() {
         @Volatile private var inst: AppDb? = null
         fun get(ctx: Context): AppDb = inst ?: synchronized(this) {
             inst ?: Room.databaseBuilder(ctx.applicationContext, AppDb::class.java, "kucingkita.db")
-                .build().also { inst = it }
+                .addMigrations(MIGRATION_1_2).build().also { inst = it }
         }
     }
 }
 
 /** Single access point for data. Swap/extend this for cloud sync later. */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE vet_records ADD COLUMN done INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
 class CatRepository(private val dao: AppDao) {
     val cats = dao.cats()
     fun cat(id: Long) = dao.cat(id)
@@ -37,4 +45,5 @@ class CatRepository(private val dao: AppDao) {
     suspend fun remove(w: WeightLog) = dao.delete(w)
     suspend fun add(v: VetRecord) = dao.insert(v)
     suspend fun remove(v: VetRecord) = dao.delete(v)
+    suspend fun setDone(v: VetRecord, done: Boolean) = dao.setDone(v.id, done)
 }

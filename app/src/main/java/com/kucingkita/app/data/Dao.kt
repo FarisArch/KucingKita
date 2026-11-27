@@ -28,7 +28,8 @@ interface AppDao {
     @Insert suspend fun insert(v: VetRecord)
     @Delete suspend fun delete(v: VetRecord)
 
-    @Query("SELECT * FROM vet_records WHERE nextDueMillis IS NOT NULL AND nextDueMillis <= :until")
+    @Query("SELECT * FROM vet_records WHERE done = 0 AND nextDueMillis IS NOT NULL AND nextDueMillis <= :until")
     suspend fun dueVets(until: Long): List<VetRecord>
+    @Query("UPDATE vet_records SET done = :done WHERE id = :id") suspend fun setDone(id: Long, done: Boolean)
     @Query("SELECT * FROM cats WHERE id = :id") suspend fun catOnce(id: Long): Cat?
 }

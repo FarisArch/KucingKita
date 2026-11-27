@@ -1,5 +1,6 @@
 package com.kucingkita.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -51,4 +52,5 @@ data class VetRecord(
     val dateMillis: Long,
     val nextDueMillis: Long? = null,
     val notes: String = "",
+    @ColumnInfo(defaultValue = "0") val done: Boolean = false,
 )
