@@ -255,3 +255,9 @@ data class CareMember(
     val name: String,
     val role: String,
 )
+
+data class FeedSession(
+    @androidx.room.Embedded val event: FeedEvent,
+    @androidx.room.Relation(parentColumn = "id", entityColumn = "feedId")
+    val participants: List<FeedParticipant>,
+)

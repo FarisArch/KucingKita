@@ -3,6 +3,7 @@ package com.kucingkita.app.ui
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.kucingkita.app.data.*
 import com.kucingkita.app.location.Fix
@@ -12,6 +13,7 @@ import com.kucingkita.app.reminder.cancelSpotFeed
 import com.kucingkita.app.reminder.scheduleFeed
 import com.kucingkita.app.reminder.scheduleSpotFeed
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -21,7 +23,7 @@ import java.time.ZoneId
 enum class Mode { OWNED, STRAY }
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-class AppViewModel(private val app: Application) : AndroidViewModel(app) {
+class AppViewModel(private val app: Application, private val state: SavedStateHandle) : AndroidViewModel(app) {
     private val repo = CatRepository(AppDb.get(app))
     private val prefs = app.getSharedPreferences("kucingkita", 0)
 
@@ -43,17 +45,17 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     /* ---------- kucing sendiri ---------- */
     val cats = repo.cats
-    private val selectedId = MutableStateFlow<Long?>(null)
-    val selected: StateFlow<Cat?> = combine(cats, selectedId) { l, id -> l.firstOrNull { it.id == id } ?: l.firstOrNull() }
+    val selectedId = state.getStateFlow<Long?>("ownedId", null)
+    val selected: StateFlow<Cat?> = combine(cats, selectedId) { l, id -> if (id == null) l.firstOrNull() else l.firstOrNull { it.id == id } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    fun select(id: Long) { selectedId.value = id }
+    fun select(id: Long) { state["ownedId"] = id }
 
     val selFeedings = selected.flatMapLatest { c -> c?.let { repo.feedings(it.id) } ?: flowOf(emptyList()) }
     val selSchedules = selected.flatMapLatest { c -> c?.let { repo.schedules(it.id) } ?: flowOf(emptyList()) }
     val selWeights = selected.flatMapLatest { c -> c?.let { repo.weights(it.id) } ?: flowOf(emptyList()) }
     val selVets = selected.flatMapLatest { c -> c?.let { repo.vets(it.id) } ?: flowOf(emptyList()) }
 
-    fun add(c: Cat) = viewModelScope.launch { selectedId.value = repo.add(c) }
+    fun add(c: Cat) = viewModelScope.launch { select(repo.add(c)) }
     fun update(c: Cat) = viewModelScope.launch { repo.update(c) }
     fun remove(c: Cat) = viewModelScope.launch { repo.remove(c) }
     fun add(f: FeedingLog) = viewModelScope.launch { repo.add(f) }
@@ -82,12 +84,21 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     val allSpotLogs = repo.allSpotLogs()
     val feedEvents = repo.feedEvents()
     val allParticipants = repo.allParticipants()
-    val catsEatingToday = repo.catsEatingSince(todayStart()).onStart { emit(0) }
+    val localDay = flow {
+        while (true) {
+            val day = localDayAt(System.currentTimeMillis())
+            emit(day)
+            delay(minOf(15_000, day.endExclusive - day.now))
+        }
+    }
+    val feedingToday = combine(repo.feedSessions(), localDay) { sessions, day ->
+        dailyFeeding(sessions, day)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(0), DailyFeeding())
 
-    private val strayId = MutableStateFlow<Long?>(null)
-    val stray: StateFlow<StrayCat?> = combine(strays, strayId) { l, id -> l.firstOrNull { it.id == id } ?: l.firstOrNull() }
+    private val strayId = state.getStateFlow<Long?>("strayId", null)
+    val stray: StateFlow<StrayCat?> = combine(strays, strayId) { l, id -> l.firstOrNull { it.id == id } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    fun selectStray(id: Long) { strayId.value = id }
+    fun selectStray(id: Long) { state["strayId"] = id }
 
     val selSightings = stray.flatMapLatest { s -> s?.let { repo.sightings(it.id) } ?: flowOf(emptyList()) }
     val selHealth = stray.flatMapLatest { s -> s?.let { repo.healthNotes(it.id) } ?: flowOf(emptyList()) }
@@ -99,24 +110,29 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val selSpotIds = catSpots.map { list -> list }
-    private val spotId = MutableStateFlow<Long?>(null)
-    val spot: StateFlow<Spot?> = combine(spots, spotId) { l, id -> l.firstOrNull { it.id == id } ?: l.firstOrNull() }
+    private val spotId = state.getStateFlow<Long?>("spotId", null)
+    val spot: StateFlow<Spot?> = combine(spots, spotId) { l, id -> l.firstOrNull { it.id == id } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    fun selectSpot(id: Long) { spotId.value = id }
+    fun selectSpot(id: Long) { state["spotId"] = id }
     val selSpotSchedules = spot.flatMapLatest { s -> s?.let { repo.spotSchedules(it.id) } ?: flowOf(emptyList()) }
     val selSpotLogs = spot.flatMapLatest { s -> s?.let { repo.spotLogs(it.id) } ?: flowOf(emptyList()) }
     val selSpotFeeds = spot.flatMapLatest { s -> s?.let { repo.feedEventsForSpot(it.id) } ?: flowOf(emptyList()) }
     val selSpotSightings = spot.flatMapLatest { s -> s?.let { repo.sightingsForSpot(it.id) } ?: flowOf(emptyList()) }
 
     fun addStray(s: StrayCat, spotIds: List<Long>) = viewModelScope.launch {
-        strayId.value = repo.saveStrayWithSpots(s, spotIds)
+        selectStray(repo.saveStrayWithSpots(s, spotIds))
     }
     fun updateStray(s: StrayCat, spotIds: List<Long>) = viewModelScope.launch { repo.saveStrayWithSpots(s, spotIds) }
     fun removeStray(s: StrayCat) = viewModelScope.launch { repo.remove(s) }
 
-    fun addSpot(p: Spot): kotlinx.coroutines.Job = viewModelScope.launch { spotId.value = repo.add(p) }
+    fun addSpot(p: Spot): kotlinx.coroutines.Job = viewModelScope.launch { selectSpot(repo.add(p)) }
     fun updateSpot(p: Spot) = viewModelScope.launch { repo.update(p) }
-    fun archiveSpot(p: Spot, archived: Boolean) = viewModelScope.launch { repo.update(p.copy(archived = archived)) }
+    fun archiveSpot(p: Spot, archived: Boolean) = viewModelScope.launch {
+        repo.update(p.copy(archived = archived))
+        repo.spotSchedules(p.id).first().filter { it.enabled }.forEach { schedule ->
+            if (archived) cancelSpotFeed(app, schedule.id) else scheduleSpotFeed(app, schedule)
+        }
+    }
     fun removeSpot(p: Spot) = viewModelScope.launch { repo.remove(p) }
     fun linkCatToSpot(strayId: Long, spotId: Long) = viewModelScope.launch { repo.add(CatSpot(strayId, spotId)) }
     fun unlinkCatFromSpot(strayId: Long, spotId: Long) = viewModelScope.launch { repo.removeCatSpot(strayId, spotId) }
@@ -137,11 +153,11 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun addSpotSchedule(s: SpotSchedule) = viewModelScope.launch {
         val id = repo.add(s)
-        if (s.enabled) scheduleSpotFeed(app, s.copy(id = id))
+        if (s.enabled && repo.spotOnce(s.spotId)?.archived == false) scheduleSpotFeed(app, s.copy(id = id))
     }
     fun toggleSpotSchedule(s: SpotSchedule, on: Boolean) = viewModelScope.launch {
         repo.update(s.copy(enabled = on))
-        if (on) scheduleSpotFeed(app, s) else cancelSpotFeed(app, s.id)
+        if (on && repo.spotOnce(s.spotId)?.archived == false) scheduleSpotFeed(app, s) else cancelSpotFeed(app, s.id)
     }
     fun removeSpotSchedule(s: SpotSchedule) = viewModelScope.launch { cancelSpotFeed(app, s.id); repo.remove(s) }
 

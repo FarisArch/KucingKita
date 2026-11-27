@@ -109,7 +109,7 @@ fun MapScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
                     ActionChip("Log Makan", "🍚", { feed = true }, Orange, Color.White)
                     ActionChip("Sighting", "👀", { sighting = true }, TealLight, Teal)
                     if (p.lat != null && p.lon != null) ActionChip("Navigasi", "🧭", { openInMaps(ctx, p.lat!!, p.lon!!, p.name) })
-                    ActionChip("Butiran", "›", { go("spot") })
+                    ActionChip("Butiran", "›", { vm.selectSpot(p.id); go("spot") })
                 }
             }
         }

@@ -79,12 +79,12 @@ fun KucingKitaApp() {
         NavHost(nav, startDestination = "home", modifier = Modifier.padding(pad)) {
             composable("home") { HomeScreen(vm, nav::navigate) }
             composable("cats") { CatsScreen(vm) { id -> vm.select(id); nav.navigate("cat") } }
-            composable("reminders") { VetScreen(vm, null) }
+            composable("reminders") { VetScreen(vm, null) { nav.navigate("feeding") } }
             composable("profile") { ProfileScreen(vm) }
             composable("cat") { CatDetailScreen(vm, onBack = { nav.popBackStack() }, go = nav::navigate) }
             composable("feeding") { FeedingScreen(vm) { nav.popBackStack() } }
             composable("weight") { WeightScreen(vm) { nav.popBackStack() } }
-            composable("vet") { VetScreen(vm) { nav.popBackStack() } }
+            composable("vet") { VetScreen(vm, { nav.popBackStack() }) }
             composable("straycats") { StrayCatsScreen(vm, nav::navigate) }
             composable("stray") { StrayDetailScreen(vm, nav::navigate) { nav.popBackStack() } }
             composable("spots") { SpotListScreen(vm, nav::navigate) }
@@ -148,7 +148,7 @@ fun OwnedHome(vm: AppViewModel, go: (String) -> Unit) {
         }
         Spacer(Modifier.height(14.dp))
         val c = sel
-        if (c == null) Empty("Belum ada kucing lagi nih. Tekan Tambah, jom daftar yang pertama! \uD83D\uDE3A") else {
+        if (c == null) NoCat(vm) else {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Tile(Icons.Filled.Restaurant, "Jadual Makan", "Masa & log", Modifier.weight(1f)) { go("feeding") }
                 Tile(Icons.Filled.MonitorWeight, "Berat", "Timbang & graf", Modifier.weight(1f)) { go("weight") }
@@ -220,7 +220,7 @@ fun CatDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit) 
             IconButton({ editing = true }) { Icon(Icons.Default.Edit, "Edit") }
             IconButton({ confirm = true }) { Icon(Icons.Default.Delete, "Padam kucing") }
         }
-        if (c == null) { NoCat(); return@Column }
+        if (c == null) { NoCat(vm); return@Column }
         Column(Modifier.padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Avatar(c, 84); Spacer(Modifier.width(14.dp))
@@ -301,8 +301,8 @@ fun FeedingScreen(vm: AppViewModel, onBack: () -> Unit) {
     val c = cat
     Column(Modifier.verticalScroll(rememberScrollState())) {
         TopBar("Jadual Makan", onBack)
-        if (c == null) { NoCat(); return@Column }
         CatSwitcher(vm)
+        if (c == null) { NoCat(vm); return@Column }
         Column(Modifier.padding(horizontal = 16.dp)) {
             SectionTitle("Waktu Makan")
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -368,8 +368,8 @@ fun WeightScreen(vm: AppViewModel, onBack: () -> Unit) {
     val c = cat
     Column(Modifier.verticalScroll(rememberScrollState())) {
         TopBar("Berat", onBack)
-        if (c == null) { NoCat(); return@Column }
         CatSwitcher(vm)
+        if (c == null) { NoCat(vm); return@Column }
         Card2(Modifier.padding(16.dp).fillMaxWidth()) {
             Text("Berat Terkini", fontSize = 13.sp)
             Text(items.lastOrNull()?.let { "%.1f kg".format(it.kg) } ?: "-", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
@@ -417,16 +417,18 @@ fun WeightChart(values: List<Double>, modifier: Modifier = Modifier) {
 // ---------- Peringatan vet ----------
 
 @Composable
-fun VetScreen(vm: AppViewModel, onBack: (() -> Unit)?) {
+fun VetScreen(vm: AppViewModel, onBack: (() -> Unit)?, onFeeding: (() -> Unit)? = null) {
     val cat by vm.selected.collectAsStateWithLifecycle()
     val items by vm.selVets.collectAsStateWithLifecycle(emptyList())
     var tab by remember { mutableIntStateOf(0) }
     var dialog by remember { mutableStateOf(false) }
     val c = cat
     Column {
-        TopBar("Peringatan Vet", onBack)
-        if (c == null) { NoCat(); return@Column }
+        TopBar("Peringatan Vet", onBack) {
+            onFeeding?.let { TextButton(it) { Text("Jadual Makan") } }
+        }
         CatSwitcher(vm)
+        if (c == null) { NoCat(vm); return@Column }
         Row(Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Peach).padding(4.dp)) {
             listOf("Akan Datang", "Dah Siap").forEachIndexed { i, t ->
                 Box(

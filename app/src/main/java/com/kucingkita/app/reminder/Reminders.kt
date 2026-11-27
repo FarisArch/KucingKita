@@ -20,7 +20,6 @@ import androidx.work.WorkerParameters
 import com.kucingkita.app.data.AppDb
 import com.kucingkita.app.data.FeedingSchedule
 import com.kucingkita.app.data.SpotSchedule
-import com.kucingkita.app.data.Spot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -108,7 +107,10 @@ fun cancelSpotFeed(ctx: Context, id: Long) {
 suspend fun rescheduleAll(ctx: Context) {
     val dao = AppDb.get(ctx).dao()
     dao.enabledSchedules().forEach { scheduleFeed(ctx, it) }
-    dao.enabledSpotSchedules().forEach { scheduleSpotFeed(ctx, it) }
+    dao.enabledSpotSchedules().forEach { schedule ->
+        if (dao.spotOnce(schedule.spotId)?.archived == false) scheduleSpotFeed(ctx, schedule)
+        else cancelSpotFeed(ctx, schedule.id)
+    }
 }
 
 class FeedReceiver : BroadcastReceiver() {
@@ -122,7 +124,7 @@ class FeedReceiver : BroadcastReceiver() {
                 if (isSpot) {
                     val s = dao.spotScheduleOnce(id)
                     val spot = s?.let { dao.spotOnce(it.spotId) }
-                    if (s != null && s.enabled && spot != null) {
+                    if (s != null && s.enabled && spot != null && !spot.archived) {
                         if (canNotify(ctx)) {
                             ensureChannel(ctx)
                             val n = NotificationCompat.Builder(ctx, CH_FEED)

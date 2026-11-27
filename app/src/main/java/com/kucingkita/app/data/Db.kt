@@ -248,7 +248,7 @@ class CatRepository(private val db: AppDb) {
     fun feedEventsSince(since: Long) = dao.feedEventsSince(since)
     fun allParticipants() = dao.allParticipants()
     fun participantsForCat(strayId: Long) = dao.participantsForCat(strayId)
-    fun catsEatingSince(since: Long) = dao.catsEatingSince(since)
+    fun feedSessions() = dao.feedSessions()
 
     suspend fun add(s: StrayCat) = dao.insert(s)
     suspend fun update(s: StrayCat) = dao.update(s)

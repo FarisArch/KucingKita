@@ -112,8 +112,6 @@ fun spotsOfCat(catSpots: List<CatSpot>, spots: List<Spot>, strayId: Long): List<
 fun lastFeedForSpot(events: List<FeedEvent>, spotId: Long): FeedEvent? =
     events.filter { it.spotId == spotId }.maxByOrNull { it.timeMillis }
 
-fun fedTodayAt(events: List<FeedEvent>, spotId: Long): FeedEvent? =
-    events.filter { it.spotId == spotId && it.timeMillis >= todayStart() }.maxByOrNull { it.timeMillis }
 
 fun coordsText(lat: Double?, lon: Double?): String =
     if (lat == null || lon == null) "Tiada koordinat" else "%.5f, %.5f".format(lat, lon)

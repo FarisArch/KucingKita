@@ -76,7 +76,8 @@ private fun StrayHome(vm: AppViewModel, go: (String) -> Unit) {
     val catSpots by vm.catSpots.collectAsStateWithLifecycle(emptyList())
     val feeds by vm.feedEvents.collectAsStateWithLifecycle(emptyList())
     val sightings by vm.allSightings.collectAsStateWithLifecycle(emptyList())
-    val eatingToday by vm.catsEatingToday.collectAsStateWithLifecycle(0)
+    val dailyFeeding by vm.feedingToday.collectAsStateWithLifecycle()
+    val day by vm.localDay.collectAsStateWithLifecycle(localDayAt(System.currentTimeMillis()))
     val notSeenDays by vm.notSeenDays.collectAsStateWithLifecycle(14)
     var addStray by remember { mutableStateOf(false) }
     var feed by remember { mutableStateOf(false) }
@@ -88,10 +89,9 @@ private fun StrayHome(vm: AppViewModel, go: (String) -> Unit) {
     val lastSeen = sightings.groupBy { it.strayId }.mapValues { it.value.maxOf { s -> s.timeMillis } }
     val missing = strays.filter { s -> lastSeen[s.id]?.let { daysSince(it) }?.let { it > notSeenDays } ?: true }
     val activeSpots = spots.filter { !it.archived }
-    val spotsNeedAttention = activeSpots.filter { fedTodayAt(feeds, it.id) == null }
-    val followUps = strays.filter { it.tnrFollowUpMillis != null && it.tnrFollowUpMillis!! >= todayStart() }
-    val todayFeeds = feeds.filter { it.timeMillis >= todayStart() }
-    val unknownToday = todayFeeds.sumOf { it.unknownCats }
+    val spotsNeedAttention = activeSpots.filter { it.id !in dailyFeeding.bySpot }
+    val followUps = tnrFollowUps(strays, day)
+    val unknownToday = dailyFeeding.unknownCount
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -115,10 +115,10 @@ private fun StrayHome(vm: AppViewModel, go: (String) -> Unit) {
 
         Row(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.weight(1f)) { StatTile("${strays.size}", "Kucing dijaga", Teal) }
-            Box(Modifier.weight(1f)) { StatTile("$eatingToday", "Makan hari ini", Orange) }
+            Box(Modifier.weight(1f)) { StatTile("${dailyFeeding.eatingCount}", "Makan hari ini", Orange) }
             Box(Modifier.weight(1f)) { StatTile("$neutered", "Dimandulkan", Teal) }
         }
-        val todaySightings = sightings.count { it.timeMillis >= todayStart() }
+        val todaySightings = sightings.count { it.timeMillis in day }
         if (unknownToday > 0 || todaySightings > 0) Text(
             listOfNotNull(
                 unknownToday.takeIf { it > 0 }?.let { "+ $it kucing tak dikenali hari ini" },
@@ -344,7 +344,7 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                 DropdownMenuItem({ Text("Padam profil") }, { confirm = true; menu = false })
             }
         }
-        if (s == null) { Empty("Pilih kucing jalanan dulu dari senarai."); return@Column }
+        if (s == null) { Empty("Rekod kucing jalanan tak dijumpai."); return@Column }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Box(Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(20.dp)).background(TealLight), Alignment.Center) {
                 val p = s.photoPath
@@ -660,7 +660,8 @@ fun StrayRemindersScreen(vm: AppViewModel, go: (String) -> Unit) {
     val catSpots by vm.catSpots.collectAsStateWithLifecycle(emptyList())
     val health by vm.allHealth.collectAsStateWithLifecycle(emptyList())
     val sightings by vm.allSightings.collectAsStateWithLifecycle(emptyList())
-    val feeds by vm.feedEvents.collectAsStateWithLifecycle(emptyList())
+    val dailyFeeding by vm.feedingToday.collectAsStateWithLifecycle()
+    val day by vm.localDay.collectAsStateWithLifecycle(localDayAt(System.currentTimeMillis()))
     val notSeenDays by vm.notSeenDays.collectAsStateWithLifecycle(14)
     val lastSeen = sightings.groupBy { it.strayId }.mapValues { it.value.maxOf { s -> s.timeMillis } }
     val lastHealth = health.groupBy { it.strayId }.mapValues { it.value.maxOf { h -> h.timeMillis } }
@@ -668,11 +669,11 @@ fun StrayRemindersScreen(vm: AppViewModel, go: (String) -> Unit) {
     Column {
         TopBar("Peringatan", null)
         LazyColumn(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            val followUps = strays.filter { it.tnrFollowUpMillis != null && it.tnrFollowUpMillis!! >= todayStart() - 86_400_000L }
+            val followUps = tnrFollowUps(strays, day)
             val belum = strays.filter { it.tnrStatus == Tnr.BELUM || it.tnrStatus == Tnr.DAH_PLAN }
             val pemulihan = strays.filter { it.tnrStatus == Tnr.PEMULIHAN }
             val missing = strays.filter { s -> lastSeen[s.id]?.let { daysSince(it) > notSeenDays } ?: true }
-            val spotsHungry = spots.filter { !it.archived && fedTodayAt(feeds, it.id) == null }
+            val spotsHungry = spots.filter { !it.archived && it.id !in dailyFeeding.bySpot }
             val staleHealth = strays.filter { s -> lastHealth[s.id]?.let { daysSince(it) > 60 } ?: false }
 
             item { ReminderHead("Follow-up TNR", followUps.size) }

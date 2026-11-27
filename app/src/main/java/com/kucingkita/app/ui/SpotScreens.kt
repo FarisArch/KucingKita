@@ -38,7 +38,7 @@ fun SpotListScreen(vm: AppViewModel, go: (String) -> Unit) {
     val spots by vm.spots.collectAsStateWithLifecycle(emptyList())
     val strays by vm.strays.collectAsStateWithLifecycle(emptyList())
     val catSpots by vm.catSpots.collectAsStateWithLifecycle(emptyList())
-    val feeds by vm.feedEvents.collectAsStateWithLifecycle(emptyList())
+    val dailyFeeding by vm.feedingToday.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(0) } // 0 semua, 1 aktif, 2 tidak aktif
     var editing by remember { mutableStateOf<Spot?>(null) }
@@ -72,7 +72,7 @@ fun SpotListScreen(vm: AppViewModel, go: (String) -> Unit) {
         else LazyColumn(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(filtered, key = { it.id }) { p ->
                 val cats = catsAtSpot(catSpots, strays, p.id)
-                val fed = fedTodayAt(feeds, p.id)
+                val fed = dailyFeeding.bySpot[p.id]
                 Card2(Modifier.fillMaxWidth(), onClick = { vm.selectSpot(p.id); go("spot") }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(Peach), Alignment.Center) {
@@ -143,7 +143,7 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
                 DropdownMenuItem({ Text("Padam spot") }, { confirmDelete = true; menu = false })
             }
         }
-        if (p == null) Empty("Pilih spot dulu.") else Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+        if (p == null) Empty("Rekod spot makan tak dijumpai.") else Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(18.dp)).background(Peach), Alignment.Center) {
                 val ph = p.photoPath
                 if (ph != null) AsyncImage(File(ph), p.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)

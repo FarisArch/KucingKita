@@ -121,9 +121,7 @@ interface AppDao {
     @Query("SELECT * FROM feed_participants WHERE feedId = :feedId") suspend fun participantsOnce(feedId: Long): List<FeedParticipant>
     @Query("SELECT * FROM feed_participants WHERE strayId = :strayId") fun participantsForCat(strayId: Long): Flow<List<FeedParticipant>>
     @Insert suspend fun insert(p: FeedParticipant)
-    @Query(
-        "SELECT COUNT(DISTINCT p.strayId) FROM feed_participants p INNER JOIN feed_events e ON e.id = p.feedId " +
-            "WHERE p.eating = 1 AND e.timeMillis >= :since"
-    )
-    fun catsEatingSince(since: Long): Flow<Int>
+    @androidx.room.Transaction
+    @Query("SELECT * FROM feed_events ORDER BY timeMillis DESC")
+    fun feedSessions(): Flow<List<FeedSession>>
 }

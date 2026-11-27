@@ -71,7 +71,11 @@ fun SectionTitle(text: String, trailing: String? = null, onTrailing: () -> Unit 
 fun Empty(msg: String) = Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) { Text(msg, textAlign = TextAlign.Center) }
 
 @Composable
-fun NoCat() = Empty("Eh, belum ada kucing lagi nih \uD83D\uDC31 Pergi Beranda dan tambah dulu!")
+fun NoCat(vm: AppViewModel) {
+    val id by vm.selectedId.collectAsStateWithLifecycle()
+    Empty(if (id == null) "Belum ada kucing lagi. Jom tambah seekor! 🐱"
+          else "Rekod kucing tak dijumpai. Pilih kucing lain dari senarai.")
+}
 
 @Composable
 fun PrimaryButton(text: String, icon: @Composable () -> Unit = {}, onClick: () -> Unit) = Button(
