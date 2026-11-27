@@ -1,0 +1,109 @@
+# Changelog
+
+All notable changes to KucingKita. Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions follow [SemVer](https://semver.org/).
+
+Dates are release dates in Malaysia time (UTC+8). Version numbers match `versionName` in `app/build.gradle.kts` and the git tag of the same name.
+
+---
+
+## [0.5.0] — 2026-11-28
+
+Stray Care & Location Update. Database version 5.
+
+### Added
+
+- **Location support** (`location/Loc.kt`): one-shot foreground GPS fix via `LocationManager` (no Play Services), 15 s timeout, retries, last-known fallback up to 10 minutes old, accuracy in metres, and an "approximate" flag when only coarse permission is granted. No background tracking.
+- **Maps** (`map/MapConfig.kt`, `map/KkMap.kt`): OpenStreetMap base map through osmdroid 6.1.20, behind a `MapTileProvider` interface so the tile source can be swapped in one place. Fixed User-Agent, on-disk tile cache (60 MB soft limit), persistent attribution, offline fallback to a saved-coordinate list, and open-in-Waze/Maps plus copy-coordinates actions.
+- **Feeding spots** (`spots`): name, area, notes, photo, GPS pin, archive flag. Spot list with search and Semua/Aktif/Tidak aktif filters; spot detail with pin, linked cats, feeding schedules, feeding history, water/clean logs and sightings.
+- **Cat ↔ spot links** (`cat_spots`): many-to-many, managed from the spot screen ("Kucing di sini") and the stray profile.
+- **Group feeding log** (`feed_events` + `feed_participants`): one record per session with food type, quantity and unit, unidentified-cat count, water given, area cleaned, photo and note; per-cat Hadir / Tak hadir / Makan so presence is not counted as feeding.
+- **Water & cleaning log** (`spot_logs`): separate history per spot.
+- **Geotagged sightings**: coordinates, accuracy, optional spot link, photo, appetite, behaviour and health notes; entries can be corrected after the fact.
+- **Rich stray profiles**: markings, estimated age, sex, and a four-tab profile (Ringkasan / Lokasi / Aktiviti / Nota) with quick actions for sighting, feeding, health note and location.
+- **TNR tracker** (`tnrStatus` 0–4): Tak pasti / Belum neuter / Dijadual / Sedang proses / Dah neuter, with date, clinic, cost, photo, notes and follow-up date; progress bar and filters by status and spot.
+- **Stray dashboard** rebuilt from real records only: registered strays, cats that ate today, TNR progress, spots that need attention, cats not seen within a configurable window (7/14/30 days), upcoming spot reminders, and today's sighting count.
+- **Per-spot feeding reminders** (`spot_schedules`) with their own notification id range, restored after reboot.
+- **Profile screen** (`ProfileScreen(vm)`) with stray settings, the not-seen threshold, and a privacy summary.
+
+### Changed
+
+- Feeding statistics now come from a single source of truth; v0.4's `stray_feedings` rows were migrated into `feed_events` + `feed_participants` and the old table was dropped, so no session is counted twice.
+- Sighting timestamps can be edited; last-seen is always the newest sighting, so back-dated corrections cannot hide a fresher one.
+- Deleting a spot keeps history: feeding and sighting rows lose the spot link (`SET NULL`) instead of being deleted; archiving is offered as the safer option.
+- New permissions in the manifest: `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`. All are requested at the moment of use, never at launch.
+
+### Migration notes (v4 → v5)
+
+- `strays.neutered = 1` → `tnrStatus = 4` (Dah neuter); `neutered = 0` → `tnrStatus = 1` (Belum neuter), preserving what v0.4 displayed. Cats whose status was never really decided should be re-marked "Tak pasti" by hand.
+- `sightings` was rebuilt rather than altered, because SQLite cannot add a foreign key in place.
+- Verified off-device: a v4 database built from `schemas/4.json` was migrated and compared against a fresh v5 database — columns, defaults, foreign keys and indices all match, and existing rows survive.
+
+### Known limitations
+
+- No emulator or device in the build environment, so runtime behaviour (GPS, permissions, map tiles, notifications, layouts) has never been observed by the developer of this release — only compiled.
+- Stray vet visits are stored as `[Vet]`-prefixed health notes; there is no dedicated stray vet table yet.
+- The stray dashboard's "fed today" figures are computed when records change, not at midnight.
+- OpenStreetMap's public tiles are fine for personal use but must be replaced (or licensed) before any public release.
+
+---
+
+## [0.4.0] — 2026-11-27
+
+Photos, routines and the stray mode foundation.
+
+### Added
+
+- Cat photos (picker → downscaled to ≤1200 px, EXIF rotation corrected, stored in app-private storage).
+- Per-cat feeding schedules with `AlarmManager` reminders (no exact-alarm permission required; may drift under battery savers) and a reboot receiver that restores them.
+- Gender and birth date on cat profiles, with birthday and age display.
+- In-app month calendar per selected cat: vet due dates, feeding times, weight entries and birthdays.
+- Mode switch (Kucing Sendiri / Stray) at the top of Home, remembered across launches; stray mode swaps the bottom navigation to five tabs and adds stray stats.
+- Stray records: profiles, feeding spots, feedings, sightings, health notes and care team members, with stray home, stray detail, spots and stray reminders screens.
+- Casual Bahasa Melayu copy across the app and notifications.
+
+### Changed
+
+- Home now leads with today's feeding state and upcoming vet dates instead of placeholder content.
+
+---
+
+## [0.3.0] — 2026-11-27
+
+Cataloguing depth.
+
+### Added
+
+- Weight log per cat with a simple trend.
+- Vet records with next-due dates, notes and a done flag.
+- Feeding history with amounts.
+
+### Changed
+
+- Bottom navigation (Home / Cats / Reminders / Profile) and per-cat detail screens.
+
+---
+
+## [0.2.0] — 2026-11-27
+
+The look.
+
+### Added
+
+- Layout from the design mockup with the orange theme: cream background, orange primary, peach containers, teal accents, dark brown text.
+- Shared Compose components (cards, chips, stat tiles, section headers).
+
+### Removed
+
+- Mockup cards for community, education and health status, which are out of scope.
+
+---
+
+## [0.1.0] — 2026-11-27
+
+First runnable build.
+
+### Added
+
+- Single-activity Compose app with Room (`kucingkita` database, version 1).
+- Cat profiles (name, breed, notes) and basic feeding log entries.
+- Minimal nav scaffold.

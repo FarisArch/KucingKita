@@ -1,0 +1,176 @@
+# KucingKita 🐾
+
+A native Android app for looking after cats — your own cats at home, and the stray cats in your neighbourhood. Built with Kotlin and Jetpack Compose, offline-first, no accounts and no backend.
+
+Current release: **v0.5.0** (`versionCode 5`)
+
+- Package: `com.kucingkita.app`
+- Min Android: 8.0 (API 26) · Target/compile: API 34
+- App language: casual Bahasa Melayu (UI copy and notifications)
+- Storage: on-device only (Room + internal app storage)
+
+---
+
+## What it does
+
+The app has two modes, switched with a pill at the top of Home. The choice is remembered across launches.
+
+### Mode "Kucing Sendiri" (owned cats)
+
+| Area | What you can do |
+| --- | --- |
+| Profiles | Name, breed, gender, birth date, notes, photo (copied into app storage, resized to max 1200 px, EXIF rotation fixed) |
+| Feeding | Log meals with time, food and amount; optional per-cat daily schedules with reminders |
+| Weight | Weight log per cat (kg) |
+| Vet | Records with date, next due date, notes, done flag; daily check notifies 2 days ahead |
+| Birthdays & calendar | Month calendar with vet due dates, feeding times, weight entries and birthday dots |
+| Reminders | Per-cat feeding schedule toggles, all alerts listed in one place |
+
+### Mode "Stray" (community cats)
+
+| Area | What you can do |
+| --- | --- |
+| Dashboard | Real counts only: registered strays, cats fed today, TNR progress, spots needing attention, cats not seen recently, upcoming spot reminders |
+| Stray profiles | Photo, name, sex, markings, estimated age, description; four tabs — Ringkasan / Lokasi / Aktiviti / Nota. Last-seen is derived from the newest sighting |
+| Spots | Named feeding locations with optional GPS pin, photo, area, notes; list with search and Semua/Aktif/Tidak aktif filters; archive instead of delete when possible |
+| Spot detail | Map pin + copy coordinates + open in Waze/Maps, which cats are linked, feeding schedules, feeding history, water/cleaning history, sightings at that spot |
+| Group feeding log | One entry per session: food type, quantity + unit, how many unidentified cats, water given, area cleaned, photo, note, and per-cat **Hadir / Tak hadir / Makan** so a cat that merely showed up is not counted as fed |
+| Sighting log | Timestamp, GPS or map pin or plain text, optional spot, photo, appetite, behaviour, health; older sightings can be corrected without overwriting a newer last-seen |
+| TNR tracker | Five states (Tak pasti / Belum neuter / Dijadual / Sedang proses / Dah neuter), date, clinic, cost, photo, notes, follow-up date; progress from real records; filter by status and spot |
+| Health & care team | Health notes per stray, care team members with roles |
+| Reminders | Per-spot feeding schedules (separate from owned-cat schedules) |
+| Map | Spots and sightings on an OpenStreetMap base map; tap a marker for details and quick actions |
+
+### Privacy by design
+
+- No analytics, no tracking SDKs, no accounts, no server of our own. Records are written locally and work with no network.
+- Cat locations are only ever on the device; nothing is uploaded.
+- Map tiles come from OpenStreetMap, so when a map is on screen the tile requests do reveal an approximate location to that third party. With no connectivity the map falls back to a list of saved coordinates and every record still works.
+- GPS is requested only when you tap a button, one fix at a time, foreground only. Nothing tracks in the background.
+
+---
+
+## Architecture
+
+Single Gradle module (`:app`), Compose UI, no dependency-injection framework and no navigation graph codegen — deliberately small so it stays readable.
+
+```
+MainActivity
+   └── KucingKitaApp (NavHost, 15 routes)
+         └── AppViewModel  — one state holder for both modes
+               ├── CatRepository (data/Db.kt) — every read/write, incl. transactions
+               │     ├── Room: AppDb v5  → 15 tables
+               │     └── exported schemas: app/schemas/com.kucingkita.app.data.AppDb/1..5.json
+               ├── reminder/Reminders.kt — WorkManager (vet) + AlarmManager (feeding)
+               ├── location/Loc.kt      — one-shot LocationManager fix
+               └── map/MapConfig.kt     — MapTileProvider interface (osmdroid behind it)
+```
+
+Data flows one way: Room `Flow` → `AppViewModel` (`StateFlow` via `stateIn`) → Composables read `collectAsStateWithLifecycle()`, and every mutation goes back through `CatRepository`.
+
+### Source map
+
+| File | Responsibility |
+| --- | --- |
+| `MainActivity.kt` | Single activity, theme, nav host |
+| `ui/Screens.kt` | Routes, Home (owned), Cats, Cat detail, Feeding, Weight, Vet, Profile |
+| `ui/AppViewModel.kt` | Mode switch, selected cat/stray/spot, not-seen threshold, all CRUD entry points, `currentFix()`, `storePhoto()` |
+| `ui/Theme.kt` | Orange/cream/teal/dark-brown palette |
+| `ui/Components.kt`, `Format.kt`, `CalendarUi.kt` | Shared cards, chips, stats, date/number formatting, month calendar |
+| `ui/Dialogs.kt` | Owned-cat dialogs (feeding, weight, vet, cat) |
+| `ui/StrayScreens.kt` | Stray dashboard, stray list, 4-tab stray detail, sightings list, stray reminders |
+| `ui/StrayDialogs.kt`, `StrayCommon.kt` | Add/edit stray, care member, note; shared stray composables |
+| `ui/SpotScreens.kt`, `FeedDialogs.kt` | Spot list/detail, link cats, spot edit; group feeding log + water/clean log |
+| `ui/SightingDialogs.kt`, `LocationUi.kt` | Sighting log with correction; location field + map picker |
+| `ui/MapScreens.kt`, `ui/TnrScreen.kt` | Map browser (spots/sightings), TNR board and record dialog |
+| `ui/Photos.kt` | Copy picked photo into `filesDir/photos`, downscale, fix EXIF rotation |
+| `data/Entities.kt` | 15 `@Entity` classes + `Tnr` status object |
+| `data/Dao.kt` | Queries and flows |
+| `data/Db.kt` | `AppDb` (v5), migrations 1→2 … 4→5, `CatRepository` |
+| `reminder/Reminders.kt` | VetReminderWorker, FeedReceiver (+ spot type), BootReceiver, schedule/cancel/rescheduleAll |
+| `location/Loc.kt` | `Fix`, permission/enabled checks, 15 s one-shot fix with last-known fallback (≤10 min old) |
+| `map/MapConfig.kt`, `map/KkMap.kt` | Tile provider abstraction, Compose map view, offline fallback, open-in-Maps, copy coords |
+
+### Design system
+
+Cream background `#FFF8EE`, orange primary `#E8761E`, peach containers `#FCE8D0`, teal accent `#2E9E8F`, dark brown text `#4A1F0A`. Teal marks stray/spot/health information, orange marks primary actions. Layout follows the original mockup; the mockup's community, education and health-status cards were intentionally dropped. No `uiMode`/dark theme variant yet.
+
+### Reminders
+
+- **Vet**: `WorkManager` unique daily periodic work (`vet_reminders`), notifies for records due within 2 days, channel `vet_due`.
+- **Feeding**: `AlarmManager.setAndAllowWhileIdle` (RTC_WAKEUP) so no exact-alarm permission is needed — a reminder can slip a little under aggressive battery savers. Owned-cat schedules notify on `1_000_000 + scheduleId`, spot schedules on `2_000_000 + scheduleId`, channel `feed_time`; the receiver reschedules itself for the next day.
+- `BootReceiver` restores every enabled schedule after reboot. Channel creation and `POST_NOTIFICATIONS` are both checked before notifying.
+
+---
+
+## Database schema (v5)
+
+Room database `kucingkita.db`, 15 tables, 6 exported schema versions. DDL is generated into `app/schemas/com.kucingkita.app.data.AppDb/*.json`; the canonical migration code is in `data/Db.kt`.
+
+| Table | Purpose | Notable columns |
+| --- | --- | --- |
+| `cats` | Owned cats | `id`, `name`, `breed`, `birthDateMillis`, `notes`, `gender` (0/1), `photoPath` |
+| `feeding_logs` | Owned-cat meals | `catId`→cats CASCADE, `timeMillis`, `food`, `amountGrams` |
+| `feeding_schedules` | Owned-cat reminders | `catId`→cats CASCADE, `hour`, `minute`, `label`, `grams`, `enabled` |
+| `weight_logs` | Weigh-ins | `catId`→cats CASCADE, `timeMillis`, `kg` |
+| `vet_records` | Vet visits / due dates | `catId`→cats CASCADE, `title`, `dateMillis`, `nextDueMillis`, `notes`, `done` |
+| `strays` | Community cats | `name`, `photoPath`, `description`, `spotId` (legacy primary spot), `neutered`/`neuterDateMillis`/`procedure`/`clinic` (kept in sync), `markings`, `estimatedAge`, `sex`, `tnrStatus` (0–4), `tnrDateMillis`, `tnrCostRm`, `tnrPhotoPath`, `tnrNotes`, `tnrFollowUpMillis` |
+| `spots` | Feeding locations | `name`, `area`, `photoPath`, `lat`, `lon`, `notes`, `archived` |
+| `cat_spots` | Cat ↔ spot, many-to-many | PK(`strayId`,`spotId`), both CASCADE |
+| `sightings` | Geotagged sightings | `strayId`→strays CASCADE, `spotId`→spots SET NULL, `timeMillis`, `place`, `lat`, `lon`, `accuracy`, `photoPath`, `appetite`, `behaviour`, `health`, `note` |
+| `feed_events` | One feeding session | `spotId`→spots SET NULL, `timeMillis`, `foodType`, `quantity`, `unit`, `unknownCats`, `water`, `cleaned`, `photoPath`, `note` |
+| `feed_participants` | Who was at a session | `feedId`→feed_events CASCADE, `strayId`→strays CASCADE, `eating` (1 = ate, 0 = present only) |
+| `spot_logs` | Water / cleaning log | `spotId`→spots CASCADE, `timeMillis`, `type` (`water` \| `clean`), `note` |
+| `spot_schedules` | Per-spot reminders | `spotId`→spots CASCADE, `hour`, `minute`, `label`, `enabled` |
+| `health_notes` | Stray health log | `strayId`→strays CASCADE, `timeMillis`, `note` (stray vet entries are stored as `[Vet]`-prefixed notes) |
+| `care_members` | Care team per stray | `strayId`→strays CASCADE, `name`, `role` |
+
+Design rules worth keeping:
+
+- `feed_events` + `feed_participants` is the **single source of truth** for feeding. The v0.4 `stray_feedings` table was migrated into it and dropped, so group logging can never double-count a cat.
+- `tnrStatus` is the source of truth for neutering; `neutered`/`neuterDateMillis` are legacy columns kept in sync for older screens.
+- "Last seen" is `MAX(sightings.timeMillis)` per stray, recomputed from records — never stored separately, so corrections are always consistent.
+- Deleting a spot keeps history: `feed_events.spotId` and `sightings.spotId` go `SET NULL`; per-spot logs and schedules cascade. Archiving is offered as the safer action.
+- Migration from v4 maps `neutered = 1` → `Dah neuter (4)` and `neutered = 0` → `Belum neuter (1)`, i.e. it preserves what v0.4 was showing. Anyone who never touched the toggle should re-check those cats and mark genuinely unknown ones "Tak pasti".
+- `sightings` was rebuilt (not `ALTER`ed) in 4→5 because SQLite cannot add a foreign key in place — worth remembering before adding FKs to existing tables.
+
+---
+
+## Building
+
+Requirements: JDK 17, Android SDK with platform 34 and build-tools, Gradle 8.9. There is no Gradle wrapper in this repo yet, so use an installed Gradle (or add a wrapper first).
+
+```bash
+export JAVA_HOME=/path/to/jdk-17
+export ANDROID_HOME=/path/to/android-sdk
+# local.properties must point at the SDK (it is git-ignored):
+#   sdk.dir=/path/to/android-sdk
+gradle assembleDebug
+```
+
+Output: `app/build/outputs/apk/debug/app-debug.apk` (debug-signed only — no release signing configured yet).
+
+Memory: the project is tuned for a small machine in `gradle.properties` (`-Xmx1400m`, 2 workers, in-process Kotlin compilation). On a bigger machine you can raise those for faster builds; on less memory the build gets killed.
+
+### Verification status
+
+- Compiles and packages cleanly (one deprecation warning in `Screens.kt` for `Icons.Filled.Undo`).
+- Migrations are verified off-device by rebuilding the previous schema version from `schemas/*.json` with `sqlite3`, applying the migration SQL, and diffing `PRAGMA table_info`, `foreign_key_list` and `index_list` against a freshly created current-version database. v3→v4 and v4→v5 were checked this way and now show zero differences.
+- **Not yet verified on a device**: anything that needs hardware or a screen — GPS fixes, permissions flow, map tiles and offline fallback, notification delivery timing, each screen's layout on different screen sizes, and the real upgrade path from an installed older build.
+- No unit or instrumented tests yet; see `ROADMAP.md`.
+
+---
+
+## Repository conventions
+
+- Default branch `main`; release tags are annotated `vX.Y.Z` and match `versionName`.
+- Commits are small and describe one change; each is expected to compile.
+- App version lives in `app/build.gradle.kts` (`versionCode` increments every release, `versionName` is the tag without the `v`).
+- Schema JSON files are committed — never delete or hand-edit them; a new file appears on every version bump and is what proves migrations.
+- `local.properties`, build output, logs and signing material are git-ignored.
+
+See `CHANGELOG.md` for what shipped, `ROADMAP.md` for what is planned, and `AGENTS.md` for working agreements (useful if an AI agent picks the project up).
+
+## Licence
+
+No licence has been chosen yet. Until one is added, all rights are reserved — pick one (for example MIT for the code) before publishing, and check the OpenStreetMap tile usage policy or move to your own tile server first.
