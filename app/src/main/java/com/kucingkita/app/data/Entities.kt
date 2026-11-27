@@ -122,6 +122,8 @@ data class Spot(
     val lon: Double? = null,
     @ColumnInfo(defaultValue = "") val notes: String = "",
     @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
+    val accuracy: Float? = null,
+    val locationSource: String? = null,
 )
 
 /** kaitan kucing jalanan dengan spot makan (banyak ke banyak) */
@@ -162,6 +164,7 @@ data class Sighting(
     @ColumnInfo(defaultValue = "") val appetite: String = "",
     @ColumnInfo(defaultValue = "") val behaviour: String = "",
     @ColumnInfo(defaultValue = "") val health: String = "",
+    val locationSource: String? = null,
 )
 
 /** Satu log bagi makan (boleh untuk spot = kumpulan, atau kucing individu). */

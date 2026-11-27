@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.Flow
         FeedEvent::class, FeedParticipant::class, SpotLog::class, SpotSchedule::class,
         HealthNote::class, CareMember::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class AppDb : RoomDatabase() {
@@ -26,7 +26,7 @@ abstract class AppDb : RoomDatabase() {
         @Volatile private var inst: AppDb? = null
         fun get(ctx: Context): AppDb = inst ?: synchronized(this) {
             inst ?: Room.databaseBuilder(ctx.applicationContext, AppDb::class.java, "kucingkita.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build().also { inst = it }
         }
     }
@@ -176,14 +176,23 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_spot_schedules_spotId ON spot_schedules (spotId)")
 
         // --- pindahkan data lama ---
-        db.execSQL("INSERT OR IGNORE INTO cat_spots (strayId, spotId) SELECT id, spotId FROM strays WHERE spotId IS NOT NULL")
+        db.execSQL("INSERT INTO cat_spots (strayId, spotId) SELECT s.id, p.id FROM strays s JOIN spots p ON p.id = s.spotId")
         db.execSQL(
             "INSERT INTO feed_events (id, timeMillis, spotId, foodType, quantity, unit, unknownCats, water, cleaned, photoPath, note) " +
-                "SELECT f.id, f.timeMillis, s.spotId, f.food, f.amount, '', 0, 0, 0, NULL, '' FROM stray_feedings f " +
-                "LEFT JOIN strays s ON s.id = f.strayId"
+                "SELECT f.id, f.timeMillis, p.id, f.food, f.amount, '', 0, 0, 0, NULL, '' FROM stray_feedings f " +
+                "LEFT JOIN strays s ON s.id = f.strayId LEFT JOIN spots p ON p.id = s.spotId"
         )
         db.execSQL("INSERT INTO feed_participants (feedId, strayId, eating) SELECT id, strayId, 1 FROM stray_feedings")
         db.execSQL("DROP TABLE stray_feedings")
+    }
+}
+
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE spots ADD COLUMN accuracy REAL")
+        db.execSQL("ALTER TABLE spots ADD COLUMN locationSource TEXT")
+        db.execSQL("ALTER TABLE sightings ADD COLUMN locationSource TEXT")
+        db.execSQL("UPDATE strays SET spotId = NULL WHERE spotId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM spots WHERE spots.id = strays.spotId)")
     }
 }
 
@@ -268,6 +277,10 @@ class CatRepository(private val db: AppDb) {
     suspend fun addFeed(event: FeedEvent, participants: List<FeedParticipant>): Long = db.withTransaction {
         val id = dao.insert(event)
         participants.forEach { dao.insert(it.copy(feedId = id)) }
+        event.spotId?.let { spotId ->
+            if (event.water) dao.insert(SpotLog(spotId = spotId, timeMillis = event.timeMillis, type = "water"))
+            if (event.cleaned) dao.insert(SpotLog(spotId = spotId, timeMillis = event.timeMillis, type = "clean"))
+        }
         id
     }
 

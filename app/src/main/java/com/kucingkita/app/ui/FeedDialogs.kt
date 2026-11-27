@@ -201,8 +201,6 @@ fun FeedDialog(
                             ),
                             parts,
                         )
-                        if (water && mode == 0 && spotId != null) vm.addSpotLog(SpotLog(spotId = spotId!!, timeMillis = time, type = "water", note = ""))
-                        if (cleaned && mode == 0 && spotId != null) vm.addSpotLog(SpotLog(spotId = spotId!!, timeMillis = time, type = "clean", note = ""))
                         onDismiss()
                     },
                     Modifier.weight(1.4f).height(48.dp),
