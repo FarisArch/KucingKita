@@ -38,10 +38,18 @@ import com.kucingkita.app.data.*
 
 private data class NavTab(val route: String, val label: String, val icon: ImageVector)
 
-private val navTabs = listOf(
+private val ownedTabs = listOf(
     NavTab("home", "Beranda", Icons.Filled.Home),
     NavTab("cats", "Kucing", Icons.Filled.Pets),
     NavTab("reminders", "Peringatan", Icons.Filled.Notifications),
+    NavTab("profile", "Profil", Icons.Filled.Person),
+)
+
+private val strayTabs = listOf(
+    NavTab("home", "Beranda", Icons.Filled.Home),
+    NavTab("straycats", "Kucing", Icons.Filled.Pets),
+    NavTab("spots", "Spot", Icons.Filled.Place),
+    NavTab("strayreminders", "Peringatan", Icons.Filled.Notifications),
     NavTab("profile", "Profil", Icons.Filled.Person),
 )
 
@@ -50,6 +58,8 @@ fun KucingKitaApp() {
     val nav = rememberNavController()
     val vm: AppViewModel = viewModel()
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
+    val mode by vm.mode.collectAsStateWithLifecycle()
+    val navTabs = if (mode == Mode.STRAY) strayTabs else ownedTabs
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
@@ -75,6 +85,10 @@ fun KucingKitaApp() {
             composable("feeding") { FeedingScreen(vm) { nav.popBackStack() } }
             composable("weight") { WeightScreen(vm) { nav.popBackStack() } }
             composable("vet") { VetScreen(vm) { nav.popBackStack() } }
+            composable("straycats") { StrayCatsScreen(vm) { nav.navigate("stray") } }
+            composable("stray") { StrayDetailScreen(vm) { nav.popBackStack() } }
+            composable("spots") { SpotsScreen(vm) }
+            composable("strayreminders") { StrayRemindersScreen(vm) { nav.navigate("stray") } }
         }
     }
 }
@@ -82,7 +96,7 @@ fun KucingKitaApp() {
 // ---------- Beranda ----------
 
 @Composable
-fun HomeScreen(vm: AppViewModel, go: (String) -> Unit) {
+fun OwnedHome(vm: AppViewModel, go: (String) -> Unit) {
     val cats by vm.cats.collectAsStateWithLifecycle(emptyList())
     val sel by vm.selected.collectAsStateWithLifecycle()
     val feeds by vm.selFeedings.collectAsStateWithLifecycle(emptyList())
@@ -460,7 +474,7 @@ fun ProfileScreen() {
         TopBar("Profil", null)
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Card2(Modifier.fillMaxWidth()) {
-                Text("KucingKita v0.3.0", fontWeight = FontWeight.Bold)
+                Text("KucingKita v0.4.0", fontWeight = FontWeight.Bold)
                 Text("Semua data duduk dalam phone kau je. Takde server, takde stalking \uD83D\uDE0E", fontSize = 13.sp)
             }
         }
