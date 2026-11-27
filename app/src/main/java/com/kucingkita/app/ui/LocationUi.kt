@@ -10,8 +10,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -21,167 +19,189 @@ import androidx.compose.ui.window.DialogProperties
 import com.kucingkita.app.location.Fix
 import com.kucingkita.app.location.Loc
 import com.kucingkita.app.map.KkMap
-import com.kucingkita.app.map.KkPoint
 import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
-/**
- * Medan lokasi boleh guna: GPS semasa, pilih atas peta, atau taip keterangan manual.
- * Izin diminta hanya bila pengguna tekan butang — tiada tracking belakang.
- */
+internal const val SOURCE_GPS = "gps"
+internal const val SOURCE_MANUAL = "manual"
+
+internal fun locationDescription(source: String?, accuracy: Float?): String? {
+    val method = when (source) {
+        SOURCE_GPS -> "Lokasi GPS"
+        SOURCE_MANUAL -> "Titik dipilih atas peta"
+        else -> null
+    }
+    val precision = accuracy?.takeIf { it.isFinite() && it > 0 }?.let {
+        "Ketepatan ± " + it.roundToInt().coerceAtLeast(1) + " m"
+    }
+    return listOfNotNull(method, precision).joinToString(" · ").ifBlank { null }
+}
+
+@Composable
+private fun GpsAction(onGetGps: suspend () -> Fix?, onFix: (Fix) -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val latestOnFix by rememberUpdatedState(onFix)
+    var busy by remember { mutableStateOf(false) }
+    var requesting by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    fun grab() {
+        if (!Loc.enabled(ctx)) {
+            message = "Lokasi tak tersedia. Hidupkan lokasi atau tukar izin lokasi dalam tetapan telefon."
+            return
+        }
+        busy = true
+        message = null
+        scope.launch {
+            try {
+                val fix = onGetGps()
+                message = when {
+                    fix == null -> "Tak dapat lokasi. Cuba lagi atau isi lokasi secara manual."
+                    fix.cached -> "Guna bacaan lokasi terakhir."
+                    else -> null
+                }
+                if (fix != null) latestOnFix(fix)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        requesting = false
+        if (Loc.hasPermission(ctx)) grab()
+        else message = "Izin lokasi tak diberi. Kau masih boleh isi lokasi secara manual."
+    }
+
+    OutlinedButton(
+        onClick = {
+            if (Loc.hasPermission(ctx)) grab()
+            else {
+                requesting = true
+                permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            }
+        },
+        enabled = !busy && !requesting,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        shape = RoundedCornerShape(12.dp),
+    ) {
+        if (busy) {
+            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(if (busy) "Sedang cari lokasi…" else "Guna lokasi GPS")
+    }
+    message?.let { Text(it, fontSize = 12.sp, color = Brown) }
+}
+
 @Composable
 fun LocationField(
     vm: AppViewModel,
     lat: Double?,
     lon: Double?,
     accuracy: Float?,
+    source: String?,
     text: String,
-    onLoc: (lat: Double?, lon: Double?, accuracy: Float?) -> Unit,
+    onLoc: (Double?, Double?, Float?, String?) -> Unit,
     onText: (String) -> Unit,
     label: String = "Lokasi (pilihan)",
-    hint: String = "cth. Belakang Blok A, dekat tong sampah",
+    hint: String = "Cth. belakang Blok A, dekat tong sampah",
 ) {
-    val ctx = LocalContext.current
-    var busy by remember { mutableStateOf(false) }
-    var msg by remember { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-
-    suspend fun grab() {
-        busy = true
-        msg = null
-        val fix: Fix? = vm.currentFix()
-        busy = false
-        if (fix == null) msg = "Tak dapat lokasi. Cuba lagi, pilih atas peta, atau taip manual."
-        else onLoc(fix.lat, fix.lon, fix.accuracy)
-    }
-
-    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
-        if (res.values.any { it }) scope.launch { grab() }
-        else msg = "Izin lokasi tak diberi. Tak apa — taip lokasi manual atau pilih atas peta."
-    }
-
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = {
-                    when {
-                        Loc.hasPermission(ctx) -> scope.launch { grab() }
-                        else -> perm.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-                    }
-                },
-                enabled = !busy,
-                shape = RoundedCornerShape(12.dp),
-            ) {
-                if (busy) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                else Text("📍", fontSize = 13.sp)
-                Spacer(Modifier.width(4.dp))
-                Text(if (busy) "Cari..." else "Guna GPS", fontSize = 12.sp)
-            }
-            OutlinedButton({ picking = true }, shape = RoundedCornerShape(12.dp)) {
-                Text("🗺 Pilih atas peta", fontSize = 12.sp)
-            }
-        }
-        if (lat != null && lon != null) {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(TealLight).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(coordsText(lat, lon), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        when {
-                            accuracy == null || accuracy <= 0f -> "Ketepatan tak diketahui"
-                            else -> "Ketepatan ± ${accuracy.toInt()} m" + if (accuracy > 100f) " · anggaran" else ""
-                        },
-                        fontSize = 10.sp,
-                    )
-                }
-                TextButton({ onLoc(null, null, null) }) { Text("Buang", fontSize = 11.sp, color = Color(0xFFC0392B)) }
-            }
-        }
-        msg?.let { Text(it, fontSize = 11.sp, color = Orange) }
-        OutlinedTextField(text, onText, label = { Text(label) }, modifier = Modifier.fillMaxWidth(), minLines = 1, maxLines = 2)
-        Text(hint, fontSize = 10.sp, color = Color.Gray)
-    }
+        GpsAction({ vm.currentFix() }) { onLoc(it.lat, it.lon, it.accuracy.takeIf { a -> a > 0 }, SOURCE_GPS) }
+        OutlinedButton(
+            { picking = true },
+            Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            shape = RoundedCornerShape(12.dp),
+        ) { Text("Pilih atas peta") }
 
+        if (lat != null && lon != null) {
+            Card2(Modifier.fillMaxWidth(), TealLight) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(coordsText(lat, lon), fontWeight = FontWeight.SemiBold)
+                        locationDescription(source, accuracy)?.let { Text(it, fontSize = 12.sp) }
+                    }
+                    TextButton({ onLoc(null, null, null, null) }) { Text("Buang") }
+                }
+            }
+        }
+        OutlinedTextField(
+            text, onText, label = { Text(label) }, modifier = Modifier.fillMaxWidth(),
+            minLines = 1, maxLines = 2, supportingText = { Text(hint) },
+        )
+    }
     if (picking) MapPickerDialog(
-        initialLat = lat,
-        initialLon = lon,
+        initial = remember { if (lat != null && lon != null) MapSelection(lat, lon, accuracy, source) else null },
         onDismiss = { picking = false },
         onGetGps = { vm.currentFix() },
-        onPicked = { la, lo, acc -> onLoc(la, lo, acc); picking = false },
+        onPicked = { onLoc(it.lat, it.lon, it.accuracy, it.source); picking = false },
     )
 }
 
-/** Pilih titik atas peta (pin manual) atau guna GPS. */
+private data class MapSelection(val lat: Double, val lon: Double, val accuracy: Float?, val source: String?)
+
 @Composable
-fun MapPickerDialog(
-    initialLat: Double?,
-    initialLon: Double?,
+private fun MapPickerDialog(
+    initial: MapSelection?,
     onDismiss: () -> Unit,
     onGetGps: suspend () -> Fix?,
-    onPicked: (Double, Double, Float?) -> Unit,
+    onPicked: (MapSelection) -> Unit,
 ) {
-    val ctx = LocalContext.current
-    var center by remember { mutableStateOf(initialLat to initialLon) }
-    var key by remember { mutableStateOf(0) }
-    var busy by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val start = center.let { (a, b) ->
-        if (a != null && b != null) GeoPointPair(a, b) else GeoPointPair(3.1390, 101.6869)
-    }
-    Dialog({ if (!busy) onDismiss() }, DialogProperties(usePlatformDefaultWidth = false)) {
+    var selection by remember { mutableStateOf(initial) }
+    var start by remember { mutableStateOf(initial?.let { it.lat to it.lon } ?: (3.1390 to 101.6869)) }
+    var mapKey by remember { mutableIntStateOf(0) }
+    var ready by remember { mutableStateOf(false) }
+    val chosen = selection
+    Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxSize().background(Cream)) {
             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Pilih titik", fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
                 TextButton(onDismiss) { Text("Tutup") }
             }
             Box(Modifier.weight(1f)) {
-                key(key) {
+                key(mapKey) {
                     KkMap(
                         modifier = Modifier.fillMaxSize(),
                         points = emptyList(),
-                        center = start.lat to start.lon,
+                        center = start,
                         zoom = 17.0,
                         showZoom = false,
-                        onCenterChanged = { a, b -> center = a to b },
+                        onCenterChanged = { lat, lon ->
+                            val previous = selection
+                            if (abs((previous?.lat ?: start.first) - lat) > 0.00002 ||
+                                abs((previous?.lon ?: start.second) - lon) > 0.00002) {
+                                selection = MapSelection(lat, lon, null, SOURCE_MANUAL)
+                            }
+                        },
+                        onTilesReady = { ready = it },
                     )
                 }
-                Text(
-                    "＋", fontSize = 34.sp, color = Orange,
-                    modifier = Modifier.align(Alignment.Center).offset(y = (-12).dp),
-                )
-                Text(
-                    "Gerakkan peta, titik tengah tu lokasi kau",
-                    fontSize = 11.sp,
-                    modifier = Modifier.align(Alignment.TopCenter).padding(8.dp)
-                        .clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.9f)).padding(horizontal = 8.dp, vertical = 4.dp),
+                if (ready) Text(
+                    "＋", fontSize = 34.sp, color = Orange, modifier = Modifier.align(Alignment.Center),
                 )
             }
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(coordsText(center.first, center.second), fontSize = 12.sp)
-                OutlinedButton(
-                    {
-                        scope.launch {
-                            busy = true
-                            val fix = onGetGps()
-                            busy = false
-                            if (fix != null) {
-                                center = fix.lat to fix.lon
-                                key++
-                            }
-                        }
-                    },
-                    Modifier.fillMaxWidth(),
-                ) {
-                    if (busy) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp) else Text("📍")
-                    Spacer(Modifier.width(6.dp))
-                    Text("Guna lokasi semasa", fontSize = 12.sp)
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (chosen == null) Text("Gerakkan peta untuk pilih titik, atau guna GPS.", fontSize = 12.sp)
+                else {
+                    Text(coordsText(chosen.lat, chosen.lon), fontSize = 13.sp)
+                    locationDescription(chosen.source, chosen.accuracy)?.let { Text(it, fontSize = 12.sp) }
                 }
-                PrimaryButton("Guna titik ni") {
-                    val (a, b) = center
-                    if (a != null && b != null) onPicked(a, b, null) else onDismiss()
+                GpsAction(onGetGps) {
+                    selection = MapSelection(it.lat, it.lon, it.accuracy.takeIf { a -> a > 0 }, SOURCE_GPS)
+                    start = it.lat to it.lon
+                    ready = false
+                    mapKey++
                 }
+                Button(
+                    onClick = { chosen?.let(onPicked) },
+                    enabled = chosen != null && (chosen === initial || chosen.source != SOURCE_MANUAL || ready),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text("Guna titik ni") }
             }
         }
     }
 }
-
-data class GeoPointPair(val lat: Double, val lon: Double)

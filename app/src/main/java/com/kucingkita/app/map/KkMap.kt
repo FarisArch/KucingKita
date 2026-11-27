@@ -3,15 +3,21 @@ package com.kucingkita.app.map
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
+import android.view.MotionEvent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -19,7 +25,18 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.kucingkita.app.ui.Brown
 import com.kucingkita.app.ui.Peach
-import com.kucingkita.app.ui.Teal
+import com.kucingkita.app.ui.Cream
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import org.osmdroid.events.MapListener
+import org.osmdroid.events.ScrollEvent
+import org.osmdroid.events.ZoomEvent
+import org.osmdroid.tileprovider.ExpirableBitmapDrawable
+import org.osmdroid.util.MapTileIndex
+import org.osmdroid.util.TileSystem
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
@@ -35,109 +52,212 @@ data class KkPoint(
     enum class Kind { SPOT, LAST_SIGHTING, SIGHTING, PICK }
 }
 
-/**
- * Peta ringkas: jubin dari MapConfig.provider, marker, dan sandaran senarai bila tiada internet.
- * MapView diurus hayatnya (onResume/onPause/onDetach) supaya tak bocor.
- */
+private enum class Tiles { LOADING, READY, FAILED, OFFLINE }
+
 @Composable
 fun KkMap(
     modifier: Modifier = Modifier,
     points: List<KkPoint>,
     center: Pair<Double, Double>? = null,
     zoom: Double = 16.0,
-    onPointTap: (KkPoint) -> Unit = {},
+    onPointTap: ((KkPoint) -> Unit)? = null,
     onCenterChanged: ((Double, Double) -> Unit)? = null,
     showZoom: Boolean = true,
+    onTilesReady: (Boolean) -> Unit = {},
 ) {
     val ctx = LocalContext.current
-    val online = remember { MapConfig.hasInternet(ctx) }
-    var mapFailed by remember { mutableStateOf(false) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var attempt by remember { mutableIntStateOf(0) }
+    var online by remember { mutableStateOf(MapConfig.hasInternet(ctx)) }
+    val readyCallback by rememberUpdatedState(onTilesReady)
+    val pointCallback by rememberUpdatedState(onPointTap)
+    val centerCallback by rememberUpdatedState(onCenterChanged)
 
-    if (!online) {
-        OfflineMapFallback(points, modifier)
-        return
-    }
-
-    val mapView = remember {
-        MapView(ctx).apply {
-            MapConfig.init(ctx)
-            setTileSource(MapConfig.provider.tileSource())
-            setMultiTouchControls(true)
-            setUseDataConnection(true)
-            zoomController.setVisibility(
-                if (showZoom) CustomZoomButtonsController.Visibility.ALWAYS
-                else CustomZoomButtonsController.Visibility.NEVER
-            )
-            controller.setZoom(zoom)
-            if (center != null) controller.setCenter(GeoPoint(center.first, center.second))
+    LaunchedEffect(ctx, lifecycle, attempt) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                online = MapConfig.hasInternet(ctx)
+                delay(1_000L)
+            }
         }
     }
 
-    DisposableEffect(mapView) {
-        try { mapView.onResume() } catch (e: Exception) { }
-        onDispose {
-            try { mapView.onPause(); mapView.onDetach() } catch (e: Exception) { }
-        }
-    }
-
-    Box(modifier) {
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { mapView },
-            update = { map ->
-                try {
-                    map.overlays.removeAll { it is Marker }
-                    points.forEach { p ->
-                        val m = Marker(map).apply {
-                            position = GeoPoint(p.lat, p.lon)
-                            title = p.title
-                            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                            setOnMarkerClickListener { _, _ -> onPointTap(p); true }
-                        }
-                        map.overlays.add(m)
+    Box(modifier.background(Cream)) {
+        if (!online) {
+            LaunchedEffect(Unit) { readyCallback(false) }
+            MapFallback(points, Tiles.OFFLINE, onPointTap) { attempt++ }
+        } else {
+            key(attempt) {
+                var tiles by remember { mutableStateOf(Tiles.LOADING) }
+                var list by remember { mutableStateOf(false) }
+                val mapView = remember {
+                    MapConfig.init(ctx)
+                    MapView(ctx).apply {
+                        setDestroyMode(false)
+                        setTileSource(MapConfig.provider.tileSource())
+                        setMultiTouchControls(true)
+                        setUseDataConnection(true)
+                        zoomController.setVisibility(
+                            if (showZoom) CustomZoomButtonsController.Visibility.ALWAYS
+                            else CustomZoomButtonsController.Visibility.NEVER,
+                        )
+                        controller.setZoom(zoom)
+                        if (center != null) controller.setCenter(GeoPoint(center.first, center.second))
                     }
-                    if (onCenterChanged != null) {
-                        map.addMapListener(object : org.osmdroid.events.MapListener {
-                            override fun onScroll(event: org.osmdroid.events.ScrollEvent?): Boolean {
-                                onCenterChanged(map.mapCenter.latitude, map.mapCenter.longitude)
-                                return false
+                }
+
+                DisposableEffect(mapView, lifecycle) {
+                    var touched = false
+                    mapView.setOnTouchListener { _, event ->
+                        if (event.actionMasked == MotionEvent.ACTION_DOWN) touched = true
+                        false
+                    }
+                    val listener = object : MapListener {
+                        override fun onScroll(event: ScrollEvent?): Boolean {
+                            if (touched) {
+                                val point = mapView.mapCenter
+                                centerCallback?.invoke(point.latitude, point.longitude)
                             }
-                            override fun onZoom(event: org.osmdroid.events.ZoomEvent?): Boolean = false
+                            return false
+                        }
+
+                        override fun onZoom(event: ZoomEvent?): Boolean = false
+                    }
+                    val observer = LifecycleEventObserver { _, event ->
+                        when (event) {
+                            Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                            Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                            else -> Unit
+                        }
+                    }
+                    mapView.addMapListener(listener)
+                    lifecycle.addObserver(observer)
+                    onDispose {
+                        lifecycle.removeObserver(observer)
+                        mapView.removeMapListener(listener)
+                        mapView.setOnTouchListener(null)
+                        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) mapView.onPause()
+                        mapView.onDetach()
+                    }
+                }
+
+                LaunchedEffect(mapView, lifecycle) {
+                    lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                        var previousTile: Long? = null
+                        var started = SystemClock.elapsedRealtime()
+                        while (true) {
+                            if (mapView.isLaidOut && mapView.width > 0 && mapView.height > 0) {
+                                val point = mapView.mapCenter
+                                val tileZoom = TileSystem.getInputTileZoomLevel(mapView.zoomLevelDouble)
+                                val system = MapView.getTileSystem()
+                                val tile = MapTileIndex.getTileIndex(
+                                    tileZoom,
+                                    system.getTileXFromLongitude(point.longitude, tileZoom),
+                                    system.getTileYFromLatitude(point.latitude, tileZoom),
+                                )
+                                val now = SystemClock.elapsedRealtime()
+                                if (tile != previousTile) {
+                                    started = now
+                                    previousTile = tile
+                                }
+                                val drawable = mapView.tileProvider.tileCache.getMapTile(tile)
+                                tiles = when {
+                                    drawable != null && ExpirableBitmapDrawable.getState(drawable) != ExpirableBitmapDrawable.NOT_FOUND ->
+                                        Tiles.READY
+                                    now - started >= 10_000L -> Tiles.FAILED
+                                    else -> Tiles.LOADING
+                                }
+                            }
+                            delay(250L)
+                        }
+                    }
+                }
+
+                LaunchedEffect(tiles, list) { readyCallback(tiles == Tiles.READY && !list) }
+
+                AndroidView(modifier = Modifier.fillMaxSize(), factory = { mapView })
+                LaunchedEffect(mapView, points) {
+                    mapView.overlays.removeAll { it is Marker }
+                    points.forEach { point ->
+                        mapView.overlays.add(Marker(mapView).apply {
+                            position = GeoPoint(point.lat, point.lon)
+                            title = point.title
+                            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                            setOnMarkerClickListener { _, _ ->
+                                val action = pointCallback
+                                if (action != null) action(point)
+                                action != null
+                            }
                         })
                     }
-                    map.invalidate()
-                } catch (e: Exception) {
-                    mapFailed = true
+                    mapView.invalidate()
                 }
-            },
-        )
-        if (mapFailed) OfflineMapFallback(points, Modifier.fillMaxSize())
-        Text(
-            MapConfig.provider.attribution,
-            fontSize = 9.sp,
-            modifier = Modifier.align(Alignment.BottomStart).padding(4.dp)
-                .background(Color.White.copy(alpha = 0.75f)).padding(horizontal = 4.dp),
-        )
+
+                when {
+                    tiles == Tiles.FAILED || list -> MapFallback(
+                        points, tiles, onPointTap,
+                        onRetry = if (tiles == Tiles.FAILED) ({ attempt++ }) else ({ list = false }),
+                    )
+                    tiles == Tiles.LOADING -> Row(
+                        Modifier.align(Alignment.TopCenter).padding(8.dp)
+                            .clip(RoundedCornerShape(12.dp)).background(Cream).padding(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Text("Sedang muatkan peta…", fontSize = 12.sp)
+                        if (points.isNotEmpty()) TextButton({ list = true }) { Text("Lihat senarai") }
+                    }
+                }
+                if (!list && tiles != Tiles.FAILED) Text(
+                    MapConfig.provider.attribution,
+                    fontSize = 10.sp,
+                    modifier = Modifier.align(Alignment.BottomStart).background(Cream).padding(4.dp),
+                )
+            }
+        }
     }
 }
 
 @Composable
-fun OfflineMapFallback(points: List<KkPoint>, modifier: Modifier = Modifier) {
-    Column(
-        modifier.clip(RoundedCornerShape(14.dp)).background(Peach).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+private fun MapFallback(
+    points: List<KkPoint>,
+    tiles: Tiles,
+    onPointTap: ((KkPoint) -> Unit)?,
+    onRetry: () -> Unit,
+) {
+    LazyColumn(
+        Modifier.fillMaxSize().background(Peach),
+        contentPadding = PaddingValues(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text("Peta tak dapat dimuat (tiada internet?)", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Brown)
-        Text("Semua rekod masih selamat. Ini koordinat yang disimpan:", fontSize = 11.sp)
-        if (points.isEmpty()) Text("Tiada lokasi disimpan.", fontSize = 12.sp, color = Teal)
-        points.take(8).forEach { p ->
-            Row {
-                Text("📍", fontSize = 12.sp)
-                Spacer(Modifier.width(4.dp))
-                Text("${p.title} · ${"%.5f, %.5f".format(p.lat, p.lon)}", fontSize = 11.sp)
+        item {
+            Text(
+                when (tiles) {
+                    Tiles.OFFLINE -> "Peta tak tersedia tanpa internet"
+                    Tiles.FAILED -> "Peta tak dapat dimuat"
+                    else -> "Lokasi disimpan"
+                },
+                fontWeight = FontWeight.Bold, color = Brown,
+            )
+            Text(
+                if (points.isEmpty()) "Tiada koordinat dalam senarai ni."
+                else "Kau masih boleh buka rekod dari senarai ni.",
+                fontSize = 12.sp,
+            )
+            TextButton(onRetry) {
+                Text(if (tiles == Tiles.OFFLINE || tiles == Tiles.FAILED) "Cuba lagi" else "Kembali ke peta")
             }
         }
-        if (points.size > 8) Text("+${points.size - 8} lagi", fontSize = 11.sp, color = Teal)
+        items(points) { point ->
+            val row = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            Column(
+                (if (onPointTap == null) row else row.clickable { onPointTap(point) }).padding(8.dp),
+            ) {
+                Text(point.title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text("%.5f, %.5f".format(point.lat, point.lon), fontSize = 12.sp, color = Brown)
+            }
+        }
     }
 }
 

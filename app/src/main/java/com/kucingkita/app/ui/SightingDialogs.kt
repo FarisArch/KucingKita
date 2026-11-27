@@ -50,6 +50,7 @@ fun SightingDialog(
     var lat by remember { mutableStateOf(initial?.lat) }
     var lon by remember { mutableStateOf(initial?.lon) }
     var acc by remember { mutableStateOf(initial?.accuracy) }
+    var source by remember { mutableStateOf(initial?.locationSource) }
     var place by remember { mutableStateOf(initial?.place ?: presetSpot?.area ?: "") }
     var spotId by remember { mutableStateOf(initial?.spotId ?: presetSpot?.id) }
     var photo by remember { mutableStateOf(initial?.photoPath) }
@@ -90,8 +91,8 @@ fun SightingDialog(
                 }
 
                 LocationField(
-                    vm = vm, lat = lat, lon = lon, accuracy = acc, text = place,
-                    onLoc = { a, b, c -> lat = a; lon = b; acc = c },
+                    vm = vm, lat = lat, lon = lon, accuracy = acc, source = source, text = place,
+                    onLoc = { a, b, c, method -> lat = a; lon = b; acc = c; source = method },
                     onText = { place = it },
                     label = "Kat mana? (pilihan)",
                 )
@@ -139,7 +140,7 @@ fun SightingDialog(
                         catId?.let { id ->
                             val rec = (initial ?: Sighting(strayId = id, timeMillis = time, place = "")).copy(
                                 strayId = id, timeMillis = time, place = place.trim(), note = note.trim(),
-                                lat = lat, lon = lon, accuracy = acc, spotId = spotId, photoPath = photo,
+                                lat = lat, lon = lon, accuracy = acc, locationSource = source, spotId = spotId, photoPath = photo,
                                 appetite = appetite, behaviour = behaviour, health = health.trim(),
                             )
                             if (initial == null) vm.addSighting(rec) else vm.updateSighting(rec)

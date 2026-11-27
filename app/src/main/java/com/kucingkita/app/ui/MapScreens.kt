@@ -1,6 +1,8 @@
 package com.kucingkita.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -34,13 +36,14 @@ fun MapScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
     val sightings by vm.allSightings.collectAsStateWithLifecycle(emptyList())
     val feeds by vm.feedEvents.collectAsStateWithLifecycle(emptyList())
     var showSightings by remember { mutableStateOf(false) }
-    var selectedSpot by remember { mutableStateOf<Spot?>(null) }
-    var selectedSighting by remember { mutableStateOf<Sighting?>(null) }
+    var selectedPoint by remember { mutableStateOf<KkPoint?>(null) }
+    val selectedSpot = spots.firstOrNull { selectedPoint?.kind == KkPoint.Kind.SPOT && it.id == selectedPoint?.id }
+    val selectedSighting = sightings.firstOrNull { selectedPoint?.kind == KkPoint.Kind.SIGHTING && it.id == selectedPoint?.id }
     var feed by remember { mutableStateOf(false) }
     var sighting by remember { mutableStateOf(false) }
 
-    val spotPoints = spots.filter { !it.archived && it.lat != null && it.lon != null }
-        .map { KkPoint(it.lat!!, it.lon!!, it.name, KkPoint.Kind.SPOT, it.id) }
+    val spotPoints = spots.filter { it.lat != null && it.lon != null }
+        .map { KkPoint(it.lat!!, it.lon!!, it.name + if (it.archived) " (arkib)" else "", KkPoint.Kind.SPOT, it.id) }
     val sightPoints = sightings.filter { it.lat != null && it.lon != null }
         .map { g ->
             KkPoint(
@@ -59,8 +62,8 @@ fun MapScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
             }
         }
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterPill("Spot Makan (${spotPoints.size})", !showSightings) { showSightings = false }
-            FilterPill("Sighting (${sightPoints.size})", showSightings) { showSightings = true }
+            FilterPill("Spot Makan (${spotPoints.size})", !showSightings) { showSightings = false; selectedPoint = null }
+            FilterPill("Sighting (${sightPoints.size})", showSightings) { showSightings = true; selectedPoint = null }
         }
         Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(16.dp))) {
             if (points.isEmpty()) {
@@ -72,20 +75,19 @@ fun MapScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
                     )
                 }
             } else {
-                KkMap(
-                    modifier = Modifier.fillMaxSize(),
-                    points = points,
-                    center = centre,
-                    zoom = 15.0,
-                    onPointTap = { kp ->
-                        if (kp.kind == KkPoint.Kind.SPOT) {
-                            selectedSpot = spots.firstOrNull { it.id == kp.id }; selectedSighting = null
-                        } else {
-                            selectedSighting = sightings.firstOrNull { it.id == kp.id }; selectedSpot = null
-                        }
-                    },
-                )
+                key(showSightings) {
+                    KkMap(
+                        modifier = Modifier.fillMaxSize(),
+                        points = points,
+                        center = centre,
+                        zoom = 15.0,
+                        onPointTap = { selectedPoint = it },
+                    )
+                }
             }
+        }
+        if (selectedPoint != null && selectedSpot == null && selectedSighting == null) {
+            Empty("Rekod lokasi tak dijumpai.")
         }
         selectedSpot?.let { p ->
             val cats = catsAtSpot(catSpots, strays, p.id)
@@ -103,10 +105,10 @@ fun MapScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
                             fontSize = 11.sp, color = if (lastFed != null) Teal else Orange,
                         )
                     }
-                    IconButton({ selectedSpot = null }) { Icon(Icons.Default.Close, "Tutup") }
+                    IconButton({ selectedPoint = null }) { Icon(Icons.Default.Close, "Tutup") }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
-                    ActionChip("Log Makan", "🍚", { feed = true }, Orange, Color.White)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState())) {
+                    if (!p.archived) ActionChip("Log Makan", "🍚", { feed = true }, Orange, Color.White)
                     ActionChip("Sighting", "👀", { sighting = true }, TealLight, Teal)
                     if (p.lat != null && p.lon != null) ActionChip("Navigasi", "🧭", { openInMaps(ctx, p.lat!!, p.lon!!, p.name) })
                     ActionChip("Butiran", "›", { vm.selectSpot(p.id); go("spot") })
@@ -122,12 +124,12 @@ fun MapScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
                         Text(fmtDateTime(g.timeMillis), fontSize = 12.sp)
                         Text(listOfNotNull(g.appetite.takeIf { it.isNotBlank() }, g.behaviour.takeIf { it.isNotBlank() }).joinToString(" · "), fontSize = 11.sp, color = Teal)
                     }
-                    IconButton({ selectedSighting = null }) { Icon(Icons.Default.Close, "Tutup") }
+                    IconButton({ selectedPoint = null }) { Icon(Icons.Default.Close, "Tutup") }
                 }
                 if (cat != null) TextButton({ vm.selectStray(cat.id); go("stray") }) { Text("Tengok profil", fontSize = 12.sp) }
             }
         }
     }
-    if (feed) FeedDialog(vm, spots, strays, catSpots, presetSpot = selectedSpot, onDismiss = { feed = false })
+    if (feed) FeedDialog(vm, spots, strays, catSpots, presetSpot = selectedSpot?.takeUnless { it.archived }, onDismiss = { feed = false })
     if (sighting) SightingDialog(vm, strays, spots, presetSpot = selectedSpot, onDismiss = { sighting = false })
 }

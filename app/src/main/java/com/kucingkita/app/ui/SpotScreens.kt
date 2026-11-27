@@ -168,6 +168,7 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
                     }) { Text("Salin", fontSize = 12.sp) }
                 }
             }
+            locationDescription(p.locationSource, p.accuracy)?.let { Text(it, fontSize = 12.sp, color = Brown) }
             if (p.notes.isNotBlank()) Card2(Modifier.fillMaxWidth().padding(top = 6.dp), TealLight) {
                 Text(p.notes, fontSize = 13.sp)
             }
@@ -323,6 +324,8 @@ fun SpotEditDialog(vm: AppViewModel, initial: Spot?, onDismiss: () -> Unit, onSa
     var notes by remember { mutableStateOf(initial?.notes ?: "") }
     var lat by remember { mutableStateOf(initial?.lat) }
     var lon by remember { mutableStateOf(initial?.lon) }
+    var accuracy by remember { mutableStateOf(initial?.accuracy) }
+    var source by remember { mutableStateOf(initial?.locationSource) }
     var photo by remember { mutableStateOf(initial?.photoPath) }
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -344,11 +347,10 @@ fun SpotEditDialog(vm: AppViewModel, initial: Spot?, onDismiss: () -> Unit, onSa
                     Text(if (photo == null) "Gambar spot (pilihan)" else "Tukar gambar", fontSize = 12.sp)
                 }
                 OutlinedTextField(name, { name = it }, label = { Text("Nama spot") }, singleLine = true)
-                OutlinedTextField(area, { area = it }, label = { Text("Keterangan lokasi (pilihan)") }, singleLine = true)
                 LocationField(
-                    vm = vm, lat = lat, lon = lon, accuracy = null, text = area,
-                    onLoc = { a, b, _ -> lat = a; lon = b }, onText = { area = it },
-                    label = "Koordinat (pilihan)", hint = "Boleh simpan spot tanpa koordinat pun",
+                    vm = vm, lat = lat, lon = lon, accuracy = accuracy, source = source, text = area,
+                    onLoc = { a, b, acc, method -> lat = a; lon = b; accuracy = acc; source = method }, onText = { area = it },
+                    label = "Keterangan lokasi (pilihan)", hint = "Boleh simpan spot tanpa koordinat pun",
                 )
                 OutlinedTextField(notes, { notes = it }, label = { Text("Nota (pilihan)") }, minLines = 1, maxLines = 3)
             }
@@ -358,6 +360,7 @@ fun SpotEditDialog(vm: AppViewModel, initial: Spot?, onDismiss: () -> Unit, onSa
                 if (name.isNotBlank()) onSave(
                     (initial ?: Spot(name = "")).copy(
                         name = name.trim(), area = area.trim(), notes = notes.trim(), lat = lat, lon = lon, photoPath = photo,
+                        accuracy = accuracy, locationSource = source,
                     )
                 )
             }) { Text("Simpan") }

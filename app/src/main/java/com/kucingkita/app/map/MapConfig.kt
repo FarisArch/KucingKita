@@ -46,7 +46,7 @@ object MapConfig {
         val cm = ctx.getSystemService(ConnectivityManager::class.java) ?: return false
         val net = cm.activeNetwork ?: return false
         val caps = cm.getNetworkCapabilities(net) ?: return false
-        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     } catch (e: Exception) {
         false
     }
