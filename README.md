@@ -2,7 +2,7 @@
 
 A native Android app for looking after cats — your own cats at home, and the stray cats in your neighbourhood. Built with Kotlin and Jetpack Compose, offline-first, no accounts and no backend.
 
-Current release: **v0.5.0** (`versionCode 5`)
+Current release: **v0.5.0**. The **v0.5.1** debug candidate is pending device sign-off.
 
 - Package: `com.kucingkita.app`
 - Min Android: 8.0 (API 26) · Target/compile: API 34
@@ -59,8 +59,8 @@ MainActivity
    └── KucingKitaApp (NavHost, 15 routes)
          └── AppViewModel  — one state holder for both modes
                ├── CatRepository (data/Db.kt) — every read/write, incl. transactions
-               │     ├── Room: AppDb v5  → 15 tables
-               │     └── exported schemas: app/schemas/com.kucingkita.app.data.AppDb/1..5.json
+               │     ├── Room: AppDb v6  → 15 tables
+               │     └── exported schemas: app/schemas/com.kucingkita.app.data.AppDb/1..6.json
                ├── reminder/Reminders.kt — WorkManager (vet) + AlarmManager (feeding)
                ├── location/Loc.kt      — one-shot LocationManager fix
                └── map/MapConfig.kt     — MapTileProvider interface (osmdroid behind it)
@@ -86,7 +86,7 @@ Data flows one way: Room `Flow` → `AppViewModel` (`StateFlow` via `stateIn`) �
 | `ui/Photos.kt` | Copy picked photo into `filesDir/photos`, downscale, fix EXIF rotation |
 | `data/Entities.kt` | 15 `@Entity` classes + `Tnr` status object |
 | `data/Dao.kt` | Queries and flows |
-| `data/Db.kt` | `AppDb` (v5), migrations 1→2 … 4→5, `CatRepository` |
+| `data/Db.kt` | `AppDb` (v6), migrations 1→2 … 5→6, `CatRepository` |
 | `reminder/Reminders.kt` | VetReminderWorker, FeedReceiver (+ spot type), BootReceiver, schedule/cancel/rescheduleAll |
 | `location/Loc.kt` | `Fix`, permission/enabled checks, 15 s one-shot fix with last-known fallback (≤10 min old) |
 | `map/MapConfig.kt`, `map/KkMap.kt` | Tile provider abstraction, Compose map view, offline fallback, open-in-Maps, copy coords |
@@ -103,7 +103,7 @@ Cream background `#FFF8EE`, orange primary `#E8761E`, peach containers `#FCE8D0`
 
 ---
 
-## Database schema (v5)
+## Database schema (v6)
 
 Room database `kucingkita.db`, 15 tables, 6 exported schema versions. DDL is generated into `app/schemas/com.kucingkita.app.data.AppDb/*.json`; the canonical migration code is in `data/Db.kt`.
 
@@ -115,9 +115,9 @@ Room database `kucingkita.db`, 15 tables, 6 exported schema versions. DDL is gen
 | `weight_logs` | Weigh-ins | `catId`→cats CASCADE, `timeMillis`, `kg` |
 | `vet_records` | Vet visits / due dates | `catId`→cats CASCADE, `title`, `dateMillis`, `nextDueMillis`, `notes`, `done` |
 | `strays` | Community cats | `name`, `photoPath`, `description`, `spotId` (legacy primary spot), `neutered`/`neuterDateMillis`/`procedure`/`clinic` (kept in sync), `markings`, `estimatedAge`, `sex`, `tnrStatus` (0–4), `tnrDateMillis`, `tnrCostRm`, `tnrPhotoPath`, `tnrNotes`, `tnrFollowUpMillis` |
-| `spots` | Feeding locations | `name`, `area`, `photoPath`, `lat`, `lon`, `notes`, `archived` |
+| `spots` | Feeding locations | `name`, `area`, `photoPath`, `lat`, `accuracy`, `locationSource`, `lon`, `notes`, `archived` |
 | `cat_spots` | Cat ↔ spot, many-to-many | PK(`strayId`,`spotId`), both CASCADE |
-| `sightings` | Geotagged sightings | `strayId`→strays CASCADE, `spotId`→spots SET NULL, `timeMillis`, `place`, `lat`, `lon`, `accuracy`, `photoPath`, `appetite`, `behaviour`, `health`, `note` |
+| `sightings` | Geotagged sightings | `strayId`→strays CASCADE, `spotId`→spots SET NULL, `timeMillis`, `place`, `lat`, `lon`, `accuracy`, `locationSource`, `photoPath`, `appetite`, `behaviour`, `health`, `note` |
 | `feed_events` | One feeding session | `spotId`→spots SET NULL, `timeMillis`, `foodType`, `quantity`, `unit`, `unknownCats`, `water`, `cleaned`, `photoPath`, `note` |
 | `feed_participants` | Who was at a session | `feedId`→feed_events CASCADE, `strayId`→strays CASCADE, `eating` (1 = ate, 0 = present only) |
 | `spot_logs` | Water / cleaning log | `spotId`→spots CASCADE, `timeMillis`, `type` (`water` \| `clean`), `note` |
@@ -154,10 +154,9 @@ Memory: the project is tuned for a small machine in `gradle.properties` (`-Xmx14
 
 ### Verification status
 
-- Compiles and packages cleanly (one deprecation warning in `Screens.kt` for `Icons.Filled.Undo`).
-- Migrations are verified off-device by rebuilding the previous schema version from `schemas/*.json` with `sqlite3`, applying the migration SQL, and diffing `PRAGMA table_info`, `foreign_key_list` and `index_list` against a freshly created current-version database. v3→v4 and v4→v5 were checked this way and now show zero differences.
-- **Not yet verified on a device**: anything that needs hardware or a screen — GPS fixes, permissions flow, map tiles and offline fallback, notification delivery timing, each screen's layout on different screen sizes, and the real upgrade path from an installed older build.
-- No unit or instrumented tests yet; see `ROADMAP.md`.
+- SQLite regression tests replay the supported migrations through schema v6 and check columns, defaults, foreign keys, indices and representative records, including legacy meals with missing spots.
+- JVM regression tests cover feeding totals and local-day boundaries. The Android test APK contains a Room transaction rollback test.
+- Follow the [device checklist](TESTING.md) for GPS, maps, offline saves, notification delivery, layouts and in-place upgrades.
 
 ---
 
@@ -166,7 +165,7 @@ Memory: the project is tuned for a small machine in `gradle.properties` (`-Xmx14
 - Default branch `main`; release tags are annotated `vX.Y.Z` and match `versionName`.
 - Commits are small and describe one change; each is expected to compile.
 - App version lives in `app/build.gradle.kts` (`versionCode` increments every release, `versionName` is the tag without the `v`).
-- Schema JSON files are committed — never delete or hand-edit them; a new file appears on every version bump and is what proves migrations.
+- Room generates the committed schema JSON files when the database version changes. Keep the older exports for migration verification.
 - `local.properties`, build output, logs and signing material are git-ignored.
 
 See `CHANGELOG.md` for what shipped, `ROADMAP.md` for what is planned, and `AGENTS.md` for working agreements (useful if an AI agent picks the project up).

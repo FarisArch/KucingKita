@@ -28,6 +28,14 @@ These are the things most likely to be wanted the first week of real use.
 
 ---
 
+## v0.6.0 HCI and usability follow-up
+
+- Review feeding and sighting forms on small screens and with large fonts, especially cat attendance controls, date and time entry, and keyboard focus.
+- Review the owned and stray reminder flows together. TNR follow-ups are currently shown in the app. Check whether users need scheduled TNR notifications and explicit completion.
+- Test screen-reader navigation, colour contrast and the calendar's day-cell hit areas.
+- Review history browsing and maintenance. The profile presents a recent subset of records, and feeding, cleaning and water history lack an explicit way to trace each care entry back to its source meal.
+- Check map readability on slow links. The fallback lists locations locally, and base-map availability depends on the tile service.
+
 ## 💡 Ideas worth keeping in view
 
 - Multiple photos per cat/spot, with one chosen as the banner.

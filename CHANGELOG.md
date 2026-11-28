@@ -6,6 +6,15 @@ Dates are release dates in Malaysia time (UTC+8). Version numbers match `version
 
 ---
 
+## [0.5.1] — debug candidate
+
+- Preserve legacy meals and sightings when a feeding spot was deleted or missing. Room schema v6 adds nullable location metadata while keeping existing records.
+- Save group meals, attendance, water and cleaning together. Keep the form open and report the error if a save fails.
+- Open the selected map record and show a missing-record state when it is gone. Refresh daily totals at local midnight, exclude future meals and count each identified cat that ate once.
+- Add map loading, retry and a scrollable offline list. Show GPS permission and acquisition feedback, save available accuracy, and label points selected by hand.
+- Suppress archived spot alarms, restore them when the spot is reactivated, link owned-cat feeding schedules from reminders, and align the two TNR follow-up lists.
+- Put feeding and sighting actions first on the stray dashboard. Apply cream Material surfaces, improve wrapping and touch targets, and retain the owned-cat calendar.
+
 ## [0.5.0] — 2026-11-28
 
 Stray Care & Location Update. Database version 5.

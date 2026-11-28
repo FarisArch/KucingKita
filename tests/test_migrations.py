@@ -63,6 +63,15 @@ class MigrationTests(unittest.TestCase):
                 self.assertEqual(db.execute("SELECT spotId,tnrStatus,photoPath FROM strays").fetchall(), [(expected, 4, "photo.jpg")])
                 self.assertEqual(db.execute("SELECT spotId FROM cat_spots").fetchall(), [(1,)] if expected else [])
 
+    def test_all_older_supported_schemas_reach_v6(self):
+        for version in (1, 2, 3):
+            with self.subTest(version=version), database(version) as db:
+                db.execute("INSERT INTO cats (id,name,breed,notes) VALUES (1,'Cat','','')")
+                for old in range(version, 6):
+                    migrate(db, old, old + 1)
+                self.assert_schema(db, 6)
+                self.assertEqual(db.execute("SELECT id,name FROM cats").fetchall(), [(1, "Cat")])
+
     def test_upgrade_keeps_existing_rows_and_photo_paths(self):
         with database(5) as db:
             db.execute("INSERT INTO cats (id,name,breed,notes,gender,photoPath) VALUES (1,'Cat','','',0,'owned.jpg')")
