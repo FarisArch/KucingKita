@@ -148,7 +148,7 @@ class AppViewModel(private val app: Application, private val state: SavedStateHa
     fun removeSpotLog(l: SpotLog) = viewModelScope.launch { repo.remove(l) }
 
     /** Satu log = satu feed_event + peserta. Takkan berganda dalam sejarah/statistik. */
-    fun addFeed(event: FeedEvent, participants: List<FeedParticipant>) = viewModelScope.launch { repo.addFeed(event, participants) }
+    suspend fun addFeed(event: FeedEvent, participants: List<FeedParticipant>) = repo.addFeed(event, participants)
     fun removeFeed(e: FeedEvent) = viewModelScope.launch { repo.deleteFeed(e) }
 
     fun addSpotSchedule(s: SpotSchedule) = viewModelScope.launch {

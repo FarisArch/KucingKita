@@ -36,9 +36,9 @@ fun TopBar(title: String, onBack: (() -> Unit)?, action: @Composable () -> Unit 
 }
 
 @Composable
-fun Card2(modifier: Modifier = Modifier, color: Color = Color.White, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun Card2(modifier: Modifier = Modifier, color: Color = CardCream, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val m = modifier.clip(RoundedCornerShape(18.dp)).background(color)
-        .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+        .let { if (onClick != null) it.heightIn(min = 48.dp).clickable(onClick = onClick) else it }
     Column(m.padding(14.dp), content = content)
 }
 
@@ -63,7 +63,7 @@ fun GenderMark(gender: Int) {
 fun SectionTitle(text: String, trailing: String? = null, onTrailing: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        if (trailing != null) Text(trailing, color = Teal, fontSize = 13.sp, modifier = Modifier.clickable(onClick = onTrailing))
+        if (trailing != null) TextButton(onTrailing) { Text(trailing, color = ActionTeal, fontSize = 13.sp) }
     }
 }
 
@@ -79,8 +79,8 @@ fun NoCat(vm: AppViewModel) {
 
 @Composable
 fun PrimaryButton(text: String, icon: @Composable () -> Unit = {}, onClick: () -> Unit) = Button(
-    onClick, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp),
-    colors = ButtonDefaults.buttonColors(containerColor = Orange),
+    onClick, Modifier.fillMaxWidth().heightIn(min = 50.dp), shape = RoundedCornerShape(14.dp),
+    colors = ButtonDefaults.buttonColors(containerColor = ActionOrange),
 ) { icon(); Spacer(Modifier.width(6.dp)); Text(text, fontWeight = FontWeight.SemiBold) }
 
 /** Pemilih kucing (dropdown) macam dalam mockup. */
@@ -89,15 +89,20 @@ fun CatSwitcher(vm: AppViewModel) {
     val cats by vm.cats.collectAsStateWithLifecycle(emptyList())
     val sel by vm.selected.collectAsStateWithLifecycle()
     var open by remember { mutableStateOf(false) }
-    val c = sel ?: return
+    if (cats.isEmpty()) return
+    val c = sel
     Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).clickable { open = true }.padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Avatar(c, 36); Spacer(Modifier.width(10.dp))
-            Text(c.name, fontWeight = FontWeight.SemiBold); Spacer(Modifier.width(6.dp)); GenderMark(c.gender)
-            Spacer(Modifier.weight(1f)); Icon(Icons.Default.ArrowDropDown, null)
+            if (c != null) {
+                Avatar(c, 36)
+                Spacer(Modifier.width(10.dp))
+            }
+            Text(c?.name ?: "Pilih kucing", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            if (c != null) GenderMark(c.gender)
+            Icon(Icons.Default.ArrowDropDown, null)
         }
         DropdownMenu(open, { open = false }) {
             cats.forEach { DropdownMenuItem({ Text(it.name) }, { vm.select(it.id); open = false }) }

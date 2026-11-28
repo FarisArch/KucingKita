@@ -52,19 +52,19 @@ fun TnrScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
     }
 
     Column {
-        TopBar("TNR (Neuter)", onBack)
+        TopBar("TNR (Pemandulan)", onBack)
         LazyColumn(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Card2(Modifier.fillMaxWidth()) {
-                    Text("Kemajuan", fontSize = 13.sp)
+                    Text("Kemajuan pemandulan", fontSize = 13.sp)
                     Text(
-                        "$neutered / ${known.size} dimandulkan",
+                        "$neutered / ${known.size} dah neuter",
                         fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Teal,
                     )
                     Spacer(Modifier.height(6.dp))
                     SimpleProgress(if (known.isEmpty()) 0f else neutered.toFloat() / known.size)
                     Text(
-                        if (known.isEmpty()) "Belum ada rekod status. Tekan kucing untuk update TNR."
+                        if (known.isEmpty()) "Belum ada rekod status. Tekan kucing untuk kemas kini status TNR."
                         else "${known.size - neutered} lagi belum selesai · ${strays.count { it.tnrStatus == Tnr.TAK_PASTI }} status tak pasti",
                         fontSize = 11.sp,
                     )
@@ -97,7 +97,7 @@ fun TnrScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
                                 fontSize = 12.sp,
                             )
                             s.tnrFollowUpMillis?.let {
-                                Text("Follow-up: ${fmtDate(it)}", fontSize = 11.sp, color = Orange)
+                                Text("Susulan: ${fmtDate(it)}", fontSize = 11.sp, color = Orange)
                             }
                         }
                         StrayBadge(Tnr.label(s.tnrStatus), fg, bg)
@@ -155,7 +155,7 @@ fun TnrDialog(vm: AppViewModel, stray: StrayCat, onDismiss: () -> Unit, onSave: 
                         Text(if (photo == null) "Gambar rekod (pilihan)" else "Tukar gambar", fontSize = 12.sp)
                     }
                 }
-                OutlinedButton({ pickFollow = true }) { Text(followUp?.let { "Follow-up: ${fmtDate(it)}" } ?: "Peringatan follow-up (pilihan)") }
+                OutlinedButton({ pickFollow = true }) { Text(followUp?.let { "Susulan: ${fmtDate(it)}" } ?: "Peringatan follow-up (pilihan)") }
                 OutlinedTextField(notes, { notes = it }, label = { Text("Nota (pilihan)") }, minLines = 1, maxLines = 3)
             }
         },

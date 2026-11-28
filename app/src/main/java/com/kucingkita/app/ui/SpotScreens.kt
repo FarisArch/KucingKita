@@ -5,6 +5,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -50,9 +51,7 @@ fun SpotListScreen(vm: AppViewModel, go: (String) -> Unit) {
     }
 
     Column {
-        TopBar("Spot Makan", null) {
-            IconButton({ go("map") }) { Icon(Icons.Default.Map, "Peta") }
-        }
+        TopBar("Spot Makan", null)
         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton({ adding = true }, Modifier.weight(1f)) { Icon(Icons.Default.Add, null); Text(" Spot baru") }
             OutlinedButton({ go("map") }) { Text("Peta") }
@@ -63,7 +62,7 @@ fun SpotListScreen(vm: AppViewModel, go: (String) -> Unit) {
             modifier = Modifier.fillMaxWidth().padding(16.dp, 10.dp),
             shape = RoundedCornerShape(14.dp),
         )
-        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(horizontal = 16.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterPill("Semua (${spots.size})", filter == 0) { filter = 0 }
             FilterPill("Aktif (${spots.count { !it.archived }})", filter == 1) { filter = 1 }
             FilterPill("Tidak aktif (${spots.count { it.archived }})", filter == 2) { filter = 2 }
@@ -110,6 +109,7 @@ fun SpotListScreen(vm: AppViewModel, go: (String) -> Unit) {
 
 // ---------- Butiran spot ----------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit) {
     val ctx = LocalContext.current
@@ -173,7 +173,7 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
                 Text(p.notes, fontSize = 13.sp)
             }
 
-            Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ActionChip("Log Makan", "🍚", { feed = true }, Orange, Color.White)
                 ActionChip("Isi Air", "💧", { logType = "water" })
                 ActionChip("Bersih", "🧹", { logType = "clean" })

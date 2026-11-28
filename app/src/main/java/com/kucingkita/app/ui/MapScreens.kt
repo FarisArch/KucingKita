@@ -1,8 +1,6 @@
 package com.kucingkita.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,6 +25,7 @@ import com.kucingkita.app.map.openInMaps
  * Peta spot makan & sejarah sighting. Peta hanya paparan — semua data kekal dalam DB walaupun
  * jubin peta gagal dimuat (ada senarai sandaran).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MapScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
     val ctx = LocalContext.current
@@ -61,7 +60,7 @@ fun MapScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
                 Text(if (showSightings) "+ Sighting" else "+ Makan", fontSize = 12.sp)
             }
         }
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterPill("Spot Makan (${spotPoints.size})", !showSightings) { showSightings = false; selectedPoint = null }
             FilterPill("Sighting (${sightPoints.size})", showSightings) { showSightings = true; selectedPoint = null }
         }
@@ -107,7 +106,7 @@ fun MapScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
                     }
                     IconButton({ selectedPoint = null }) { Icon(Icons.Default.Close, "Tutup") }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState())) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
                     if (!p.archived) ActionChip("Log Makan", "🍚", { feed = true }, Orange, Color.White)
                     ActionChip("Sighting", "👀", { sighting = true }, TealLight, Teal)
                     if (p.lat != null && p.lon != null) ActionChip("Navigasi", "🧭", { openInMaps(ctx, p.lat!!, p.lon!!, p.name) })
@@ -122,6 +121,7 @@ fun MapScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
                     Column(Modifier.weight(1f)) {
                         Text(cat?.name ?: "Kucing", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Text(fmtDateTime(g.timeMillis), fontSize = 12.sp)
+                        locationDescription(g.locationSource, g.accuracy)?.let { Text(it, fontSize = 12.sp) }
                         Text(listOfNotNull(g.appetite.takeIf { it.isNotBlank() }, g.behaviour.takeIf { it.isNotBlank() }).joinToString(" · "), fontSize = 11.sp, color = Teal)
                     }
                     IconButton({ selectedPoint = null }) { Icon(Icons.Default.Close, "Tutup") }

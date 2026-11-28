@@ -1,5 +1,6 @@
 package com.kucingkita.app.ui
 
+import android.database.sqlite.SQLiteException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -68,19 +69,21 @@ fun FeedDialog(
     var spotMenu by remember { mutableStateOf(false) }
     var catMenu by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
+    var saveFailed by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch { vm.storePhoto(uri)?.let { photo = it } }
     }
     val here = if (spotId != null) catsAtSpot(catSpots, strays, spotId!!) else emptyList()
     val activeSpots = spots.filter { !it.archived }
 
-    Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog({ if (!saving) onDismiss() }, DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.92f).clip(RoundedCornerShape(20.dp)).background(Cream),
         ) {
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Log Bagi Makan", fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f))
-                IconButton(onDismiss) { Icon(Icons.Default.Close, "Tutup") }
+                IconButton(onDismiss, enabled = !saving) { Icon(Icons.Default.Close, "Tutup") }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -177,8 +180,9 @@ fun FeedDialog(
                 OutlinedTextField(note, { note = it }, label = { Text("Nota (pilihan)") }, minLines = 1, maxLines = 3, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(6.dp))
             }
+            if (saveFailed) Text("Rekod tak dapat disimpan. Semak pilihan kau dan cuba lagi.", modifier = Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.error)
             Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onDismiss, Modifier.weight(1f)) { Text("Batal") }
+                OutlinedButton(onDismiss, Modifier.weight(1f).heightIn(min = 48.dp), enabled = !saving) { Text("Batal") }
                 Button(
                     {
                         val parts = mutableListOf<FeedParticipant>()
@@ -186,28 +190,36 @@ fun FeedDialog(
                         if (mode == 0) marks.filter { it.value > 0 }.forEach { (id, st) ->
                             parts.add(FeedParticipant(feedId = 0, strayId = id, eating = st == EATING))
                         }
-                        vm.addFeed(
-                            FeedEvent(
-                                timeMillis = time,
-                                spotId = if (mode == 0) spotId else null,
-                                foodType = foodType,
-                                quantity = quantity.trim(),
-                                unit = unit,
-                                unknownCats = unknown.toIntOrNull() ?: 0,
-                                water = water,
-                                cleaned = cleaned,
-                                photoPath = photo,
-                                note = note.trim(),
-                            ),
-                            parts,
+                        val event = FeedEvent(
+                            timeMillis = time,
+                            spotId = if (mode == 0) spotId else null,
+                            foodType = foodType,
+                            quantity = quantity.trim(),
+                            unit = unit,
+                            unknownCats = unknown.toIntOrNull() ?: 0,
+                            water = water,
+                            cleaned = cleaned,
+                            photoPath = photo,
+                            note = note.trim(),
                         )
-                        onDismiss()
+                        saving = true
+                        saveFailed = false
+                        scope.launch {
+                            try {
+                                vm.addFeed(event, parts)
+                                onDismiss()
+                            } catch (_: SQLiteException) {
+                                saveFailed = true
+                            } finally {
+                                saving = false
+                            }
+                        }
                     },
-                    Modifier.weight(1.4f).height(48.dp),
+                    Modifier.weight(1.4f).heightIn(min = 48.dp),
                     shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Orange),
-                    enabled = if (mode == 0) spotId != null else catId != null,
-                ) { Text("Simpan log", fontWeight = FontWeight.Bold) }
+                    colors = ButtonDefaults.buttonColors(containerColor = ActionOrange),
+                    enabled = !saving && if (mode == 0) activeSpots.any { it.id == spotId } else strays.any { it.id == catId },
+                ) { Text(if (saving) "Sedang simpan…" else "Simpan rekod", fontWeight = FontWeight.Bold) }
             }
         }
     }

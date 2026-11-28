@@ -43,11 +43,11 @@ fun StrayBadge(text: String, color: Color = Teal, bg: Color = TealLight) = Text(
 @Composable
 fun StatTile(value: String, label: String, tint: Color = Teal) {
     Column(
-        Modifier.clip(RoundedCornerShape(14.dp)).background(Color.White).padding(vertical = 10.dp, horizontal = 8.dp),
+        Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(RoundedCornerShape(14.dp)).background(CardCream).padding(vertical = 10.dp, horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(value, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = tint)
-        Text(label, fontSize = 10.sp, textAlign = TextAlign.Center, color = Brown, lineHeight = 12.sp)
+        Text(label, fontSize = 11.sp, textAlign = TextAlign.Center, color = Brown, lineHeight = 12.sp)
     }
 }
 
@@ -58,17 +58,17 @@ fun FilterPill(text: String, selected: Boolean, onClick: () -> Unit) {
         color = if (selected) Color.White else Brown,
         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
         modifier = Modifier.clip(RoundedCornerShape(20.dp))
-            .background(if (selected) Teal else Color.White)
+            .background(if (selected) ActionTeal else CardCream)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 14.dp),
     )
 }
 
 @Composable
 fun ActionChip(text: String, icon: String, onClick: () -> Unit, container: Color = Peach, content: Color = Brown) {
     Row(
-        Modifier.clip(RoundedCornerShape(12.dp)).background(container).clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+        Modifier.clip(RoundedCornerShape(12.dp)).background(container).heightIn(min = 48.dp).clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(icon, fontSize = 14.sp)

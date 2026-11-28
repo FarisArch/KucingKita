@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -63,14 +64,14 @@ fun KucingKitaApp() {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (navTabs.any { it.route == route }) NavigationBar(containerColor = Color.White) {
+            if (navTabs.any { it.route == route }) NavigationBar(containerColor = CardCream) {
                 navTabs.forEach { t ->
                     NavigationBarItem(
                         selected = route == t.route,
                         onClick = { nav.navigate(t.route) { popUpTo("home"); launchSingleTop = true } },
                         icon = { Icon(t.icon, t.label) },
                         label = { Text(t.label) },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = Orange, selectedTextColor = Orange, indicatorColor = Peach),
+                        colors = NavigationBarItemDefaults.colors(selectedIconColor = ActionOrange, selectedTextColor = ActionOrange, indicatorColor = Peach),
                     )
                 }
             }
@@ -108,12 +109,6 @@ fun OwnedHome(vm: AppViewModel, go: (String) -> Unit) {
     val vets by vm.selVets.collectAsStateWithLifecycle(emptyList())
     var adding by remember { mutableStateOf(false) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Pets, null, tint = Orange, modifier = Modifier.size(34.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Kucing", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Orange)
-            Text("Kita", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Teal)
-        }
         Box(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
                 .background(Brush.horizontalGradient(listOf(Peach, Color(0xFFF9C98E)))).padding(20.dp),
@@ -459,7 +454,7 @@ fun VetScreen(vm: AppViewModel, onBack: (() -> Unit)?, onFeeding: (() -> Unit)? 
                             }
                         }
                         if (v.nextDueMillis != null) IconButton({ vm.setDone(v, !v.done) }) {
-                            Icon(if (v.done) Icons.Default.Undo else Icons.Default.CheckCircle, if (v.done) "Buka balik" else "Tandakan siap", tint = Teal)
+                            Icon(if (v.done) Icons.AutoMirrored.Filled.Undo else Icons.Default.CheckCircle, if (v.done) "Buka balik" else "Tandakan siap", tint = Teal)
                         }
                         IconButton({ vm.remove(v) }) { Icon(Icons.Default.Delete, "Padam") }
                     }
