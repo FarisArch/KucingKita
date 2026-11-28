@@ -21,13 +21,18 @@ Guidance for anyone (human or AI agent) picking this repo up. Read `README.md` f
 export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 export ANDROID_HOME=/workspace/.boxcompute/tools/android
 cd /workspace/KucingKita
-/workspace/.boxcompute/tools/gradle-8.9/bin/gradle assembleDebug --no-daemon
+/workspace/.boxcompute/tools/gradle-8.9/bin/gradle assembleDebug testDebugUnitTest lintDebug --no-daemon
+python3 -B -m unittest discover -s tests -v
 ```
 
 - `gradle.properties` is tuned for a **3 GiB machine** (`-Xmx1400m`, `workers.max=2`, in-process Kotlin). Raise it only on a machine that has the RAM; a default-heap build gets OOM-killed.
 - A full `clean assembleDebug` takes roughly 80–100 s here. Anything longer, run with `start_process` rather than blocking a shell.
-- A change is "done" when `assembleDebug` exits 0 **and** `grep '^e: '` is empty. Expect one benign warning (`Icons.Filled.Undo` deprecation in `Screens.kt`).
-- There is **no emulator and no device** in the sandbox. You can compile, inspect, and reason — you cannot click through the UI. Never describe runtime behaviour as verified; say what was compiled and what the owner must check on a phone.
+- The development environment has no available Android emulator or connected Android device. Get the owner's approval before attempting to install or configure an emulator.
+- Run all available unit tests, static analysis, compilation checks and database tests that can run without Android. Record failed or blocked checks and their reasons. Building an instrumentation test APK does not run its tests.
+- Generate a debug APK whenever a feature or release is ready for manual testing. Provide the APK path, a downloadable link in chat when available, and a concise checklist with expected results. Focus the checklist on affected workflows. Reserve broader regression testing for changes that warrant it.
+- Prepare APKs for in-place updates. Preserve existing user data, keep the application ID and signing certificate compatible with the installed build, and verify signing compatibility before handing off an update. Use data-preserving database migrations.
+- The owner performs Android device testing and supplies screenshots, screen recordings or bug reports as needed.
+- In every release report, distinguish automated results from pending manual device verification. Only report device or emulator tests as passed if they were performed and passed.
 
 ---
 
@@ -37,14 +42,14 @@ Repo-local git identity is currently `agent <agent@local>` (matches the existing
 
 - One commit per coherent change, each expected to compile. Commit *after* the change builds, not before.
 - Message style: short imperative subject, optional body explaining the *why*. Prefixes used so far: `feat:`, `fix:`, `docs:`, `chore:`. Existing tags use `vX.Y.Z`.
-- Version bump = three things together: `versionCode + 1`, `versionName`, and the generated `app/schemas/.../<n>.json`. Never hand-edit or delete a schema file.
-- Tag releases `vX.Y.Z` (annotated). `CHANGELOG.md` gets the same number and date.
+- Increment `versionCode` and update `versionName` for a release. If the database schema changes, commit the new Room-generated schema export. Never hand-edit or delete a schema file.
+- Wait for the owner’s approval before merging a release branch into `main` or creating a release tag. Use annotated `vX.Y.Z` tags and record the release version and date in `CHANGELOG.md`.
 
 ---
 
 ## Database changes — the part that bites
 
-Room is at **version 5** with exported schemas for every version. Changing an entity means all of the following:
+Room is at **version 6** with exported schemas for every version. Changing an entity means all of the following:
 
 1. Bump `@Database(version = …)` in `data/Db.kt` and add a migration; keep every older migration intact.
 2. Build once so the new `schemas/<n>.json` is generated, then commit it.
