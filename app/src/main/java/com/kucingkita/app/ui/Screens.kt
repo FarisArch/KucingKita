@@ -35,6 +35,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.kucingkita.app.BuildConfig
 import com.kucingkita.app.data.*
 
 private data class NavTab(val route: String, val label: String, val icon: ImageVector)
@@ -477,7 +478,7 @@ fun ProfileScreen(vm: AppViewModel) {
         TopBar("Profil", null)
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Card2(Modifier.fillMaxWidth()) {
-                Text("KucingKita v0.5.0", fontWeight = FontWeight.Bold)
+                Text("KucingKita v${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.Bold)
                 Text("Semua data duduk dalam phone kau je. Takde server, takde stalking \uD83D\uDE0E", fontSize = 13.sp)
             }
             if (mode == Mode.STRAY) {

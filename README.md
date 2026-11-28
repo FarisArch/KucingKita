@@ -2,7 +2,7 @@
 
 A native Android app for looking after cats — your own cats at home, and the stray cats in your neighbourhood. Built with Kotlin and Jetpack Compose, offline-first, no accounts and no backend.
 
-Current release: **v0.5.0**. The **v0.5.1** debug candidate is pending device sign-off.
+Current release: **v0.5.0**. The **v0.5.1** debug candidate (version code 6) is pending device sign-off. Its version appears under **Profil**.
 
 - Package: `com.kucingkita.app`
 - Min Android: 8.0 (API 26) · Target/compile: API 34

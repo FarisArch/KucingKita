@@ -30,6 +30,8 @@ These are the things most likely to be wanted the first week of real use.
 
 ## v0.6.0 HCI and usability follow-up
 
+Implementation is deferred. The v0.5.1 [device checklist](TESTING.md) covers release sign-off.
+
 - Review feeding and sighting forms on small screens and with large fonts, especially cat attendance controls, date and time entry, and keyboard focus.
 - Review the owned and stray reminder flows together. TNR follow-ups are currently shown in the app. Check whether users need scheduled TNR notifications and explicit completion.
 - Test screen-reader navigation, colour contrast and the calendar's day-cell hit areas.
