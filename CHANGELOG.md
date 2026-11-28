@@ -6,7 +6,7 @@ Dates are release dates in Malaysia time (UTC+8). Version numbers match `version
 
 ---
 
-## [0.5.1] — pending manual verification
+## [0.5.1] — 2026-11-28
 
 - Preserve legacy meals and sightings when a feeding spot was deleted or missing. Room schema v6 adds nullable location metadata while keeping existing records.
 - Save group meals, attendance, water and cleaning together. Keep the form open and report the error if a save fails.

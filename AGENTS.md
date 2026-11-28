@@ -102,4 +102,4 @@ Queries live in `data/Dao.kt`, and every write goes through `CatRepository` in `
 | What shipped when | `CHANGELOG.md` (and `git tag`) |
 | What's planned | `ROADMAP.md` |
 
-Current release: **v0.5.0** (`versionCode 5`). Default branch `main`.
+Current release: **v0.5.1** (`versionCode 6`). Default branch `main`.
