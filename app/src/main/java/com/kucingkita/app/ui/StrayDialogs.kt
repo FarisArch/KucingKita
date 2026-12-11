@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,6 +27,34 @@ import com.kucingkita.app.data.*
 import kotlinx.coroutines.launch
 import java.io.File
 
+/** Dropdown umur kecil: satu baris butang + menu, digunakan untuk Tahun dan Bulan. */
+@Composable
+private fun AgeDropdown(
+    label: String,
+    value: Int,
+    range: IntRange,
+    onPick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier) {
+        OutlinedButton(
+            onClick = { open = true },
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        ) {
+            Text("$value $label", fontSize = 13.sp, maxLines = 1)
+            Spacer(Modifier.weight(1f))
+            Icon(Icons.Default.ArrowDropDown, null)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            range.forEach { n ->
+                DropdownMenuItem(text = { Text("$n $label") }, onClick = { onPick(n); open = false })
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AddStrayDialog(
@@ -39,7 +68,9 @@ fun AddStrayDialog(
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var desc by remember { mutableStateOf(initial?.description ?: "") }
     var markings by remember { mutableStateOf(initial?.markings ?: "") }
-    var age by remember { mutableStateOf(initial?.estimatedAge ?: "") }
+    val knownAge = remember(initial?.estimatedAge) { parseEstimatedAge(initial?.estimatedAge ?: "") }
+    var ageYears by remember { mutableIntStateOf(knownAge.years) }
+    var ageMonths by remember { mutableIntStateOf(knownAge.months) }
     var sex by remember { mutableIntStateOf(initial?.sex ?: 0) }
     var photo by remember { mutableStateOf(initial?.photoPath) }
     val chosen = remember { mutableStateListOf<Long>().apply { addAll(linkedSpotIds) } }
@@ -68,15 +99,18 @@ fun AddStrayDialog(
                 }
                 OutlinedTextField(name, { name = it }, label = { Text("Nama (atau gelaran)") }, singleLine = true)
                 OutlinedTextField(markings, { markings = it }, label = { Text("Ciri-ciri (warna, tanda)") }, singleLine = true)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(age, { age = it }, label = { Text("Anggaran umur") }, singleLine = true, modifier = Modifier.weight(1f))
+                Text("Anggaran umur", fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AgeDropdown("tahun", ageYears, 0..20, { ageYears = it }, Modifier.weight(1f))
+                    AgeDropdown("bulan", ageMonths, 0..11, { ageMonths = it }, Modifier.weight(1f))
                 }
+                Text(
+                    if (ageYears == 0 && ageMonths == 0) "Tak pasti"
+                    else "Umur anggaran: ${estimatedAgeText(ageYears, ageMonths)}",
+                    fontSize = 10.sp, color = androidx.compose.ui.graphics.Color.Gray,
+                )
                 Text("Jantina", fontSize = 12.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(sex == 0, { sex = 0 }, label = { Text("Tak pasti") })
-                    FilterChip(sex == 1, { sex = 1 }, label = { Text("♂ Jantan") })
-                    FilterChip(sex == 2, { sex = 2 }, label = { Text("♀ Betina") })
-                }
+                SexSelector(sex) { sex = it }
                 OutlinedTextField(desc, { desc = it }, label = { Text("Cerita pasal dia (pilihan)") }, minLines = 1, maxLines = 3)
                 if (spots.isNotEmpty()) {
                     Text("Spot makan", fontSize = 12.sp)
@@ -99,7 +133,7 @@ fun AddStrayDialog(
                 if (name.isNotBlank()) onSave(
                     (initial ?: StrayCat(name = "")).copy(
                         name = name.trim(), description = desc.trim(), markings = markings.trim(),
-                        estimatedAge = age.trim(), sex = sex, photoPath = photo,
+                        estimatedAge = estimatedAgeText(ageYears, ageMonths), sex = sex, photoPath = photo,
                         spotId = chosen.firstOrNull(),
                     ),
                     chosen.toList(),
