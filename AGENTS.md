@@ -9,7 +9,7 @@ Guidance for anyone (human or AI agent) picking this repo up. Read `README.md` f
 1. **The app's own copy is casual Bahasa Melayu** (Threads-style, friendly, not formal). That covers UI strings, dialogs, notifications and code comments. **Replies to the user in chat are English.** Don't mix the two: no English sentences in the UI, no Malay in the changelog.
 2. **Don't add features the user didn't ask for.** A version bump means the agreed scope, nothing extra. If something looks broken, report it or fix it narrowly — don't redesign around it.
 3. **Never invent history.** Commit messages, changelog entries and dates describe what actually happened. No placeholder releases, no "v0.3 — improved performance" unless a commit really did that.
-4. **Don't push anywhere.** There is no remote; adding one is the owner's decision.
+4. **Don't push anywhere.** `origin` points at the owner's GitHub repository; pushing, adding remotes or changing tags is the owner's decision.
 5. **Don't commit**: `local.properties`, `build/`, `.gradle/`, `.kotlin/`, logs, APKs, keystores or anything containing a credential. `.gitignore` covers these; if you add a new kind of generated file, extend it.
 6. **Private data stays local.** No analytics, no tracking, no third-party SDKs, no uploads. Cat locations never leave the device. Map tiles are the single external request and must stay swappable via `MapTileProvider`.
 
@@ -19,14 +19,15 @@ Guidance for anyone (human or AI agent) picking this repo up. Read `README.md` f
 
 ```bash
 export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
-export ANDROID_HOME=/workspace/.boxcompute/tools/android
-cd /workspace/KucingKita
-/workspace/.boxcompute/tools/gradle-8.9/bin/gradle assembleDebug testDebugUnitTest lintDebug --no-daemon
+export ANDROID_HOME=<path-to-android-sdk-with-platform-34>
+cd "$(git rev-parse --show-toplevel)"
+gradle assembleDebug testDebugUnitTest lintDebug --no-daemon
 python3 -B -m unittest discover -s tests -v
 ```
 
-- `gradle.properties` is tuned for a **3 GiB machine** (`-Xmx1400m`, `workers.max=2`, in-process Kotlin). Raise it only on a machine that has the RAM; a default-heap build gets OOM-killed.
-- A full `clean assembleDebug` takes roughly 80–100 s here. Anything longer, run with `start_process` rather than blocking a shell.
+- This repository has no Gradle wrapper. Use an installed Gradle 8.9 on `PATH`; `gradle --version` should report 8.9.
+- `gradle.properties` is tuned for a low-memory machine (`-Xmx1400m`, `workers.max=2`, in-process Kotlin). Raise it only on a machine that has the RAM; a default-heap build gets OOM-killed. The current 8 GiB machine builds cleanly with this tuning.
+- A full `clean assembleDebug` takes roughly 2 minutes on the current 8 GiB machine. Anything longer, run with `start_process` rather than blocking a shell.
 - The development environment has no available Android emulator or connected Android device. Get the owner's approval before attempting to install or configure an emulator.
 - Run all available unit tests, static analysis, compilation checks and database tests that can run without Android. Record failed or blocked checks and their reasons. Building an instrumentation test APK does not run its tests.
 - Generate a debug APK whenever a feature or release is ready for manual testing. Provide the APK path, a downloadable link in chat when available, and a concise checklist with expected results. Focus the checklist on affected workflows. Reserve broader regression testing for changes that warrant it.

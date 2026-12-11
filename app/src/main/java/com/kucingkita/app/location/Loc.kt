@@ -111,9 +111,14 @@ object Loc {
                     if (cont.isActive) cont.resume(best ?: lastKnown(ctx))
                 }
             }
-            val registered = provs.count { p ->
-                runCatching { lm.requestLocationUpdates(p, 0L, 0f, listener, Looper.getMainLooper()) }.isSuccess
-            }
+            val registered = if (
+                ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            ) {
+                provs.count { p ->
+                    runCatching { lm.requestLocationUpdates(p, 0L, 0f, listener, Looper.getMainLooper()) }.isSuccess
+                }
+            } else 0
             if (registered == 0) timeout.run() else handler.postDelayed(timeout, timeoutMs)
             cont.invokeOnCancellation {
                 handler.post {
