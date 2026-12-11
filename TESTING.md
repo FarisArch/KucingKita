@@ -13,6 +13,23 @@ Use the debug APK on a test phone or emulator with disposable data first. To exe
 | TNR and notifications | Save each TNR state, a follow-up date and a TNR note. Check the board, dashboard, and in-app follow-up list. Allow notifications and verify owned-cat and active-spot feeding alarms with the app backgrounded, plus a due vet reminder. Reboot to check restoration. Archive a scheduled spot and confirm its alarm is suppressed. Reactivate it and verify its schedule resumes. Repeat once with notifications denied, where supported. |
 | Layout and branding | Use a narrow display and larger Android font and display sizes. Inspect navigation labels, dashboard actions, the calendar, profile actions, spot editor, location picker, TNR form and delete dialog. Check that controls remain reachable with the keyboard open, text wraps or scrolls, and dialog surfaces use the cream palette. |
 
+## Unreleased: neuter, sex and stray age checklist
+
+Use the debug APK from `feat/home-neuter-sex-age` on a test phone or emulator with disposable data first. This build adds Room schema v7, so also repeat the in-place upgrade check.
+
+| Check | Steps and expected result |
+| --- | --- |
+| Upgrade keeps cats | Install over the existing app without uninstalling or clearing storage. Every existing owned cat opens with **Status neuter: Tak pasti**; names, breed, birthday, photos and all records are unchanged. Force-stop and reopen. |
+| Owned-cat neuter status | Edit one cat. Set **Belum neuter**, save, reopen Edit Profil and the **Ringkasan** tab. Repeat for **Dah neuter** and **Tak pasti**. The picker and the Ringkasan row agree each time. |
+| Sex selector, both dialogs | Open Edit Profil for an owned cat and for a stray. Both show the same three segments: **Tak pasti / ♂ Jantan / ♀ Betina**, equal width, equal height, one centred line; **Betina** must not wrap or grow taller. Select each option in turn, save and reopen; the selection persists. A cat saved earlier as Jantan or Betina still shows that value, and an empty/unknown value shows Tak pasti. |
+| Stray age, years only | Edit a stray, pick **Tahun 2** and **Bulan 0**, save. The profile shows **2 tahun**. Reopen the dialog: 2 / 0 is selected. |
+| Stray age, months only | Pick **Tahun 0** and **Bulan 3**, save. The profile shows **3 bulan**. Reopen: 0 / 3. |
+| Stray age, both | Pick **Tahun 2** and **Bulan 3**, save. The profile shows **2 tahun 3 bulan**. Reopen: 2 / 3. |
+| Stray age, Tak pasti | Set **0 tahun 0 bulan**, save. The profile shows **Tak pasti** and `estimatedAge` is empty. Reopen: 0 / 0. |
+| Stray age, existing value | On a stray that already says **4 tahun 10 bulan**, open Edit Profil. The dropdowns show 4 / 10. Save without changing them; the profile still says **4 tahun 10 bulan**. Also try an old odd value such as `2-3 tahun`: the dialog shows Tak pasti and does not crash. |
+| Home-cat age unchanged | An owned cat with a birth date still shows the birth-date picker and the calculated age (for example **4 tahun 10 bulan**) in the dialog and profile. |
+| No-crash regression | Add and edit an owned cat and a stray, switch modes, open and close both delete dialogs, then reopen the app. No crash and no lost records. |
+
 ## Automated checks
 
 Run these from the repository root with the Android SDK and Gradle configured.
