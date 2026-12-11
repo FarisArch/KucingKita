@@ -13,9 +13,9 @@ Use the debug APK on a test phone or emulator with disposable data first. To exe
 | TNR and notifications | Save each TNR state, a follow-up date and a TNR note. Check the board, dashboard, and in-app follow-up list. Allow notifications and verify owned-cat and active-spot feeding alarms with the app backgrounded, plus a due vet reminder. Reboot to check restoration. Archive a scheduled spot and confirm its alarm is suppressed. Reactivate it and verify its schedule resumes. Repeat once with notifications denied, where supported. |
 | Layout and branding | Use a narrow display and larger Android font and display sizes. Inspect navigation labels, dashboard actions, the calendar, profile actions, spot editor, location picker, TNR form and delete dialog. Check that controls remain reachable with the keyboard open, text wraps or scrolls, and dialog surfaces use the cream palette. |
 
-## Unreleased: neuter, sex and stray age checklist
+## v0.5.2: neuter, sex and stray age checklist
 
-Use the debug APK from `feat/home-neuter-sex-age` on a test phone or emulator with disposable data first. This build adds Room schema v7, so also repeat the in-place upgrade check.
+Use the v0.5.2 debug APK (main @ the v0.5.2 tag) on a test phone or emulator with disposable data first. This build adds Room schema v7, so also repeat the in-place upgrade check.
 
 | Check | Steps and expected result |
 | --- | --- |
