@@ -54,7 +54,12 @@ class VetReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorke
                 .setContentTitle("$cat ada hal dengan vet \uD83E\uDE7A")
                 .setContentText("${v.title} dah dekat, jangan lupa tau!")
                 .setAutoCancel(true).build()
-            NotificationManagerCompat.from(applicationContext).notify(v.id.toInt(), n)
+            if (
+                android.os.Build.VERSION.SDK_INT < 33 ||
+                ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            ) {
+                NotificationManagerCompat.from(applicationContext).notify(v.id.toInt(), n)
+            }
         }
         return Result.success()
     }
@@ -140,7 +145,10 @@ class FeedReceiver : BroadcastReceiver() {
                     val s = dao.scheduleOnce(id)
                     val cat = s?.let { dao.catOnce(it.catId) }
                     if (s != null && s.enabled && cat != null) {
-                        if (canNotify(ctx)) {
+                        if (
+                            android.os.Build.VERSION.SDK_INT < 33 ||
+                            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                        ) {
                             ensureChannel(ctx)
                             val extra = s.grams?.let { " (±$it g)" } ?: ""
                             val n = NotificationCompat.Builder(ctx, CH_FEED)
