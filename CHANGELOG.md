@@ -6,13 +6,17 @@ Dates are release dates in Malaysia time (UTC+8). Version numbers match `version
 
 ---
 
-## [Unreleased]
+## [0.5.2] — 2026-12-11
 
 ### Added
 
 - **Owned-cat neuter status** (`cats.neuterStatus`): Tak pasti (default for existing cats) / Belum neuter / Dah neuter. Picker in Edit Profil and status on the Ringkasan tab. Status only; a neuter date, clinic or cost stays in Vet records.
 - **Uniform sex selector** shared by the owned-cat and stray dialogs: three equal-width, equal-height segments (Tak pasti / ♂ Jantan / ♀ Betina) on one centred line. Existing Jantan/Betina values are preserved; empty/unknown shows Tak pasti.
 - **Stray estimated age as dropdowns**: Tahun (0–20) and Bulan (0–11); both empty means Tak pasti. Display text stays in `strays.estimatedAge` (`2 tahun 3 bulan`, `2 tahun`, `3 bulan`, empty), so stray storage needs no extra column. Existing values parse back into the dropdowns; unreadable formats (for example `2-3 tahun`) fall back to Tak pasti without crashing.
+
+### Fixed
+
+- **Lint permission guards**: added runtime `MissingPermission` checks around location updates (`Loc.kt`) and notification posting (`Reminders.kt`). Lint now reports 0 errors; granted and denied paths keep the same behaviour, with no new permission prompts or UI. The 15 pre-existing warnings are left untouched.
 
 ### Changed
 

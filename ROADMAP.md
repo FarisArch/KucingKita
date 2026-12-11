@@ -32,7 +32,7 @@ These are the things most likely to be wanted the first week of real use.
 
 Implementation is deferred. The v0.5.1 [device checklist](TESTING.md) covers release sign-off.
 
-- Implemented on `feat/home-neuter-sex-age`, pending review and device sign-off: owned-cat neuter status (Room v7), one uniform three-option sex selector in both dialogs, and stray estimated age as Tahun/Bulan dropdowns while keeping the display text in `estimatedAge`.
+- Not part of the HCI/UX pass (still not started): owned-cat neuter status (Room v7), one uniform three-option sex selector in both dialogs, and stray estimated age as Tahun/Bulan dropdowns. Device-checked and releasing as v0.5.2 locally, pending Faris push approval.
 - Review feeding and sighting forms on small screens and with large fonts, especially cat attendance controls, date and time entry, and keyboard focus.
 - Review the owned and stray reminder flows together. TNR follow-ups are currently shown in the app. Check whether users need scheduled TNR notifications and explicit completion.
 - Test screen-reader navigation, colour contrast and the calendar's day-cell hit areas.
