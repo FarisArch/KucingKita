@@ -6,6 +6,19 @@ Dates are release dates in Malaysia time (UTC+8). Version numbers match `version
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- **Owned-cat neuter status** (`cats.neuterStatus`): Tak pasti (default for existing cats) / Belum neuter / Dah neuter. Picker in Edit Profil and status on the Ringkasan tab. Status only; a neuter date, clinic or cost stays in Vet records.
+- **Uniform sex selector** shared by the owned-cat and stray dialogs: three equal-width, equal-height segments (Tak pasti / ♂ Jantan / ♀ Betina) on one centred line. Existing Jantan/Betina values are preserved; empty/unknown shows Tak pasti.
+- **Stray estimated age as dropdowns**: Tahun (0–20) and Bulan (0–11); both empty means Tak pasti. Display text stays in `strays.estimatedAge` (`2 tahun 3 bulan`, `2 tahun`, `3 bulan`, empty), so stray storage needs no extra column. Existing values parse back into the dropdowns; unreadable formats (for example `2-3 tahun`) fall back to Tak pasti without crashing.
+
+### Changed
+
+- Room schema v6 → v7 with a non-destructive migration: `ALTER TABLE cats ADD COLUMN neuterStatus INTEGER NOT NULL DEFAULT 0`. Existing cats, records and photos are kept, and every existing cat starts as Tak pasti.
+- Home-cat age stays as the birth-date picker and calculated age; only stray estimated age uses the Tahun/Bulan dropdowns.
+
 ## [0.5.1] — 2026-11-28
 
 - Preserve legacy meals and sightings when a feeding spot was deleted or missing. Room schema v6 adds nullable location metadata while keeping existing records.

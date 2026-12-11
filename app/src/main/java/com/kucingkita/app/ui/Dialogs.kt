@@ -14,7 +14,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.kucingkita.app.data.Cat
+import com.kucingkita.app.data.Neuter
 import kotlinx.coroutines.launch
 
 @Composable
@@ -48,6 +50,7 @@ fun CatDialog(vm: AppViewModel, initial: Cat?, onDismiss: () -> Unit, onSave: (C
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var breed by remember { mutableStateOf(initial?.breed ?: "") }
     var gender by remember { mutableIntStateOf(initial?.gender ?: 0) }
+    var neuter by remember { mutableIntStateOf(initial?.neuterStatus ?: Neuter.TAK_PASTI) }
     var birth by remember { mutableStateOf(initial?.birthDateMillis) }
     var photo by remember { mutableStateOf(initial?.photoPath) }
     var picking by remember { mutableStateOf(false) }
@@ -71,9 +74,12 @@ fun CatDialog(vm: AppViewModel, initial: Cat?, onDismiss: () -> Unit, onSave: (C
                 }
                 OutlinedTextField(name, { name = it }, label = { Text("Nama") }, singleLine = true)
                 OutlinedTextField(breed, { breed = it }, label = { Text("Baka (pilihan)") }, singleLine = true)
+                SexSelector(gender) { gender = it }
+                Text("Status neuter", fontSize = 12.sp)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(gender == 1, { gender = if (gender == 1) 0 else 1 }, label = { Text("♂ Jantan") })
-                    FilterChip(gender == 2, { gender = if (gender == 2) 0 else 2 }, label = { Text("♀ Betina") })
+                    Neuter.labels.forEachIndexed { i, l ->
+                        FilterChip(neuter == i, { neuter = i }, label = { Text(l) })
+                    }
                 }
                 OutlinedButton({ picking = true }) {
                     Text(birth?.let { "Lahir: ${fmtDate(it)} (${ageText(it)})" } ?: "Tarikh lahir (pilihan)")
@@ -83,7 +89,7 @@ fun CatDialog(vm: AppViewModel, initial: Cat?, onDismiss: () -> Unit, onSave: (C
         confirmButton = {
             TextButton({
                 if (name.isNotBlank()) onSave(
-                    (initial ?: Cat(name = "")).copy(name = name.trim(), breed = breed.trim(), gender = gender, birthDateMillis = birth, photoPath = photo)
+                    (initial ?: Cat(name = "")).copy(name = name.trim(), breed = breed.trim(), gender = gender, birthDateMillis = birth, photoPath = photo, neuterStatus = neuter)
                 )
             }) { Text("Simpan") }
         },

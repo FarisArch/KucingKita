@@ -8,6 +8,15 @@ import androidx.room.PrimaryKey
 
 /* ---------- kucing sendiri ---------- */
 
+/** Status neuter kucing sendiri: 0 tak pasti, 1 belum neuter, 2 dah neuter. */
+object Neuter {
+    const val TAK_PASTI = 0
+    const val BELUM = 1
+    const val DAH_NEUTER = 2
+    val labels = listOf("Tak pasti", "Belum neuter", "Dah neuter")
+    fun label(v: Int) = labels.getOrElse(v) { labels[0] }
+}
+
 /** gender: 0 = tak pasti, 1 = jantan, 2 = betina */
 @Entity(tableName = "cats")
 data class Cat(
@@ -18,6 +27,7 @@ data class Cat(
     val notes: String = "",
     @ColumnInfo(defaultValue = "0") val gender: Int = 0,
     val photoPath: String? = null,
+    @ColumnInfo(defaultValue = "0") val neuterStatus: Int = Neuter.TAK_PASTI,
 )
 
 @Entity(

@@ -56,6 +56,8 @@ class MigrationTests(unittest.TestCase):
                 self.assert_schema(db, 5)
                 migrate(db, 5, 6)
                 self.assert_schema(db, 6)
+                migrate(db, 6, 7)
+                self.assert_schema(db, 7)
                 self.assertEqual(db.execute("SELECT id,spotId,timeMillis,foodType,quantity FROM feed_events").fetchall(),
                                  [(4, expected, 100, "Food", "1")])
                 self.assertEqual(db.execute("SELECT feedId,strayId,eating FROM feed_participants").fetchall(), [(4, 3, 1)])
@@ -63,14 +65,14 @@ class MigrationTests(unittest.TestCase):
                 self.assertEqual(db.execute("SELECT spotId,tnrStatus,photoPath FROM strays").fetchall(), [(expected, 4, "photo.jpg")])
                 self.assertEqual(db.execute("SELECT spotId FROM cat_spots").fetchall(), [(1,)] if expected else [])
 
-    def test_all_older_supported_schemas_reach_v6(self):
+    def test_all_older_supported_schemas_reach_v7(self):
         for version in (1, 2, 3):
             with self.subTest(version=version), database(version) as db:
                 db.execute("INSERT INTO cats (id,name,breed,notes) VALUES (1,'Cat','','')")
-                for old in range(version, 6):
+                for old in range(version, 7):
                     migrate(db, old, old + 1)
-                self.assert_schema(db, 6)
-                self.assertEqual(db.execute("SELECT id,name FROM cats").fetchall(), [(1, "Cat")])
+                self.assert_schema(db, 7)
+                self.assertEqual(db.execute("SELECT id,name,neuterStatus FROM cats").fetchall(), [(1, "Cat", 0)])
 
     def test_upgrade_keeps_existing_rows_and_photo_paths(self):
         with database(5) as db:
@@ -89,5 +91,26 @@ class MigrationTests(unittest.TestCase):
                 columns[query] = db.execute(query).fetchall()
             migrate(db, 5, 6)
             self.assert_schema(db, 6)
+            migrate(db, 6, 7)
+            self.assert_schema(db, 7)
             for query, previous in columns.items():
                 self.assertEqual(db.execute(query).fetchall(), previous, query)
+
+    def test_v7_defaults_neuter_status_and_keeps_cat_data(self):
+        with database(6) as db:
+            db.execute(
+                "INSERT INTO cats (id,name,breed,birthDateMillis,notes,gender,photoPath) "
+                "VALUES (1,'Luna','Tabby',1000,'Nota',2,'luna.jpg')"
+            )
+            db.execute("INSERT INTO cats (id,name,breed,notes,gender) VALUES (2,'Tomo','','',0)")
+            migrate(db, 6, 7)
+            self.assert_schema(db, 7)
+            self.assertEqual(
+                db.execute(
+                    "SELECT id,name,breed,birthDateMillis,notes,gender,photoPath,neuterStatus "
+                    "FROM cats ORDER BY id"
+                ).fetchall(),
+                [(1, "Luna", "Tabby", 1000, "Nota", 2, "luna.jpg", 0), (2, "Tomo", "", None, "", 0, None, 0)],
+            )
+            db.execute("UPDATE cats SET neuterStatus = 2 WHERE id = 1")
+            self.assertEqual(db.execute("SELECT neuterStatus FROM cats WHERE id = 1").fetchone(), (2,))

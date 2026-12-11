@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.Flow
         FeedEvent::class, FeedParticipant::class, SpotLog::class, SpotSchedule::class,
         HealthNote::class, CareMember::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class AppDb : RoomDatabase() {
@@ -26,7 +26,7 @@ abstract class AppDb : RoomDatabase() {
         @Volatile private var inst: AppDb? = null
         fun get(ctx: Context): AppDb = inst ?: synchronized(this) {
             inst ?: Room.databaseBuilder(ctx.applicationContext, AppDb::class.java, "kucingkita.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .build().also { inst = it }
         }
     }
@@ -193,6 +193,13 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
         db.execSQL("ALTER TABLE spots ADD COLUMN locationSource TEXT")
         db.execSQL("ALTER TABLE sightings ADD COLUMN locationSource TEXT")
         db.execSQL("UPDATE strays SET spotId = NULL WHERE spotId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM spots WHERE spots.id = strays.spotId)")
+    }
+}
+
+/** v7: status neuter untuk kucing sendiri sahaja (0 tak pasti, 1 belum, 2 dah). */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE cats ADD COLUMN neuterStatus INTEGER NOT NULL DEFAULT 0")
     }
 }
 

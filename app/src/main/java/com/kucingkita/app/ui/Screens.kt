@@ -240,6 +240,7 @@ fun CatDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit) 
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             when (tab) {
                 0 -> {
+                    Card2(Modifier.fillMaxWidth()) { InfoRow("Status neuter", Neuter.label(c.neuterStatus)) }
                     val active = schedules.filter { it.enabled }
                     SummaryRow(Icons.Filled.Restaurant, "Jadual Makan",
                         if (active.isEmpty()) "Belum set lagi" else "${active.size} kali sehari · " + active.joinToString(", ") { "%02d:%02d".format(it.hour, it.minute) }) { go("feeding") }

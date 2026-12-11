@@ -1,6 +1,7 @@
 package com.kucingkita.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -56,6 +57,36 @@ fun GenderMark(gender: Int) {
     when (gender) {
         1 -> Text("♂", color = Color(0xFF3B82C4), fontWeight = FontWeight.Bold, fontSize = 18.sp)
         2 -> Text("♀", color = Color(0xFFE05A8A), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    }
+}
+
+/**
+ * Pemilih jantina yang sama untuk kedua-dua dialog kucing.
+ * Tiga segmen sama lebar dan sama tinggi, satu baris tengah, tiada chip yang membalut.
+ */
+@Composable
+fun SexSelector(sex: Int, modifier: Modifier = Modifier, onSex: (Int) -> Unit) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(0 to "Tak pasti", 1 to "♂ Jantan", 2 to "♀ Betina").forEach { (value, label) ->
+            val selected = sex == value
+            Box(
+                Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp))
+                    .background(if (selected) ActionTeal else CardCream)
+                    .border(1.dp, if (selected) ActionTeal else Peach, RoundedCornerShape(10.dp))
+                    .clickable { onSex(value) },
+                Alignment.Center,
+            ) {
+                Text(
+                    label,
+                    fontSize = 12.sp,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (selected) Color.White else Brown,
+                    maxLines = 1,
+                    softWrap = false,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
     }
 }
 
