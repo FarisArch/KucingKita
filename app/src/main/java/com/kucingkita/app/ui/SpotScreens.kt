@@ -79,7 +79,7 @@ fun SpotListScreen(vm: AppViewModel, go: (String) -> Unit) {
                             if (ph != null) AsyncImage(File(ph), p.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             else Icon(Icons.Filled.Place, null, tint = TextOrange)
                         }
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(p.name, fontWeight = FontWeight.SemiBold)
                             Text(
@@ -213,7 +213,7 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
                 schedules.forEach { s ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(String.format("%02d:%02d", s.hour, s.minute), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(12.dp))
                         Text(s.label, Modifier.weight(1f), fontSize = 13.sp)
                         Switch(s.enabled, { vm.toggleSpotSchedule(s, it) }, colors = SwitchDefaults.colors(checkedTrackColor = ActionTeal))
                         IconButton({ vm.removeSpotSchedule(s) }) { Icon(Icons.Default.Close, "Buang", modifier = Modifier.size(16.dp)) }
@@ -331,40 +331,34 @@ fun SpotEditDialog(vm: AppViewModel, initial: Spot?, onDismiss: () -> Unit, onSa
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch { vm.storePhoto(uri)?.let { photo = it } }
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "Spot Makan Baru" else "Edit Spot") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(Peach).clickable {
-                        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    }, Alignment.Center) {
-                        if (photo != null) AsyncImage(File(photo!!), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        else Icon(Icons.Default.Add, "Gambar (pilihan)", tint = TextOrange)
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Text(if (photo == null) "Gambar spot (pilihan)" else "Tukar gambar", fontSize = 12.sp)
-                }
-                OutlinedTextField(name, { name = it }, label = { Text("Nama spot") }, singleLine = true)
-                LocationField(
-                    vm = vm, lat = lat, lon = lon, accuracy = accuracy, source = source, text = area,
-                    onLoc = { a, b, acc, method -> lat = a; lon = b; accuracy = acc; source = method }, onText = { area = it },
-                    label = "Keterangan lokasi (pilihan)", hint = "Boleh simpan spot tanpa koordinat pun",
+    FormDialogFrame(
+        title = if (initial == null) "Spot Makan Baru" else "Edit Spot",
+        onDismiss = onDismiss,
+        onConfirm = {
+            if (name.isNotBlank()) onSave(
+                (initial ?: Spot(name = "")).copy(
+                    name = name.trim(), area = area.trim(), notes = notes.trim(), lat = lat, lon = lon, photoPath = photo,
+                    accuracy = accuracy, locationSource = source,
                 )
-                OutlinedTextField(notes, { notes = it }, label = { Text("Nota (pilihan)") }, minLines = 1, maxLines = 3)
+            )
+        },
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(Peach).clickable {
+                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }, Alignment.Center) {
+                if (photo != null) AsyncImage(File(photo!!), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                else Icon(Icons.Default.Add, "Gambar (pilihan)", tint = TextOrange)
             }
-        },
-        confirmButton = {
-            TextButton({
-                if (name.isNotBlank()) onSave(
-                    (initial ?: Spot(name = "")).copy(
-                        name = name.trim(), area = area.trim(), notes = notes.trim(), lat = lat, lon = lon, photoPath = photo,
-                        accuracy = accuracy, locationSource = source,
-                    )
-                )
-            }) { Text("Simpan") }
-        },
-        dismissButton = { TextButton(onDismiss) { Text("Batal") } },
-    )
+            Spacer(Modifier.width(12.dp))
+            Text(if (photo == null) "Gambar spot (pilihan)" else "Tukar gambar", fontSize = 12.sp)
+        }
+        OutlinedTextField(name, { name = it }, label = { Text("Nama spot") }, singleLine = true)
+        LocationField(
+            vm = vm, lat = lat, lon = lon, accuracy = accuracy, source = source, text = area,
+            onLoc = { a, b, acc, method -> lat = a; lon = b; accuracy = acc; source = method }, onText = { area = it },
+            label = "Keterangan lokasi (pilihan)", hint = "Boleh simpan spot tanpa koordinat pun",
+        )
+        OutlinedTextField(notes, { notes = it }, label = { Text("Nota (pilihan)") }, minLines = 1, maxLines = 3)
+    }
 }

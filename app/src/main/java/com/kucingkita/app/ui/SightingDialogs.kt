@@ -70,8 +70,8 @@ fun SightingDialog(
         if (uri != null) scope.launch { vm.storePhoto(uri)?.let { photo = it } }
     }
 
-    Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.92f).imePadding().clip(RoundedCornerShape(20.dp)).background(Cream)) {
+    Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Column(Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.92f).windowInsetsPadding(WindowInsets.systemBars).imePadding().clip(RoundedCornerShape(20.dp)).background(Cream)) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (initial == null) "Log Sighting" else "Betulkan Sighting", fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.weight(1f))
                 IconButton(onDismiss) { Icon(Icons.Default.Close, "Tutup") }
@@ -139,10 +139,10 @@ fun SightingDialog(
                         if (photo != null) AsyncImage(File(photo!!), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         else Icon(Icons.Default.Add, "Gambar (pilihan)", tint = TextOrange)
                     }
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(12.dp))
                     Text(if (photo == null) "Tambah gambar (pilihan)" else "Gambar dah dipilih", fontSize = 12.sp)
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
             }
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onDismiss, Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Batal") }

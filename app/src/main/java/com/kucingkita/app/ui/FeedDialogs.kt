@@ -83,9 +83,9 @@ fun FeedDialog(
     val here = if (spotId != null) catsAtSpot(catSpots, strays, spotId!!) else emptyList()
     val activeSpots = spots.filter { !it.archived }
 
-    Dialog({ if (!saving) onDismiss() }, DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog({ if (!saving) onDismiss() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(
-            Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.92f).imePadding().clip(RoundedCornerShape(20.dp)).background(Cream),
+            Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.92f).windowInsetsPadding(WindowInsets.systemBars).imePadding().clip(RoundedCornerShape(20.dp)).background(Cream),
         ) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Log Bagi Makan", fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.weight(1f))
@@ -211,7 +211,7 @@ fun FeedDialog(
                         if (photo != null) AsyncImage(File(photo!!), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         else Icon(Icons.Default.Add, "Gambar (pilihan)", tint = TextOrange)
                     }
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(12.dp))
                     Text(if (photo == null) "Tambah gambar (pilihan)" else "Gambar dah dipilih", fontSize = 12.sp)
                 }
 
@@ -300,16 +300,12 @@ fun FeedDialog(
 fun SpotLogDialog(type: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var note by remember { mutableStateOf("") }
     val title = if (type == "water") "Isi air bersih" else "Bersihkan kawasan"
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Masa sekarang: ${fmtDateTime(System.currentTimeMillis())}", fontSize = 12.sp, color = TextMuted)
-                OutlinedTextField(note, { note = it }, label = { Text("Nota (pilihan)") })
-            }
-        },
-        confirmButton = { TextButton({ onSave(note.trim()); onDismiss() }) { Text("Simpan") } },
-        dismissButton = { TextButton(onDismiss) { Text("Batal") } },
-    )
+    FormDialogFrame(
+        title = title,
+        onDismiss = onDismiss,
+        onConfirm = { onSave(note.trim()); onDismiss() },
+    ) {
+        Text("Masa sekarang: ${fmtDateTime(System.currentTimeMillis())}", fontSize = 12.sp, color = TextMuted)
+        OutlinedTextField(note, { note = it }, label = { Text("Nota (pilihan)") })
+    }
 }

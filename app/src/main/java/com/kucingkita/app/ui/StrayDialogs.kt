@@ -7,9 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -80,88 +78,79 @@ fun AddStrayDialog(
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch { vm.storePhoto(uri)?.let { photo = it } }
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "Tambah Kucing Jalanan" else "Edit Profil") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)).background(TealLight).clickable {
-                        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    }, Alignment.Center) {
-                        val p = photo
-                        if (p != null) AsyncImage(File(p), name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        else Icon(Icons.Default.Add, "Pilih gambar", tint = TextTeal)
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    OutlinedButton({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-                        Text(if (photo == null) "Pilih gambar" else "Tukar gambar", fontSize = 12.sp)
-                    }
-                }
-                OutlinedTextField(name, { name = it }, label = { Text("Nama (atau gelaran)") }, singleLine = true)
-                OutlinedTextField(markings, { markings = it }, label = { Text("Ciri-ciri (warna, tanda)") }, singleLine = true)
-                Text("Anggaran umur", fontSize = 13.sp, color = TextMuted)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AgeDropdown("tahun", ageYears, 0..20, { ageYears = it }, Modifier.weight(1f),
-                        display = if (ageYears == 0 && ageMonths == 0) "Tak pasti" else null)
-                    AgeDropdown("bulan", ageMonths, 0..11, { ageMonths = it }, Modifier.weight(1f))
-                }
-                Text(
-                    if (ageYears == 0 && ageMonths == 0) "Umur belum diketahui"
-                    else "Umur anggaran: ${estimatedAgeText(ageYears, ageMonths)}",
-                    fontSize = 11.sp, color = TextMuted,
-                )
-                Text("Jantina", fontSize = 13.sp, color = TextMuted)
-                SexSelector(sex) { sex = it }
-                OutlinedTextField(desc, { desc = it }, label = { Text("Cerita pasal dia (pilihan)") }, minLines = 1, maxLines = 3)
-                if (spots.isNotEmpty()) {
-                    Text("Spot makan", fontSize = 13.sp, color = TextMuted)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        spots.forEach { p ->
-                            FilterChip(chosen.contains(p.id), {
-                                if (chosen.contains(p.id)) chosen.remove(p.id) else chosen.add(p.id)
-                            }, label = { Text(p.name) })
-                        }
-                    }
-                }
-                Text(
-                    "Umur, jantina dan sejarah boleh dibiar kosong — banyak info memang tak diketahui.",
-                    fontSize = 11.sp, color = TextMuted,
-                )
+    FormDialogFrame(
+        title = if (initial == null) "Tambah Kucing Jalanan" else "Edit Profil",
+        onDismiss = onDismiss,
+        onConfirm = {
+            if (name.isNotBlank()) onSave(
+                (initial ?: StrayCat(name = "")).copy(
+                    name = name.trim(), description = desc.trim(), markings = markings.trim(),
+                    estimatedAge = estimatedAgeText(ageYears, ageMonths), sex = sex, photoPath = photo,
+                    spotId = chosen.firstOrNull(),
+                ),
+                chosen.toList(),
+            )
+        },
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)).background(TealLight).clickable {
+                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }, Alignment.Center) {
+                val p = photo
+                if (p != null) AsyncImage(File(p), name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                else Icon(Icons.Default.Add, "Pilih gambar", tint = TextTeal)
             }
-        },
-        confirmButton = {
-            TextButton({
-                if (name.isNotBlank()) onSave(
-                    (initial ?: StrayCat(name = "")).copy(
-                        name = name.trim(), description = desc.trim(), markings = markings.trim(),
-                        estimatedAge = estimatedAgeText(ageYears, ageMonths), sex = sex, photoPath = photo,
-                        spotId = chosen.firstOrNull(),
-                    ),
-                    chosen.toList(),
-                )
-            }) { Text("Simpan") }
-        },
-        dismissButton = { TextButton(onDismiss) { Text("Batal") } },
-    )
+            Spacer(Modifier.width(12.dp))
+            OutlinedButton({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                Text(if (photo == null) "Pilih gambar" else "Tukar gambar", fontSize = 12.sp)
+            }
+        }
+        OutlinedTextField(name, { name = it }, label = { Text("Nama (atau gelaran)") }, singleLine = true)
+        OutlinedTextField(markings, { markings = it }, label = { Text("Ciri-ciri (warna, tanda)") }, singleLine = true)
+        Text("Anggaran umur", fontSize = 13.sp, color = TextMuted)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AgeDropdown("tahun", ageYears, 0..20, { ageYears = it }, Modifier.weight(1f),
+                display = if (ageYears == 0 && ageMonths == 0) "Tak pasti" else null)
+            AgeDropdown("bulan", ageMonths, 0..11, { ageMonths = it }, Modifier.weight(1f),
+                display = if (ageYears == 0 && ageMonths == 0) "Tak pasti" else null)
+        }
+        Text(
+            if (ageYears == 0 && ageMonths == 0) "Umur belum diketahui"
+            else "Umur anggaran: ${estimatedAgeText(ageYears, ageMonths)}",
+            fontSize = 11.sp, color = TextMuted,
+        )
+        Text("Jantina", fontSize = 13.sp, color = TextMuted)
+        SexSelector(sex) { sex = it }
+        OutlinedTextField(desc, { desc = it }, label = { Text("Cerita pasal dia (pilihan)") }, minLines = 1, maxLines = 3)
+        if (spots.isNotEmpty()) {
+            Text("Spot makan", fontSize = 13.sp, color = TextMuted)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                spots.forEach { p ->
+                    FilterChip(chosen.contains(p.id), {
+                        if (chosen.contains(p.id)) chosen.remove(p.id) else chosen.add(p.id)
+                    }, label = { Text(p.name) })
+                }
+            }
+        }
+        Text(
+            "Umur, jantina dan sejarah boleh dibiar kosong — banyak info memang tak diketahui.",
+            fontSize = 11.sp, color = TextMuted,
+        )
+    }
 }
 
 @Composable
 fun MemberDialog(onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
     var name by remember { mutableStateOf("") }
     var role by remember { mutableStateOf("Feeder") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Tambah Ahli Care Team") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Nama") }, singleLine = true)
-                OutlinedTextField(role, { role = it }, label = { Text("Peranan (cth. Feeder)") }, singleLine = true)
-            }
-        },
-        confirmButton = { TextButton({ if (name.isNotBlank()) onSave(name.trim(), role.trim().ifBlank { "Feeder" }) }) { Text("Simpan") } },
-        dismissButton = { TextButton(onDismiss) { Text("Batal") } },
-    )
+    FormDialogFrame(
+        title = "Tambah Ahli Care Team",
+        onDismiss = onDismiss,
+        onConfirm = { if (name.isNotBlank()) onSave(name.trim(), role.trim().ifBlank { "Feeder" }) },
+    ) {
+        OutlinedTextField(name, { name = it }, label = { Text("Nama") }, singleLine = true)
+        OutlinedTextField(role, { role = it }, label = { Text("Peranan (cth. Feeder)") }, singleLine = true)
+    }
 }
 
 /** Nota sihat atau rekod vet untuk kucing jalanan (disimpan dalam health_notes). */
@@ -171,23 +160,15 @@ fun NoteDialog(kind: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var type by remember { mutableStateOf(kind) }
     var text by remember { mutableStateOf("") }
     val types = listOf("Nota kesihatan", "Rekod vet")
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Tambah Catatan") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    types.forEach { t -> FilterChip(type == t, { type = t }, label = { Text(t) }) }
-                }
-                OutlinedTextField(text, { text = it }, label = { Text(if (type == "Rekod vet") "cth. Vaksin FVRCP di Klinik X, RM60" else "Apa yang kau perasan?") }, minLines = 2)
-                Text("Disimpan dalam phone kau je.", fontSize = 11.sp, color = TextMuted)
-            }
-        },
-        confirmButton = {
-            TextButton({
-                if (text.isNotBlank()) onSave(if (type == "Rekod vet") "[Vet] " + text.trim() else text.trim())
-            }) { Text("Simpan") }
-        },
-        dismissButton = { TextButton(onDismiss) { Text("Batal") } },
-    )
+    FormDialogFrame(
+        title = "Tambah Catatan",
+        onDismiss = onDismiss,
+        onConfirm = { if (text.isNotBlank()) onSave(if (type == "Rekod vet") "[Vet] " + text.trim() else text.trim()) },
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            types.forEach { t -> FilterChip(type == t, { type = t }, label = { Text(t) }) }
+        }
+        OutlinedTextField(text, { text = it }, label = { Text(if (type == "Rekod vet") "cth. Vaksin FVRCP di Klinik X, RM60" else "Apa yang kau perasan?") }, minLines = 2)
+        Text("Disimpan dalam phone kau je.", fontSize = 11.sp, color = TextMuted)
+    }
 }
