@@ -3,6 +3,7 @@ package com.kucingkita.app.ui
 import com.kucingkita.app.data.FeedEvent
 import com.kucingkita.app.data.FeedParticipant
 import com.kucingkita.app.data.FeedSession
+import com.kucingkita.app.data.StrayCat
 import java.time.Instant
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
@@ -45,6 +46,22 @@ class DailyFeedingTest {
         assertEquals(1, result.eatingCount)
         assertEquals(3L, result.unknownCount)
         assertEquals(mapOf(1L to repeat.event, 3L to unknown.event), result.bySpot)
+    }
+
+    @Test fun tnrFollowUpsKeepOverdueVisibleAndSorted() {
+        val day = localDayAt(midnight + 20, malaysia)
+        val dayMs = 86_400_000L
+        val past = StrayCat(id = 1, name = "A", tnrFollowUpMillis = midnight - 3 * dayMs)
+        val today = StrayCat(id = 2, name = "B", tnrFollowUpMillis = midnight + 1)
+        val future = StrayCat(id = 3, name = "C", tnrFollowUpMillis = midnight + 5 * dayMs)
+        val none = StrayCat(id = 4, name = "D")
+        val list = tnrFollowUps(listOf(today, future, past, none), day)
+        assertEquals(listOf(1L, 2L, 3L), list.map { it.id })
+        assertTrue(tnrFollowUpOverdue(past, day))
+        assertFalse(tnrFollowUpOverdue(today, day))
+        assertEquals("Lewat 3 hari", tnrFollowUpText(past, day))
+        assertEquals("Susulan: ${fmtDate(midnight + 5 * dayMs)}", tnrFollowUpText(future, day))
+        assertEquals("Tiada susulan", tnrFollowUpText(none, day))
     }
 
     private fun session(
