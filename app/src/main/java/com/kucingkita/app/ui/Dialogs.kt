@@ -74,9 +74,10 @@ fun CatDialog(vm: AppViewModel, initial: Cat?, onDismiss: () -> Unit, onSave: (C
                 }
                 OutlinedTextField(name, { name = it }, label = { Text("Nama") }, singleLine = true)
                 OutlinedTextField(breed, { breed = it }, label = { Text("Baka (pilihan)") }, singleLine = true)
+                Text("Jantina", fontSize = 13.sp, color = TextMuted)
                 SexSelector(gender) { gender = it }
-                Text("Status neuter", fontSize = 12.sp)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Status neuter", fontSize = 13.sp, color = TextMuted)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Neuter.labels.forEachIndexed { i, l ->
                         FilterChip(neuter == i, { neuter = i }, label = { Text(l) })
                     }
@@ -126,10 +127,10 @@ fun ScheduleDialog(onDismiss: () -> Unit, onSave: (hour: Int, minute: Int, label
         confirmButton = { TextButton({ onSave(tp.hour, tp.minute, label.trim().ifBlank { "Makan" }, grams.toIntOrNull()) }) { Text("Simpan") } },
         dismissButton = { TextButton(onDismiss) { Text("Batal") } },
     )
-    if (picking) AlertDialog(
-        onDismissRequest = { picking = false },
-        confirmButton = { TextButton({ picking = false }) { Text("OK") } },
-        text = { TimePicker(tp) },
+    if (picking) TimePickerDialogBox(
+        state = tp,
+        onDismiss = { picking = false },
+        onConfirm = { picking = false },
     )
 }
 
@@ -147,7 +148,7 @@ fun VetDialog(onDismiss: () -> Unit, onSave: (String, String, Long?) -> Unit) {
         title = { Text("Tambah Peringatan") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     types.forEach { t -> FilterChip(type == t, { type = t }, label = { Text(t) }) }
                 }
                 OutlinedTextField(name, { name = it }, label = { Text("Nama (cth. Vaksin FVRCP)") }, singleLine = true)

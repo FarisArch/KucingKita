@@ -6,6 +6,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -110,7 +112,7 @@ fun LocationField(
     hint: String = "Cth. belakang Blok A, dekat tong sampah",
 ) {
     var picking by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         GpsAction({ vm.currentFix() }) { onLoc(it.lat, it.lon, it.accuracy.takeIf { a -> a > 0 }, SOURCE_GPS) }
         OutlinedButton(
             { picking = true },
@@ -159,7 +161,7 @@ private fun MapPickerDialog(
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxSize().background(Cream)) {
             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Pilih titik", fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                Text("Pilih titik", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.weight(1f))
                 TextButton(onDismiss) { Text("Tutup") }
             }
             Box(Modifier.weight(1f)) {
@@ -180,15 +182,17 @@ private fun MapPickerDialog(
                         onTilesReady = { ready = it },
                     )
                 }
-                if (ready) Text(
-                    "＋", fontSize = 34.sp, color = Orange, modifier = Modifier.align(Alignment.Center),
-                )
+                if (ready) Icon(Icons.Default.Add, "Titik dipilih", tint = ActionOrange, modifier = Modifier.align(Alignment.Center).size(32.dp))
             }
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (chosen == null) Text("Gerakkan peta untuk pilih titik, atau guna GPS.", fontSize = 12.sp)
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (chosen == null) Text(
+                    if (initial == null) "Peta mula di Kuala Lumpur. Gerakkan ke lokasi kucing, atau guna GPS."
+                    else "Gerakkan peta untuk pilih titik, atau guna GPS.",
+                    fontSize = 12.sp, color = TextMuted,
+                )
                 else {
                     Text(coordsText(chosen.lat, chosen.lon), fontSize = 13.sp)
-                    locationDescription(chosen.source, chosen.accuracy)?.let { Text(it, fontSize = 12.sp) }
+                    locationDescription(chosen.source, chosen.accuracy)?.let { Text(it, fontSize = 12.sp, color = TextMuted) }
                 }
                 GpsAction(onGetGps) {
                     selection = MapSelection(it.lat, it.lon, it.accuracy.takeIf { a -> a > 0 }, SOURCE_GPS)

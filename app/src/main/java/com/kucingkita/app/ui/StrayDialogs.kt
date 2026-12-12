@@ -35,6 +35,7 @@ private fun AgeDropdown(
     range: IntRange,
     onPick: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    display: String? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
@@ -43,9 +44,9 @@ private fun AgeDropdown(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
         ) {
-            Text("$value $label", fontSize = 13.sp, maxLines = 1)
+            Text(display ?: "$value $label", fontSize = 13.sp, maxLines = 1)
             Spacer(Modifier.weight(1f))
-            Icon(Icons.Default.ArrowDropDown, null)
+            Icon(Icons.Default.ArrowDropDown, null, tint = TextMuted)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             range.forEach { n ->
@@ -90,7 +91,7 @@ fun AddStrayDialog(
                     }, Alignment.Center) {
                         val p = photo
                         if (p != null) AsyncImage(File(p), name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        else Icon(Icons.Default.Add, "Pilih gambar", tint = Teal)
+                        else Icon(Icons.Default.Add, "Pilih gambar", tint = TextTeal)
                     }
                     Spacer(Modifier.width(12.dp))
                     OutlinedButton({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
@@ -99,22 +100,23 @@ fun AddStrayDialog(
                 }
                 OutlinedTextField(name, { name = it }, label = { Text("Nama (atau gelaran)") }, singleLine = true)
                 OutlinedTextField(markings, { markings = it }, label = { Text("Ciri-ciri (warna, tanda)") }, singleLine = true)
-                Text("Anggaran umur", fontSize = 12.sp)
+                Text("Anggaran umur", fontSize = 13.sp, color = TextMuted)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AgeDropdown("tahun", ageYears, 0..20, { ageYears = it }, Modifier.weight(1f))
+                    AgeDropdown("tahun", ageYears, 0..20, { ageYears = it }, Modifier.weight(1f),
+                        display = if (ageYears == 0 && ageMonths == 0) "Tak pasti" else null)
                     AgeDropdown("bulan", ageMonths, 0..11, { ageMonths = it }, Modifier.weight(1f))
                 }
                 Text(
-                    if (ageYears == 0 && ageMonths == 0) "Tak pasti"
+                    if (ageYears == 0 && ageMonths == 0) "Umur belum diketahui"
                     else "Umur anggaran: ${estimatedAgeText(ageYears, ageMonths)}",
-                    fontSize = 10.sp, color = androidx.compose.ui.graphics.Color.Gray,
+                    fontSize = 11.sp, color = TextMuted,
                 )
-                Text("Jantina", fontSize = 12.sp)
+                Text("Jantina", fontSize = 13.sp, color = TextMuted)
                 SexSelector(sex) { sex = it }
                 OutlinedTextField(desc, { desc = it }, label = { Text("Cerita pasal dia (pilihan)") }, minLines = 1, maxLines = 3)
                 if (spots.isNotEmpty()) {
-                    Text("Spot makan", fontSize = 12.sp)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Spot makan", fontSize = 13.sp, color = TextMuted)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         spots.forEach { p ->
                             FilterChip(chosen.contains(p.id), {
                                 if (chosen.contains(p.id)) chosen.remove(p.id) else chosen.add(p.id)
@@ -124,7 +126,7 @@ fun AddStrayDialog(
                 }
                 Text(
                     "Umur, jantina dan sejarah boleh dibiar kosong — banyak info memang tak diketahui.",
-                    fontSize = 10.sp, color = androidx.compose.ui.graphics.Color.Gray,
+                    fontSize = 11.sp, color = TextMuted,
                 )
             }
         },
@@ -174,11 +176,11 @@ fun NoteDialog(kind: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
         title = { Text("Tambah Catatan") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     types.forEach { t -> FilterChip(type == t, { type = t }, label = { Text(t) }) }
                 }
                 OutlinedTextField(text, { text = it }, label = { Text(if (type == "Rekod vet") "cth. Vaksin FVRCP di Klinik X, RM60" else "Apa yang kau perasan?") }, minLines = 2)
-                Text("Disimpan dalam phone kau je.", fontSize = 10.sp, color = androidx.compose.ui.graphics.Color.Gray)
+                Text("Disimpan dalam phone kau je.", fontSize = 11.sp, color = TextMuted)
             }
         },
         confirmButton = {
