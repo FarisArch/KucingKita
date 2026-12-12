@@ -3,6 +3,7 @@ package com.kucingkita.app.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -13,10 +14,12 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,25 +67,31 @@ fun AddStrayDialog(
     onDismiss: () -> Unit,
     onSave: (StrayCat, List<Long>) -> Unit,
 ) {
-    var name by remember { mutableStateOf(initial?.name ?: "") }
-    var desc by remember { mutableStateOf(initial?.description ?: "") }
-    var markings by remember { mutableStateOf(initial?.markings ?: "") }
+    var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
+    var desc by rememberSaveable { mutableStateOf(initial?.description ?: "") }
+    var markings by rememberSaveable { mutableStateOf(initial?.markings ?: "") }
     val knownAge = remember(initial?.estimatedAge) { parseEstimatedAge(initial?.estimatedAge ?: "") }
-    var ageYears by remember { mutableIntStateOf(knownAge.years) }
-    var ageMonths by remember { mutableIntStateOf(knownAge.months) }
-    var sex by remember { mutableIntStateOf(initial?.sex ?: 0) }
-    var photo by remember { mutableStateOf(initial?.photoPath) }
-    val chosen = remember { mutableStateListOf<Long>().apply { addAll(linkedSpotIds) } }
-    var editingNotes by remember { mutableStateOf(false) }
+    var ageYears by rememberSaveable { mutableIntStateOf(knownAge.years) }
+    var ageMonths by rememberSaveable { mutableIntStateOf(knownAge.months) }
+    var sex by rememberSaveable { mutableIntStateOf(initial?.sex ?: 0) }
+    var photo by rememberSaveable { mutableStateOf(initial?.photoPath) }
+    var chosen by rememberSaveable { mutableStateOf(linkedSpotIds) }
+    var nameError by rememberSaveable { mutableStateOf(false) }
+    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch { vm.storePhoto(uri)?.let { photo = it } }
+        if (uri != null) scope.launch {
+            val path = vm.storePhoto(uri)
+            if (path != null) photo = path
+            else Toast.makeText(ctx, "Gambar tak dapat disimpan. Cuba lagi.", Toast.LENGTH_SHORT).show()
+        }
     }
     FormDialogFrame(
         title = if (initial == null) "Tambah Kucing Jalanan" else "Edit Profil",
         onDismiss = onDismiss,
         onConfirm = {
-            if (name.isNotBlank()) onSave(
+            nameError = name.isBlank()
+            if (!nameError) onSave(
                 (initial ?: StrayCat(name = "")).copy(
                     name = name.trim(), description = desc.trim(), markings = markings.trim(),
                     estimatedAge = estimatedAgeText(ageYears, ageMonths), sex = sex, photoPath = photo,
@@ -105,7 +114,11 @@ fun AddStrayDialog(
                 Text(if (photo == null) "Pilih gambar" else "Tukar gambar", fontSize = 12.sp)
             }
         }
-        OutlinedTextField(name, { name = it }, label = { Text("Nama (atau gelaran)") }, singleLine = true)
+        OutlinedTextField(
+            name, { name = it; nameError = false }, label = { Text("Nama (atau gelaran)") }, singleLine = true,
+            isError = nameError,
+            supportingText = if (nameError) ({ Text("Nama tak boleh kosong") }) else null,
+        )
         OutlinedTextField(markings, { markings = it }, label = { Text("Ciri-ciri (warna, tanda)") }, singleLine = true)
         Text("Anggaran umur", fontSize = 13.sp, color = TextMuted)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -127,7 +140,7 @@ fun AddStrayDialog(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 spots.forEach { p ->
                     FilterChip(chosen.contains(p.id), {
-                        if (chosen.contains(p.id)) chosen.remove(p.id) else chosen.add(p.id)
+                        chosen = if (chosen.contains(p.id)) chosen - p.id else chosen + p.id
                     }, label = { Text(p.name) })
                 }
             }
@@ -141,14 +154,22 @@ fun AddStrayDialog(
 
 @Composable
 fun MemberDialog(onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var role by remember { mutableStateOf("Feeder") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var role by rememberSaveable { mutableStateOf("Feeder") }
+    var nameError by rememberSaveable { mutableStateOf(false) }
     FormDialogFrame(
         title = "Tambah Ahli Care Team",
         onDismiss = onDismiss,
-        onConfirm = { if (name.isNotBlank()) onSave(name.trim(), role.trim().ifBlank { "Feeder" }) },
+        onConfirm = {
+            nameError = name.isBlank()
+            if (!nameError) onSave(name.trim(), role.trim().ifBlank { "Feeder" })
+        },
     ) {
-        OutlinedTextField(name, { name = it }, label = { Text("Nama") }, singleLine = true)
+        OutlinedTextField(
+            name, { name = it; nameError = false }, label = { Text("Nama") }, singleLine = true,
+            isError = nameError,
+            supportingText = if (nameError) ({ Text("Nama tak boleh kosong") }) else null,
+        )
         OutlinedTextField(role, { role = it }, label = { Text("Peranan (cth. Feeder)") }, singleLine = true)
     }
 }
@@ -157,18 +178,27 @@ fun MemberDialog(onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NoteDialog(kind: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var type by remember { mutableStateOf(kind) }
-    var text by remember { mutableStateOf("") }
+    var type by rememberSaveable { mutableStateOf(kind) }
+    var text by rememberSaveable { mutableStateOf("") }
+    var textError by rememberSaveable { mutableStateOf(false) }
     val types = listOf("Nota kesihatan", "Rekod vet")
     FormDialogFrame(
         title = "Tambah Catatan",
         onDismiss = onDismiss,
-        onConfirm = { if (text.isNotBlank()) onSave(if (type == "Rekod vet") "[Vet] " + text.trim() else text.trim()) },
+        onConfirm = {
+            textError = text.isBlank()
+            if (!textError) onSave(if (type == "Rekod vet") "[Vet] " + text.trim() else text.trim())
+        },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             types.forEach { t -> FilterChip(type == t, { type = t }, label = { Text(t) }) }
         }
-        OutlinedTextField(text, { text = it }, label = { Text(if (type == "Rekod vet") "cth. Vaksin FVRCP di Klinik X, RM60" else "Apa yang kau perasan?") }, minLines = 2)
+        OutlinedTextField(
+            text, { text = it; textError = false },
+            label = { Text(if (type == "Rekod vet") "cth. Vaksin FVRCP di Klinik X, RM60" else "Apa yang kau perasan?") },
+            minLines = 2, isError = textError,
+            supportingText = if (textError) ({ Text("Catatan tak boleh kosong") }) else null,
+        )
         Text("Disimpan dalam phone kau je.", fontSize = 11.sp, color = TextMuted)
     }
 }

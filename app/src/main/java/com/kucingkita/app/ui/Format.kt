@@ -37,3 +37,7 @@ fun ageText(birthMillis: Long): String {
         else -> "${ChronoUnit.DAYS.between(b, now)} hari"
     }
 }
+
+/** Tarikh DatePicker (tengah malam UTC) tidak boleh selepas hari ini di zon tempatan. */
+fun isTodayOrPastUtcDate(utcDateMillis: Long): Boolean =
+    !toLocalDate(pickedToLocal(utcDateMillis)).isAfter(LocalDate.now())

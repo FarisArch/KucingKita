@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -88,10 +89,10 @@ private fun StrayHome(vm: AppViewModel, go: (String) -> Unit) {
     val dailyFeeding by vm.feedingToday.collectAsStateWithLifecycle()
     val day by vm.localDay.collectAsStateWithLifecycle(localDayAt(System.currentTimeMillis()))
     val notSeenDays by vm.notSeenDays.collectAsStateWithLifecycle(14)
-    var addStray by remember { mutableStateOf(false) }
-    var feed by remember { mutableStateOf(false) }
-    var sighting by remember { mutableStateOf(false) }
-    var addSpot by remember { mutableStateOf(false) }
+    var addStray by rememberSaveable { mutableStateOf(false) }
+    var feed by rememberSaveable { mutableStateOf(false) }
+    var sighting by rememberSaveable { mutableStateOf(false) }
+    var addSpot by rememberSaveable { mutableStateOf(false) }
 
     val neutered = strays.count { it.tnrStatus == Tnr.DAH_NEUTER }
     val known = strays.count { it.tnrStatus != Tnr.TAK_PASTI }
@@ -148,7 +149,12 @@ private fun StrayHome(vm: AppViewModel, go: (String) -> Unit) {
                 fontSize = 11.sp, color = TextMuted, modifier = Modifier.padding(top = 4.dp),
             )
             followUps.take(3).forEach { s ->
-                Text("Susulan ${s.name}: ${fmtDate(s.tnrFollowUpMillis!!)}", fontSize = 11.sp, color = TextOrange, modifier = Modifier.padding(top = 2.dp))
+                Text(
+                    "${s.name}: ${tnrFollowUpText(s, day)}",
+                    fontSize = 11.sp,
+                    color = if (tnrFollowUpOverdue(s, day)) LateText else TextOrange,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
             }
         }
 
@@ -262,8 +268,8 @@ fun StrayCatsScreen(vm: AppViewModel, go: (String) -> Unit) {
     val spots by vm.spots.collectAsStateWithLifecycle(emptyList())
     val catSpots by vm.catSpots.collectAsStateWithLifecycle(emptyList())
     val sightings by vm.allSightings.collectAsStateWithLifecycle(emptyList())
-    var query by remember { mutableStateOf("") }
-    var adding by remember { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var adding by rememberSaveable { mutableStateOf(false) }
     val lastSeen = sightings.groupBy { it.strayId }.mapValues { it.value.maxOf { s -> s.timeMillis } }
     val filtered = strays.filter { query.isBlank() || it.name.contains(query, true) || it.markings.contains(query, true) }
     Column {
@@ -321,15 +327,18 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
     val parts by vm.selCatParticipants.collectAsStateWithLifecycle(emptyList())
     val health by vm.selHealth.collectAsStateWithLifecycle(emptyList())
     val members by vm.members.collectAsStateWithLifecycle(emptyList())
-    var tab by remember { mutableStateOf(0) }
-    var editing by remember { mutableStateOf(false) }
-    var sighting by remember { mutableStateOf<Sighting?>(null) }
-    var addSighting by remember { mutableStateOf(false) }
-    var feed by remember { mutableStateOf(false) }
-    var noteKind by remember { mutableStateOf<String?>(null) }
-    var addMember by remember { mutableStateOf(false) }
-    var menu by remember { mutableStateOf(false) }
-    var confirm by remember { mutableStateOf(false) }
+    val spotSchedules by vm.allSpotSchedules.collectAsStateWithLifecycle(emptyList())
+    var tab by rememberSaveable { mutableStateOf(0) }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var sightingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val sighting = sightings.firstOrNull { it.id == sightingId }
+    var addSighting by rememberSaveable { mutableStateOf(false) }
+    var feed by rememberSaveable { mutableStateOf(false) }
+    var noteKind by rememberSaveable { mutableStateOf<String?>(null) }
+    var addMember by rememberSaveable { mutableStateOf(false) }
+    var menu by rememberSaveable { mutableStateOf(false) }
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    val guard = rememberDeleteGuard()
     val s = stray
 
     Column {
@@ -462,7 +471,15 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) { Text(m.name, fontWeight = FontWeight.SemiBold); Text(m.role, fontSize = 12.sp, color = TextMuted) }
-                                IconButton({ vm.removeMember(m) }) { Icon(Icons.Default.Close, "Buang", modifier = Modifier.size(16.dp)) }
+                                IconButton({
+                                    guard.ask(DeletePrompt(
+                                        title = "Buang ahli?",
+                                        message = "${m.name} akan dibuang dari pasukan penjaga.",
+                                        label = "Ahli",
+                                        onDelete = { vm.removeMember(m) },
+                                        undo = { vm.addMember(m) },
+                                    ))
+                                }) { Icon(Icons.Default.Close, "Buang", modifier = Modifier.size(16.dp)) }
                             }
                         }
                         TextButton({ addMember = true }) { Icon(Icons.Default.Add, null); Text("Tambah ahli") }
@@ -511,8 +528,16 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                             val extra = listOfNotNull(g.appetite.takeIf { it.isNotBlank() }, g.behaviour.takeIf { it.isNotBlank() }, g.note.takeIf { it.isNotBlank() })
                                     if (extra.isNotEmpty()) Text(extra.joinToString(" · "), fontSize = 11.sp, color = TextMuted)
                                 }
-                                IconButton({ sighting = g }) { Icon(Icons.Default.Edit, "Betulkan", modifier = Modifier.size(16.dp)) }
-                                IconButton({ vm.removeSighting(g) }) { Icon(Icons.Default.Close, "Padam", modifier = Modifier.size(16.dp)) }
+                                IconButton({ sightingId = g.id }) { Icon(Icons.Default.Edit, "Betulkan", modifier = Modifier.size(16.dp)) }
+                                IconButton({
+                                    guard.ask(DeletePrompt(
+                                        title = "Padam sighting?",
+                                        message = "Sighting ini akan dibuang dari sejarah.",
+                                        label = "Sighting",
+                                        onDelete = { vm.removeSighting(g) },
+                                        undo = { vm.addSighting(g) },
+                                    ))
+                                }) { Icon(Icons.Default.Close, "Padam", modifier = Modifier.size(16.dp)) }
                             }
                         }
                     }
@@ -526,7 +551,7 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                         InfoRow("Terakhir makan", feeds.firstOrNull { it.id in eatenIds }?.let { fmtDateTime(it.timeMillis) } ?: "Belum ada rekod")
                         InfoRow("Jumlah log", "${feeds.size}")
                     }
-                    SectionTitle("Sejarah makan")
+                    SectionTitle("Sejarah makan", "Lihat semua") { go("history/strayfeed") }
                     Card2(Modifier.fillMaxWidth()) {
                         if (feeds.isEmpty()) Text("Belum ada rekod makan.", fontSize = 13.sp)
                         feeds.take(12).forEach { e ->
@@ -537,12 +562,20 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                                 listOfNotNull(
                                     if (st?.eating == false) "hadir je, tak makan" else "makan",
                                     allSpots.firstOrNull { it.id == e.spotId }?.name,
+                                    scheduleSourceText(e.timeMillis, spotSchedules.map { it.hour to it.minute }),
                                     e.note.takeIf { it.isNotBlank() },
                                 ).joinToString(" · "),
-                            ) { vm.removeFeed(e) }
+                            ) {
+                                guard.ask(DeletePrompt(
+                                    title = "Padam log makan?",
+                                    message = "Log ini dan senarai kehadirannya akan hilang.",
+                                    label = "Log makan",
+                                    onDelete = { vm.removeFeed(e) },
+                                ))
+                            }
                         }
                     }
-                    SectionTitle("Sighting")
+                    SectionTitle("Sighting", "Lihat semua") { go("history/straysightings") }
                     Card2(Modifier.fillMaxWidth()) {
                         InfoRow("Jumlah sighting", "${sightings.size}")
                         InfoRow("Terakhir nampak", lastSeenText(sightings.firstOrNull()?.timeMillis))
@@ -550,11 +583,19 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                     }
                 }
                 else -> {
-                    SectionTitle("Nota kesihatan & vet", "Tambah") { noteKind = "Nota kesihatan" }
+                    SectionTitle("Nota kesihatan & vet", "Lihat semua") { go("history/strayhealth") }
                     Card2(Modifier.fillMaxWidth()) {
                         if (health.isEmpty()) Text("Belum ada nota.", fontSize = 13.sp, color = TextMuted)
                         health.take(20).forEach { h ->
-                            RowItem(fmtDateTime(h.timeMillis), h.note, "") { vm.removeHealth(h) }
+                            RowItem(fmtDateTime(h.timeMillis), h.note, "") {
+                                guard.ask(DeletePrompt(
+                                    title = "Padam nota?",
+                                    message = "Nota kesihatan ini akan dibuang.",
+                                    label = "Nota",
+                                    onDelete = { vm.removeHealth(h) },
+                                    undo = { vm.addHealth(h) },
+                                ))
+                            }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ActionChip("Nota kesihatan", Icons.Filled.EditNote, { noteKind = "Nota kesihatan" })
@@ -567,6 +608,7 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
         }
     }
 
+    DeleteGuard(guard)
     if (editing && s != null) AddStrayDialog(
         vm, s, allSpots.filter { !it.archived },
         spotsOfCat(catSpots, allSpots, s.id).map { it.id },
@@ -574,7 +616,7 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
     ) { updated, ids -> vm.updateStray(updated, ids); editing = false }
     if (addSighting && s != null) SightingDialog(vm, listOf(s), allSpots, presetStray = s, onDismiss = { addSighting = false })
     if (sighting != null && s != null) {
-        SightingDialog(vm, listOf(s), allSpots, initial = sighting, onDismiss = { sighting = null })
+        SightingDialog(vm, listOf(s), allSpots, initial = sighting, onDismiss = { sightingId = null })
     }
     if (feed && s != null) FeedDialog(vm, allSpots, listOf(s), catSpots, presetStray = s, onDismiss = { feed = false })
     noteKind?.let { k -> NoteDialog(k, { noteKind = null }) { txt ->
@@ -610,8 +652,9 @@ fun SightingsScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) 
     val sightings by vm.allSightings.collectAsStateWithLifecycle(emptyList())
     val strays by vm.strays.collectAsStateWithLifecycle(emptyList())
     val spots by vm.spots.collectAsStateWithLifecycle(emptyList())
-    var catFilter by remember { mutableStateOf<Long?>(null) }
-    var adding by remember { mutableStateOf(false) }
+    var catFilter by rememberSaveable { mutableStateOf<Long?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    val guard = rememberDeleteGuard()
     val filtered = sightings.filter { catFilter == null || it.strayId == catFilter }
     Column {
         TopBar("Sejarah Sighting", onBack) { IconButton({ adding = true }) { Icon(Icons.Default.Add, "Log") } }
@@ -645,12 +688,21 @@ fun SightingsScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) 
                             val extra = listOfNotNull(g.appetite.takeIf { it.isNotBlank() }, g.behaviour.takeIf { it.isNotBlank() }, g.note.takeIf { it.isNotBlank() })
                             if (extra.isNotEmpty()) Text(extra.joinToString(" · "), fontSize = 11.sp, color = TextMuted)
                         }
-                        IconButton({ vm.removeSighting(g) }) { Icon(Icons.Default.Close, "Padam", modifier = Modifier.size(16.dp)) }
+                        IconButton({
+                            guard.ask(DeletePrompt(
+                                title = "Padam sighting?",
+                                message = "Sighting ini akan dibuang dari sejarah.",
+                                label = "Sighting",
+                                onDelete = { vm.removeSighting(g) },
+                                undo = { vm.addSighting(g) },
+                            ))
+                        }) { Icon(Icons.Default.Close, "Padam", modifier = Modifier.size(16.dp)) }
                     }
                 }
             }
         }
     }
+    DeleteGuard(guard)
     if (adding) SightingDialog(vm, strays, spots, onDismiss = { adding = false })
 }
 
@@ -666,11 +718,13 @@ fun StrayRemindersScreen(vm: AppViewModel, go: (String) -> Unit) {
     val dailyFeeding by vm.feedingToday.collectAsStateWithLifecycle()
     val day by vm.localDay.collectAsStateWithLifecycle(localDayAt(System.currentTimeMillis()))
     val notSeenDays by vm.notSeenDays.collectAsStateWithLifecycle(14)
+    val anySchedule by vm.anySchedule.collectAsStateWithLifecycle()
     val lastSeen = sightings.filter { it.timeMillis <= day.now }.groupBy { it.strayId }.mapValues { it.value.maxOf { s -> s.timeMillis } }
     val lastHealth = health.groupBy { it.strayId }.mapValues { it.value.maxOf { h -> h.timeMillis } }
 
     Column {
         TopBar("Peringatan", null)
+        NotificationsOffBanner(anySchedule, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         LazyColumn(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val followUps = tnrFollowUps(strays, day)
             val belum = strays.filter { it.tnrStatus == Tnr.BELUM || it.tnrStatus == Tnr.DAH_PLAN }
@@ -680,7 +734,7 @@ fun StrayRemindersScreen(vm: AppViewModel, go: (String) -> Unit) {
             val staleHealth = strays.filter { s -> lastHealth[s.id]?.let { daysSince(it) > 60 } ?: false }
 
             item { ReminderHead("Susulan TNR", followUps.size) }
-            item { ReminderList(followUps, vm, go) { s -> "Susulan: ${s.tnrFollowUpMillis?.let { fmtDate(it) } ?: "-"}" } }
+            item { ReminderList(followUps, vm, go) { s -> tnrFollowUpText(s, day) } }
             item { ReminderHead("Dalam pemulihan", pemulihan.size) }
             item { ReminderList(pemulihan, vm, go) { s -> Tnr.label(s.tnrStatus) } }
             item { ReminderHead("Belum neuter / dah plan", belum.size) }

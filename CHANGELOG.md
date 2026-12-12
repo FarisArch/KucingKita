@@ -13,11 +13,21 @@ Dates are release dates in Malaysia time (UTC+8). Version numbers match `version
 - **Unslop UI polish**: removed the gradient hero cards and paw decoration, replaced interface emoji with one Material icon set, removed off-brand colours, moved spacing onto a 4dp grid, capped type weights at 600 and set an 11sp text floor. Features, section order and the casual Bahasa Melayu voice are unchanged.
 - **Accessibility**: status and badge text now meets AA contrast, touch targets are at least 48dp, selectors and tabs expose their selected state, headings carry heading semantics, and calendar descriptions count real events.
 - **Feeding attendance control**: per-cat Tak hadir / Hadir / Makan selector with truthful instructions, sized to fit small screens and large fonts. Hadir still does not count as fed.
+- **Reminder taps open the app**: vet, owned-feed and spot-feed notifications now open the right cat or spot screen instead of doing nothing.
+- **Notification permission timing**: POST_NOTIFICATIONS is requested when the first feeding schedule is saved, after a short Malay explanation, rather than on first launch. When notifications are off while a schedule exists, a "Notifikasi dimatikan" banner with a settings shortcut appears in Peringatan (owned and stray) and Profil.
+- **TNR follow-ups stay visible**: overdue follow-ups are listed with "Lewat N hari" instead of disappearing, and Tandakan selesai clears the follow-up date.
+- **Rotation-safe forms**: typed text, dates, times, dropdown and attendance selections, dialog state and chosen photos survive rotation in every form dialog.
+- **Full history lists**: "Lihat semua" opens complete, date-grouped lists for owned feeding, spot meals, water/cleaning and sightings, and stray meals, sightings and notes.
+- **Feeding source labels**: rows show "dari jadual HH:mm" or "dari log makan HH:mm" when the time matches a schedule or meal log. Display only; no new stored link.
 
 ### Fixed
 
 - **Form dialogs hidden by the keyboard**: Batal/Simpan stay visible above the keyboard. Every form dialog now shrinks to the space that remains, scrolls its fields and keeps the action row pinned; this also covers the feed and sighting dialogs, whose keyboard padding previously did not apply.
 - **Wording fixes**: spot-delete text now matches record retention, stray age shows Tak pasti on both dropdowns, the weight history and Rekod tab show one decimal like the weight screen, and copy reads nota kesihatan and Peringatan susulan.
+- **Inline validation**: blank names and food, and missing or non-positive weight, keep the dialog open with an inline message instead of silently saving nothing. Photo-copy failures now show a message instead of failing quietly.
+- **Safer deletes**: history records ask for confirmation and offer Undo. Group feed events stay confirm-only because their participant rows cascade.
+- **Reminder re-navigation**: the reminder route is consumed once, so rotating after opening a reminder no longer jumps back to its target.
+- **Small guards**: future dates are blocked in the sighting and birth-date pickers, an empty spot meal session cannot be saved, and the owned/stray mode switch is also available in Profil.
 
 ## [0.5.2] — 2026-12-11
 

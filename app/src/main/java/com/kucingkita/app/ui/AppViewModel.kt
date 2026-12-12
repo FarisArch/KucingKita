@@ -82,8 +82,12 @@ class AppViewModel(private val app: Application, private val state: SavedStateHa
     val allSightings = repo.allSightings()
     val allHealth = repo.allHealthNotes()
     val allSpotLogs = repo.allSpotLogs()
+    val allSpotSchedules = repo.allSpotSchedules()
     val feedEvents = repo.feedEvents()
     val allParticipants = repo.allParticipants()
+    val anySchedule: StateFlow<Boolean> = combine(repo.allSchedules(), repo.allSpotSchedules()) { owned, spots ->
+        owned.any { it.enabled } || spots.any { it.enabled }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val localDay = flow {
         while (true) {
             val day = localDayAt(System.currentTimeMillis())
