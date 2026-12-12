@@ -39,7 +39,15 @@ class MainActivity : ComponentActivity() {
                         startRoute = startRoute,
                         startCatId = startCatId,
                         startSpotId = startSpotId,
-                        onStartConsumed = { startRoute = null; startCatId = null; startSpotId = null },
+                        onStartConsumed = {
+                            startRoute = null
+                            startCatId = null
+                            startSpotId = null
+                            // Buang extras supaya onCreate selepas putar semula tidak navigasi lagi.
+                            intent?.removeExtra(EXTRA_ROUTE)
+                            intent?.removeExtra(EXTRA_CAT_ID)
+                            intent?.removeExtra(EXTRA_SPOT_ID)
+                        },
                     )
                 }
             }
