@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,14 +59,32 @@ private val strayTabs = listOf(
 )
 
 @Composable
-fun KucingKitaApp() {
+fun KucingKitaApp(
+    startRoute: String? = null,
+    startCatId: Long? = null,
+    startSpotId: Long? = null,
+    onStartConsumed: () -> Unit = {},
+) {
     val nav = rememberNavController()
     val vm: AppViewModel = viewModel()
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
     val mode by vm.mode.collectAsStateWithLifecycle()
     val navTabs = if (mode == Mode.STRAY) strayTabs else ownedTabs
+    val snackbarHost = remember { SnackbarHostState() }
+
+    LaunchedEffect(startRoute, startCatId, startSpotId) {
+        val target = startRoute ?: return@LaunchedEffect
+        startCatId?.let { vm.select(it) }
+        startSpotId?.let { vm.selectSpot(it) }
+        val strayRoutes = setOf("straycats", "stray", "spots", "spot", "map", "sightings", "tnr", "strayreminders")
+        vm.setMode(if (target in strayRoutes) Mode.STRAY else Mode.OWNED)
+        nav.navigate(target) { launchSingleTop = true }
+        onStartConsumed()
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHost) },
         bottomBar = {
             if (navTabs.any { it.route == route }) NavigationBar(containerColor = CardCream) {
                 navTabs.forEach { t ->
@@ -79,23 +99,28 @@ fun KucingKitaApp() {
             }
         },
     ) { pad ->
-        NavHost(nav, startDestination = "home", modifier = Modifier.padding(pad)) {
-            composable("home") { HomeScreen(vm, nav::navigate) }
-            composable("cats") { CatsScreen(vm) { id -> vm.select(id); nav.navigate("cat") } }
-            composable("reminders") { VetScreen(vm, null) { nav.navigate("feeding") } }
-            composable("profile") { ProfileScreen(vm) }
-            composable("cat") { CatDetailScreen(vm, onBack = { nav.popBackStack() }, go = nav::navigate) }
-            composable("feeding") { FeedingScreen(vm) { nav.popBackStack() } }
-            composable("weight") { WeightScreen(vm) { nav.popBackStack() } }
-            composable("vet") { VetScreen(vm, { nav.popBackStack() }) }
-            composable("straycats") { StrayCatsScreen(vm, nav::navigate) }
-            composable("stray") { StrayDetailScreen(vm, nav::navigate) { nav.popBackStack() } }
-            composable("spots") { SpotListScreen(vm, nav::navigate) }
-            composable("spot") { SpotDetailScreen(vm, onBack = { nav.popBackStack() }, go = nav::navigate) }
-            composable("map") { MapScreen(vm, nav::navigate) { nav.popBackStack() } }
-            composable("sightings") { SightingsScreen(vm, nav::navigate) { nav.popBackStack() } }
-            composable("tnr") { TnrScreen(vm, nav::navigate) { nav.popBackStack() } }
-            composable("strayreminders") { StrayRemindersScreen(vm, nav::navigate) }
+        CompositionLocalProvider(LocalSnackbarHostState provides snackbarHost) {
+            NavHost(nav, startDestination = "home", modifier = Modifier.padding(pad)) {
+                composable("home") { HomeScreen(vm, nav::navigate) }
+                composable("cats") { CatsScreen(vm) { id -> vm.select(id); nav.navigate("cat") } }
+                composable("reminders") { VetScreen(vm, null) { nav.navigate("feeding") } }
+                composable("profile") { ProfileScreen(vm) }
+                composable("cat") { CatDetailScreen(vm, onBack = { nav.popBackStack() }, go = nav::navigate) }
+                composable("feeding") { FeedingScreen(vm, onBack = { nav.popBackStack() }, onSeeAll = { nav.navigate("history/ownedfeed") }) }
+                composable("weight") { WeightScreen(vm) { nav.popBackStack() } }
+                composable("vet") { VetScreen(vm, { nav.popBackStack() }) }
+                composable("straycats") { StrayCatsScreen(vm, nav::navigate) }
+                composable("stray") { StrayDetailScreen(vm, nav::navigate) { nav.popBackStack() } }
+                composable("spots") { SpotListScreen(vm, nav::navigate) }
+                composable("spot") { SpotDetailScreen(vm, onBack = { nav.popBackStack() }, go = nav::navigate) }
+                composable("map") { MapScreen(vm, nav::navigate) { nav.popBackStack() } }
+                composable("sightings") { SightingsScreen(vm, nav::navigate) { nav.popBackStack() } }
+                composable("tnr") { TnrScreen(vm, nav::navigate) { nav.popBackStack() } }
+                composable("strayreminders") { StrayRemindersScreen(vm, nav::navigate) }
+                composable("history/{kind}") { entry ->
+                    HistoryScreen(vm, entry.arguments?.getString("kind").orEmpty()) { nav.popBackStack() }
+                }
+            }
         }
     }
 }
@@ -109,7 +134,7 @@ fun OwnedHome(vm: AppViewModel, go: (String) -> Unit) {
     val feeds by vm.selFeedings.collectAsStateWithLifecycle(emptyList())
     val weights by vm.selWeights.collectAsStateWithLifecycle(emptyList())
     val vets by vm.selVets.collectAsStateWithLifecycle(emptyList())
-    var adding by remember { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Box(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
@@ -181,7 +206,7 @@ private fun Tile(icon: ImageVector, title: String, sub: String, modifier: Modifi
 @Composable
 fun CatsScreen(vm: AppViewModel, onOpen: (Long) -> Unit) {
     val cats by vm.cats.collectAsStateWithLifecycle(emptyList())
-    var adding by remember { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     Column {
         TopBar("Kucing Aku", null)
         Box(Modifier.padding(horizontal = 16.dp)) { PrimaryButton("Tambah Kucing", { Icon(Icons.Default.Add, null) }) { adding = true } }
@@ -210,9 +235,9 @@ fun CatDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit) 
     val schedules by vm.selSchedules.collectAsStateWithLifecycle(emptyList())
     val weights by vm.selWeights.collectAsStateWithLifecycle(emptyList())
     val vets by vm.selVets.collectAsStateWithLifecycle(emptyList())
-    var tab by remember { mutableIntStateOf(0) }
-    var confirm by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     val c = cat
     Column {
         TopBar(c?.name ?: "", onBack) {
@@ -292,12 +317,13 @@ private fun SummaryRow(icon: ImageVector, title: String, sub: String, onClick: (
 // ---------- Jadual & log makan ----------
 
 @Composable
-fun FeedingScreen(vm: AppViewModel, onBack: () -> Unit) {
+fun FeedingScreen(vm: AppViewModel, onBack: () -> Unit, onSeeAll: () -> Unit = {}) {
     val cat by vm.selected.collectAsStateWithLifecycle()
     val schedules by vm.selSchedules.collectAsStateWithLifecycle(emptyList())
     val logs by vm.selFeedings.collectAsStateWithLifecycle(emptyList())
-    var addSchedule by remember { mutableStateOf(false) }
-    var addLog by remember { mutableStateOf(false) }
+    var addSchedule by rememberSaveable { mutableStateOf(false) }
+    var addLog by rememberSaveable { mutableStateOf(false) }
+    val guard = rememberDeleteGuard()
     val c = cat
     Column(Modifier.verticalScroll(rememberScrollState())) {
         TopBar("Jadual Makan", onBack)
@@ -320,7 +346,15 @@ fun FeedingScreen(vm: AppViewModel, onBack: () -> Unit) {
                                 Icon(Icons.Default.CheckCircle, "Dah bagi makan", tint = ActionTeal)
                             }
                             Switch(s.enabled, { vm.toggle(s, it) }, colors = SwitchDefaults.colors(checkedTrackColor = ActionTeal))
-                            IconButton({ vm.remove(s) }) { Icon(Icons.Default.Delete, "Padam") }
+                            IconButton({
+                                guard.ask(DeletePrompt(
+                                    title = "Padam jadual?",
+                                    message = "Jadual ${"%02d:%02d".format(s.hour, s.minute)} akan dibuang dan peringatannya berhenti.",
+                                    label = "Jadual",
+                                    onDelete = { vm.remove(s) },
+                                    undo = { vm.add(s) },
+                                ))
+                            }) { Icon(Icons.Default.Delete, "Padam") }
                         }
                     }
                 }
@@ -330,6 +364,7 @@ fun FeedingScreen(vm: AppViewModel, onBack: () -> Unit) {
             }
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Log Makan", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                TextButton(onSeeAll) { Text("Lihat semua", color = ActionTeal, fontSize = 13.sp) }
                 TextButton({ addLog = true }) { Icon(Icons.Default.Add, null); Text("Catat") }
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 24.dp)) {
@@ -341,14 +376,26 @@ fun FeedingScreen(vm: AppViewModel, onBack: () -> Unit) {
                             Column(Modifier.weight(1f)) {
                                 Text(f.food + (f.amountGrams?.let { " · $it g" } ?: ""), fontWeight = FontWeight.SemiBold)
                                 Text(fmtDateTime(f.timeMillis), fontSize = 13.sp, color = TextMuted)
+                                scheduleSourceText(f.timeMillis, schedules.map { it.hour to it.minute })?.let {
+                                    Text(it, fontSize = 11.sp, color = TextTeal)
+                                }
                             }
-                            IconButton({ vm.remove(f) }) { Icon(Icons.Default.Delete, "Padam") }
+                            IconButton({
+                                guard.ask(DeletePrompt(
+                                    title = "Padam log makan?",
+                                    message = "Log ini akan hilang. Kau boleh undo sejurus selepas ini.",
+                                    label = "Log makan",
+                                    onDelete = { vm.remove(f) },
+                                    undo = { vm.add(f) },
+                                ))
+                            }) { Icon(Icons.Default.Delete, "Padam") }
                         }
                     }
                 }
             }
         }
     }
+    DeleteGuard(guard)
     if (addSchedule && c != null) ScheduleDialog({ addSchedule = false }) { h, m, label, g ->
         vm.add(FeedingSchedule(catId = c.id, hour = h, minute = m, label = label, grams = g)); addSchedule = false
     }
@@ -364,7 +411,8 @@ fun FeedingScreen(vm: AppViewModel, onBack: () -> Unit) {
 fun WeightScreen(vm: AppViewModel, onBack: () -> Unit) {
     val cat by vm.selected.collectAsStateWithLifecycle()
     val items by vm.selWeights.collectAsStateWithLifecycle(emptyList())
-    var dialog by remember { mutableStateOf(false) }
+    var dialog by rememberSaveable { mutableStateOf(false) }
+    val guard = rememberDeleteGuard()
     val c = cat
     Column(Modifier.verticalScroll(rememberScrollState())) {
         TopBar("Berat", onBack)
@@ -390,12 +438,21 @@ fun WeightScreen(vm: AppViewModel, onBack: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(fmtDate(w.timeMillis), Modifier.weight(1f))
                         Text("%.1f kg".format(w.kg), fontWeight = FontWeight.SemiBold, style = TabularNums)
-                        IconButton({ vm.remove(w) }) { Icon(Icons.Default.Delete, "Padam") }
+                        IconButton({
+                            guard.ask(DeletePrompt(
+                                title = "Padam rekod berat?",
+                                message = "Rekod ${"%.1f kg".format(w.kg)} pada ${fmtDate(w.timeMillis)} akan dibuang.",
+                                label = "Rekod berat",
+                                onDelete = { vm.remove(w) },
+                                undo = { vm.add(w) },
+                            ))
+                        }) { Icon(Icons.Default.Delete, "Padam") }
                     }
                 }
             }
         }
     }
+    DeleteGuard(guard)
     if (dialog && c != null) FormDialog("Catat berat", listOf("Berat (kg)"), listOf(KeyboardType.Decimal), { dialog = false }) { v ->
         v[0].replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }?.let { vm.add(WeightLog(catId = c.id, timeMillis = System.currentTimeMillis(), kg = it)) }
         dialog = false
@@ -425,14 +482,17 @@ fun WeightChart(values: List<Double>, modifier: Modifier = Modifier) {
 fun VetScreen(vm: AppViewModel, onBack: (() -> Unit)?, onFeeding: (() -> Unit)? = null) {
     val cat by vm.selected.collectAsStateWithLifecycle()
     val items by vm.selVets.collectAsStateWithLifecycle(emptyList())
-    var tab by remember { mutableIntStateOf(0) }
-    var dialog by remember { mutableStateOf(false) }
+    val anySchedule by vm.anySchedule.collectAsStateWithLifecycle()
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var dialog by rememberSaveable { mutableStateOf(false) }
+    val guard = rememberDeleteGuard()
     val c = cat
     Column {
         TopBar("Peringatan Vet", onBack) {
             onFeeding?.let { TextButton(it) { Text("Jadual Makan") } }
         }
         CatSwitcher(vm)
+        NotificationsOffBanner(anySchedule, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         if (c == null) { NoCat(vm); return@Column }
         Row(Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Peach).padding(4.dp)) {
             listOf("Akan Datang", "Dah Siap").forEachIndexed { i, t ->
@@ -467,13 +527,22 @@ fun VetScreen(vm: AppViewModel, onBack: (() -> Unit)?, onFeeding: (() -> Unit)? 
                         if (v.nextDueMillis != null) IconButton({ vm.setDone(v, !v.done) }) {
                             Icon(if (v.done) Icons.AutoMirrored.Filled.Undo else Icons.Default.CheckCircle, if (v.done) "Buka balik" else "Tandakan siap", tint = ActionTeal)
                         }
-                        IconButton({ vm.remove(v) }) { Icon(Icons.Default.Delete, "Padam") }
+                        IconButton({
+                            guard.ask(DeletePrompt(
+                                title = "Padam peringatan?",
+                                message = "${v.title} akan dibuang dari senarai. Rekod vet lain tak terjejas.",
+                                label = "Peringatan",
+                                onDelete = { vm.remove(v) },
+                                undo = { vm.add(v) },
+                            ))
+                        }) { Icon(Icons.Default.Delete, "Padam") }
                     }
                 }
             }
         }
         Box(Modifier.padding(16.dp)) { PrimaryButton("Tambah Peringatan", { Icon(Icons.Default.Add, null) }) { dialog = true } }
     }
+    DeleteGuard(guard)
     if (dialog && c != null) VetDialog({ dialog = false }) { title, notes, due ->
         vm.add(VetRecord(catId = c.id, title = title, dateMillis = System.currentTimeMillis(), nextDueMillis = due, notes = notes))
         dialog = false
@@ -484,12 +553,35 @@ fun VetScreen(vm: AppViewModel, onBack: (() -> Unit)?, onFeeding: (() -> Unit)? 
 fun ProfileScreen(vm: AppViewModel) {
     val mode by vm.mode.collectAsStateWithLifecycle()
     val notSeenDays by vm.notSeenDays.collectAsStateWithLifecycle(14)
+    val anySchedule by vm.anySchedule.collectAsStateWithLifecycle()
     Column {
         TopBar("Profil", null)
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Card2(Modifier.fillMaxWidth()) {
                 Text("KucingKita v${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.SemiBold)
                 Text("Semua data duduk dalam phone kau je. Takde server, takde stalking.", fontSize = 13.sp, color = TextMuted)
+            }
+            NotificationsOffBanner(anySchedule, Modifier.fillMaxWidth())
+            Card2(Modifier.fillMaxWidth()) {
+                Text("Mod paparan", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text("Tukar antara kucing sendiri dan kucing jalanan.", fontSize = 12.sp, color = TextMuted)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                    listOf(Mode.OWNED to "Kucing Sendiri", Mode.STRAY to "Kucing Jalanan").forEach { (m, label) ->
+                        Box(
+                            Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
+                                .background(if (mode == m) ActionOrange else CardCream)
+                                .border(1.dp, if (mode == m) ActionOrange else Hairline, RoundedCornerShape(10.dp))
+                                .clickable { vm.setMode(m) }.padding(8.dp),
+                            Alignment.Center,
+                        ) {
+                            Text(
+                                label, fontSize = 13.sp, textAlign = TextAlign.Center,
+                                fontWeight = if (mode == m) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (mode == m) Color.White else Brown,
+                            )
+                        }
+                    }
+                }
             }
             if (mode == Mode.STRAY) {
                 Card2(Modifier.fillMaxWidth()) {

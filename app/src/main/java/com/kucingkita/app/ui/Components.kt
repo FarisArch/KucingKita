@@ -1,5 +1,8 @@
 package com.kucingkita.app.ui
 
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
@@ -30,6 +34,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.kucingkita.app.data.Cat
@@ -249,5 +256,45 @@ fun dueLabel(ms: Long): String {
         d == 0L -> "Hari ni"
         d < 60 -> "Lagi $d hari"
         else -> "Lagi ${d / 30} bulan"
+    }
+}
+
+/** Snackbar dikongsi seluruh app (Scaffold utama), supaya skrin boleh tawar Undo. */
+val LocalSnackbarHostState = androidx.compose.runtime.compositionLocalOf<SnackbarHostState> {
+    error("SnackbarHostState belum disediakan")
+}
+
+fun notificationsEnabled(ctx: Context): Boolean =
+    NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+
+fun openNotificationSettings(ctx: Context) {
+    val app = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        ctx.startActivity(app)
+    } catch (_: Exception) {
+        ctx.startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:${ctx.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+}
+
+/**
+ * Peringatan bila notifikasi dimatikan tetapi jadual masih aktif.
+ * Butang membuka tetapan notifikasi app; status disemak semula bila app kembali.
+ */
+@Composable
+fun NotificationsOffBanner(hasSchedule: Boolean, modifier: Modifier = Modifier) {
+    if (!hasSchedule) return
+    val ctx = LocalContext.current
+    var enabled by remember { mutableStateOf(notificationsEnabled(ctx)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { enabled = notificationsEnabled(ctx) }
+    if (enabled) return
+    Card2(modifier.fillMaxWidth(), LateBg) {
+        Text("Notifikasi dimatikan", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = LateText)
+        Text("Jadual makan masih aktif, tapi peringatan takkan muncul. Benarkan notifikasi untuk KucingKita.", fontSize = 12.sp, color = Brown)
+        TextButton({ openNotificationSettings(ctx) }) { Text("Buka tetapan notifikasi", color = LateText) }
     }
 }

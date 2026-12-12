@@ -24,6 +24,7 @@ interface AppDao {
 
     @Query("SELECT * FROM feeding_schedules WHERE catId = :id ORDER BY hour, minute")
     fun schedules(id: Long): Flow<List<FeedingSchedule>>
+    @Query("SELECT * FROM feeding_schedules") fun allSchedules(): Flow<List<FeedingSchedule>>
     @Insert suspend fun insert(s: FeedingSchedule): Long
     @Update suspend fun update(s: FeedingSchedule)
     @Delete suspend fun delete(s: FeedingSchedule)
@@ -76,6 +77,7 @@ interface AppDao {
 
     @Query("SELECT * FROM spot_schedules WHERE spotId = :spotId ORDER BY hour, minute")
     fun spotSchedules(spotId: Long): Flow<List<SpotSchedule>>
+    @Query("SELECT * FROM spot_schedules") fun allSpotSchedules(): Flow<List<SpotSchedule>>
     @Query("SELECT * FROM spot_schedules WHERE enabled = 1") suspend fun enabledSpotSchedules(): List<SpotSchedule>
     @Query("SELECT * FROM spot_schedules WHERE id = :id") suspend fun spotScheduleOnce(id: Long): SpotSchedule?
     @Insert suspend fun insert(s: SpotSchedule): Long

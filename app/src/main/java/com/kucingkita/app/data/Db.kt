@@ -212,6 +212,7 @@ class CatRepository(private val db: AppDb) {
     fun cat(id: Long) = dao.cat(id)
     fun feedings(id: Long) = dao.feedings(id)
     fun schedules(id: Long) = dao.schedules(id)
+    fun allSchedules() = dao.allSchedules()
     fun weights(id: Long) = dao.weights(id)
     fun vets(id: Long) = dao.vets(id)
     suspend fun add(c: Cat) = dao.insert(c)
@@ -245,6 +246,7 @@ class CatRepository(private val db: AppDb) {
     fun spotLogs(spotId: Long) = dao.spotLogs(spotId)
     fun allSpotLogs() = dao.allSpotLogs()
     fun spotSchedules(spotId: Long) = dao.spotSchedules(spotId)
+    fun allSpotSchedules() = dao.allSpotSchedules()
     suspend fun enabledSpotSchedules() = dao.enabledSpotSchedules()
     suspend fun spotScheduleOnce(id: Long) = dao.spotScheduleOnce(id)
 
