@@ -53,25 +53,25 @@ fun TnrScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
 
     Column {
         TopBar("TNR (Pemandulan)", onBack)
-        LazyColumn(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Card2(Modifier.fillMaxWidth()) {
-                    Text("Kemajuan pemandulan", fontSize = 13.sp)
+                    Text("Kemajuan pemandulan", fontSize = 13.sp, color = TextMuted)
                     Text(
                         "$neutered / ${known.size} dah neuter",
-                        fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Teal,
+                        fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = TextTeal, style = TabularNums,
                     )
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                     SimpleProgress(if (known.isEmpty()) 0f else neutered.toFloat() / known.size)
                     Text(
                         if (known.isEmpty()) "Belum ada rekod status. Tekan kucing untuk kemas kini status TNR."
                         else "${known.size - neutered} lagi belum selesai · ${strays.count { it.tnrStatus == Tnr.TAK_PASTI }} status tak pasti",
-                        fontSize = 11.sp,
+                        fontSize = 11.sp, color = TextMuted,
                     )
                 }
             }
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     FilterPill("Semua (${strays.size})", statusFilter < 0) { statusFilter = -1 }
                     Tnr.labels.forEachIndexed { i, l ->
                         FilterPill("$l (${strays.count { it.tnrStatus == i }})", statusFilter == i) { statusFilter = i }
@@ -79,7 +79,7 @@ fun TnrScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
                 }
             }
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     FilterPill("Semua spot", spotFilter == null) { spotFilter = null }
                     spots.forEach { p -> FilterPill(p.name, spotFilter == p.id) { spotFilter = p.id } }
                 }
@@ -89,15 +89,15 @@ fun TnrScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
                 val (fg, bg) = tnrColors(s.tnrStatus)
                 Card2(Modifier.fillMaxWidth(), onClick = { editing = s }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        StrayAvatar(s, 44); Spacer(Modifier.width(10.dp))
+                        StrayAvatar(s, 44); Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(s.name, fontWeight = FontWeight.Bold)
+                            Text(s.name, fontWeight = FontWeight.SemiBold)
                             Text(
                                 spotsOfCat(catSpots, spots, s.id).joinToString(", ") { it.name }.ifBlank { "Tiada spot" },
-                                fontSize = 12.sp,
+                                fontSize = 12.sp, color = TextMuted,
                             )
                             s.tnrFollowUpMillis?.let {
-                                Text("Susulan: ${fmtDate(it)}", fontSize = 11.sp, color = Orange)
+                                Text("Susulan: ${fmtDate(it)}", fontSize = 11.sp, color = TextOrange)
                             }
                         }
                         StrayBadge(Tnr.label(s.tnrStatus), fg, bg)
@@ -128,57 +128,51 @@ fun TnrDialog(vm: AppViewModel, stray: StrayCat, onDismiss: () -> Unit, onSave: 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch { vm.storePhoto(uri)?.let { photo = it } }
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("TNR · ${stray.name}") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Tnr.labels.forEachIndexed { i, l -> FilterChip(status == i, { status = i }, label = { Text(l) }) }
-                }
-                if (status == Tnr.DAH_NEUTER || status == Tnr.PEMULIHAN) {
-                    OutlinedButton({ pickDate = true }) { Text(date?.let { "Tarikh prosedur: ${fmtDate(it)}" } ?: "Tarikh prosedur") }
-                    OutlinedTextField(clinic, { clinic = it }, label = { Text("Klinik") }, singleLine = true)
-                    OutlinedTextField(
-                        cost, { cost = it.filter { c -> c.isDigit() || c == '.' } },
-                        label = { Text("Kos (RM)") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(Peach).clickable {
-                            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        }, Alignment.Center) {
-                            if (photo != null) AsyncImage(File(photo!!), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                            else Icon(Icons.Default.Add, "Gambar rekod", tint = Orange)
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Text(if (photo == null) "Gambar rekod (pilihan)" else "Tukar gambar", fontSize = 12.sp)
-                    }
-                }
-                OutlinedButton({ pickFollow = true }) { Text(followUp?.let { "Susulan: ${fmtDate(it)}" } ?: "Peringatan follow-up (pilihan)") }
-                OutlinedTextField(notes, { notes = it }, label = { Text("Nota (pilihan)") }, minLines = 1, maxLines = 3)
-            }
-        },
-        confirmButton = {
-            TextButton({
-                onSave(
-                    stray.copy(
-                        tnrStatus = status,
-                        neutered = status == Tnr.DAH_NEUTER,
-                        tnrDateMillis = date,
-                        neuterDateMillis = date,
-                        clinic = clinic.trim(),
-                        tnrCostRm = cost.toDoubleOrNull(),
-                        tnrPhotoPath = photo,
-                        tnrNotes = notes.trim(),
-                        tnrFollowUpMillis = followUp,
-                        procedure = if (status == Tnr.DAH_NEUTER) "TNR (Trap–Neuter–Return)" else stray.procedure,
-                    )
+    FormDialogFrame(
+        title = "TNR · ${stray.name}",
+        onDismiss = onDismiss,
+        onConfirm = {
+            onSave(
+                stray.copy(
+                    tnrStatus = status,
+                    neutered = status == Tnr.DAH_NEUTER,
+                    tnrDateMillis = date,
+                    neuterDateMillis = date,
+                    clinic = clinic.trim(),
+                    tnrCostRm = cost.toDoubleOrNull(),
+                    tnrPhotoPath = photo,
+                    tnrNotes = notes.trim(),
+                    tnrFollowUpMillis = followUp,
+                    procedure = if (status == Tnr.DAH_NEUTER) "TNR (Trap–Neuter–Return)" else stray.procedure,
                 )
-            }) { Text("Simpan") }
+            )
         },
-        dismissButton = { TextButton(onDismiss) { Text("Batal") } },
-    )
+    ) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tnr.labels.forEachIndexed { i, l -> FilterChip(status == i, { status = i }, label = { Text(l) }) }
+        }
+        if (status == Tnr.DAH_NEUTER || status == Tnr.PEMULIHAN) {
+            OutlinedButton({ pickDate = true }) { Text(date?.let { "Tarikh prosedur: ${fmtDate(it)}" } ?: "Tarikh prosedur") }
+            OutlinedTextField(clinic, { clinic = it }, label = { Text("Klinik") }, singleLine = true)
+            OutlinedTextField(
+                cost, { cost = it.filter { c -> c.isDigit() || c == '.' } },
+                label = { Text("Kos (RM)") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(Peach).clickable {
+                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }, Alignment.Center) {
+                    if (photo != null) AsyncImage(File(photo!!), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    else Icon(Icons.Default.Add, "Gambar rekod", tint = TextOrange)
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(if (photo == null) "Gambar rekod (pilihan)" else "Tukar gambar", fontSize = 12.sp)
+            }
+        }
+        OutlinedButton({ pickFollow = true }, Modifier.heightIn(min = 48.dp)) { Text(followUp?.let { "Susulan: ${fmtDate(it)}" } ?: "Peringatan susulan (pilihan)") }
+        OutlinedTextField(notes, { notes = it }, label = { Text("Nota (pilihan)") }, minLines = 1, maxLines = 3)
+    }
     if (pickDate) {
         val st = rememberDatePickerState()
         DatePickerDialog(

@@ -5,15 +5,20 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -77,26 +83,26 @@ fun FeedDialog(
     val here = if (spotId != null) catsAtSpot(catSpots, strays, spotId!!) else emptyList()
     val activeSpots = spots.filter { !it.archived }
 
-    Dialog({ if (!saving) onDismiss() }, DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog({ if (!saving) onDismiss() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(
-            Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.92f).clip(RoundedCornerShape(20.dp)).background(Cream),
+            Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.92f).windowInsetsPadding(WindowInsets.systemBars).imePadding().clip(RoundedCornerShape(20.dp)).background(Cream),
         ) {
-            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Log Bagi Makan", fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Log Bagi Makan", fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.weight(1f))
                 IconButton(onDismiss, enabled = !saving) { Icon(Icons.Default.Close, "Tutup") }
             }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(mode == 0, { mode = 0 }, label = { Text("Spot Makan") })
                     FilterChip(mode == 1, { mode = 1 }, label = { Text("Kucing Individu") })
                 }
 
                 if (mode == 0) {
-                    if (activeSpots.isEmpty()) Text("Belum ada spot makan. Tambah spot dulu.", fontSize = 12.sp, color = Orange)
+                    if (activeSpots.isEmpty()) Text("Belum ada spot makan. Tambah spot dulu.", fontSize = 12.sp, color = TextOrange)
                     else Box {
                         OutlinedButton({ spotMenu = true }, Modifier.fillMaxWidth()) {
                             Text(activeSpots.firstOrNull { it.id == spotId }?.name ?: "Pilih spot", Modifier.weight(1f))
-                            Text("▾")
+                            Icon(Icons.Default.ArrowDropDown, null, tint = TextMuted)
                         }
                         DropdownMenu(spotMenu, { spotMenu = false }) {
                             activeSpots.forEach { p ->
@@ -108,7 +114,7 @@ fun FeedDialog(
                     Box {
                         OutlinedButton({ catMenu = true }, Modifier.fillMaxWidth()) {
                             Text(strays.firstOrNull { it.id == catId }?.name ?: "Pilih kucing", Modifier.weight(1f))
-                            Text("▾")
+                            Icon(Icons.Default.ArrowDropDown, null, tint = TextMuted)
                         }
                         DropdownMenu(catMenu, { catMenu = false }) {
                             strays.forEach { s -> DropdownMenuItem({ Text(s.name) }, { catId = s.id; catMenu = false }) }
@@ -116,27 +122,59 @@ fun FeedDialog(
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ pickDate = true }, shape = RoundedCornerShape(12.dp)) { Text("📅 " + fmtDate(time), fontSize = 12.sp) }
-                    OutlinedButton({ pickTime = true }, shape = RoundedCornerShape(12.dp)) { Text("🕒 " + fmtTime(time), fontSize = 12.sp) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton({ pickDate = true }, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp)) {
+                        Icon(Icons.Filled.CalendarMonth, null, Modifier.size(16.dp), tint = TextMuted)
+                        Spacer(Modifier.width(8.dp))
+                        Text(fmtDate(time), fontSize = 13.sp)
+                    }
+                    OutlinedButton({ pickTime = true }, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp)) {
+                        Icon(Icons.Filled.Schedule, null, Modifier.size(16.dp), tint = TextMuted)
+                        Spacer(Modifier.width(8.dp))
+                        Text(fmtTime(time), fontSize = 13.sp)
+                    }
                 }
 
                 if (mode == 0 && here.isNotEmpty()) {
-                    SectionTitle("Siapa ada? (tekan sekali = hadir, dua kali = makan)")
+                    SectionTitle("Siapa ada?")
+                    Text("Hadir tak dikira sebagai makan.", fontSize = 12.sp, color = TextMuted, modifier = Modifier.padding(bottom = 4.dp))
                     here.forEach { c ->
                         val st = marks[c.id] ?: NONE
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            StrayAvatar(c, 32); Spacer(Modifier.width(8.dp))
-                            Text(c.name, Modifier.weight(1f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            FilterPill("Tak hadir", st == NONE, { marks[c.id] = NONE })
-                            Spacer(Modifier.width(4.dp))
-                            FilterPill("Hadir", st == PRESENT, { marks[c.id] = if (st == PRESENT) NONE else PRESENT })
-                            Spacer(Modifier.width(4.dp))
-                            FilterPill("Makan", st == EATING, { marks[c.id] = if (st == EATING) NONE else EATING })
+                        Column(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CardCream)
+                                .border(1.dp, Hairline, RoundedCornerShape(12.dp)).padding(12.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                StrayAvatar(c, 32); Spacer(Modifier.width(8.dp))
+                                Text(c.name, Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf(NONE to "Tak hadir", PRESENT to "Hadir", EATING to "Makan").forEach { (value, label) ->
+                                    val selected = st == value
+                                    Box(
+                                        Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(10.dp))
+                                            .background(if (selected) ActionTeal else CardCream)
+                                            .border(1.dp, if (selected) ActionTeal else Hairline, RoundedCornerShape(10.dp))
+                                            .selectable(selected = selected, role = Role.RadioButton) { marks[c.id] = value },
+                                        Alignment.Center,
+                                    ) {
+                                        Text(
+                                            label, fontSize = 12.sp,
+                                            color = if (selected) Color.White else Brown,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                            maxLines = 1, softWrap = false,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
+                    val present = marks.count { it.value == PRESENT }
+                    val eating = marks.count { it.value == EATING }
+                    if (present + eating > 0) Text("$present hadir · $eating makan", fontSize = 12.sp, color = TextMuted)
                 } else if (mode == 0) {
-                    Text("Tiada kucing dikaitkan dengan spot ni. Kau masih boleh log dengan bilangan kucing tak dikenali.", fontSize = 11.sp)
+                    Text("Tiada kucing dikaitkan dengan spot ni. Kau masih boleh log dengan bilangan kucing tak dikenali.", fontSize = 11.sp, color = TextMuted)
                 }
 
                 OutlinedTextField(
@@ -145,7 +183,7 @@ fun FeedDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
 
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Makanan kering", "Makanan basah", "Campur").forEach { f ->
                         FilterChip(foodType == f, { foodType = f }, label = { Text(f) })
                     }
@@ -171,17 +209,17 @@ fun FeedDialog(
                         picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }, Alignment.Center) {
                         if (photo != null) AsyncImage(File(photo!!), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        else Icon(Icons.Default.Add, "Gambar (pilihan)", tint = Orange)
+                        else Icon(Icons.Default.Add, "Gambar (pilihan)", tint = TextOrange)
                     }
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(12.dp))
                     Text(if (photo == null) "Tambah gambar (pilihan)" else "Gambar dah dipilih", fontSize = 12.sp)
                 }
 
                 OutlinedTextField(note, { note = it }, label = { Text("Nota (pilihan)") }, minLines = 1, maxLines = 3, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
             }
-            if (saveFailed) Text("Rekod tak dapat disimpan. Semak pilihan kau dan cuba lagi.", modifier = Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.error)
-            Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (saveFailed) Text("Rekod tak dapat disimpan. Semak pilihan kau dan cuba lagi.", modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error)
+            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onDismiss, Modifier.weight(1f).heightIn(min = 48.dp), enabled = !saving) { Text("Batal") }
                 Button(
                     {
@@ -216,10 +254,10 @@ fun FeedDialog(
                         }
                     },
                     Modifier.weight(1.4f).heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = ActionOrange),
                     enabled = !saving && if (mode == 0) activeSpots.any { it.id == spotId } else strays.any { it.id == catId },
-                ) { Text(if (saving) "Sedang simpan…" else "Simpan rekod", fontWeight = FontWeight.Bold) }
+                ) { Text(if (saving) "Sedang simpan…" else "Simpan rekod", fontWeight = FontWeight.SemiBold) }
             }
         }
     }
@@ -245,18 +283,15 @@ fun FeedDialog(
     if (pickTime) {
         val lt = java.time.Instant.ofEpochMilli(time).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
         val tp = rememberTimePickerState(initialHour = lt.hour, initialMinute = lt.minute, is24Hour = true)
-        AlertDialog(
-            onDismissRequest = { pickTime = false },
-            confirmButton = {
-                TextButton({
-                    val d = toLocalDate(time)
-                    time = java.time.LocalDateTime.of(d, java.time.LocalTime.of(tp.hour, tp.minute))
-                        .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-                    pickTime = false
-                }) { Text("OK") }
+        TimePickerDialogBox(
+            state = tp,
+            onDismiss = { pickTime = false },
+            onConfirm = {
+                val d = toLocalDate(time)
+                time = java.time.LocalDateTime.of(d, java.time.LocalTime.of(tp.hour, tp.minute))
+                    .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                pickTime = false
             },
-            dismissButton = { TextButton({ pickTime = false }) { Text("Batal") } },
-            text = { TimePicker(tp) },
         )
     }
 }
@@ -265,16 +300,12 @@ fun FeedDialog(
 fun SpotLogDialog(type: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var note by remember { mutableStateOf("") }
     val title = if (type == "water") "Isi air bersih" else "Bersihkan kawasan"
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Rekod masa sekarang: ${fmtDateTime(System.currentTimeMillis())}", fontSize = 12.sp)
-                OutlinedTextField(note, { note = it }, label = { Text("Nota (pilihan)") })
-            }
-        },
-        confirmButton = { TextButton({ onSave(note.trim()); onDismiss() }) { Text("Simpan") } },
-        dismissButton = { TextButton(onDismiss) { Text("Batal") } },
-    )
+    FormDialogFrame(
+        title = title,
+        onDismiss = onDismiss,
+        onConfirm = { onSave(note.trim()); onDismiss() },
+    ) {
+        Text("Masa sekarang: ${fmtDateTime(System.currentTimeMillis())}", fontSize = 12.sp, color = TextMuted)
+        OutlinedTextField(note, { note = it }, label = { Text("Nota (pilihan)") })
+    }
 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -16,6 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -28,7 +32,7 @@ private val bulan = listOf("Januari", "Februari", "Mac", "April", "Mei", "Jun", 
 private val hari = listOf("Isn", "Sel", "Rab", "Kha", "Jum", "Sab", "Aha")
 
 enum class EvType(val label: String, val color: Color) {
-    VET("Vet", Orange), MAKAN("Makan", Teal), BERAT("Berat", Color(0xFF8E6BBF)), BDAY("Hari jadi", Color(0xFFE05A8A))
+    VET("Vet", ActionOrange), MAKAN("Makan", ActionTeal), BERAT("Berat", Brown), BDAY("Hari jadi", Color(0xFF8C4A1E))
 }
 
 data class CalEvent(val date: LocalDate, val type: EvType, val title: String, val sub: String)
@@ -46,13 +50,13 @@ fun buildEvents(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vet
     vets.forEach {
         val due = it.nextDueMillis ?: return@forEach
         val d = toLocalDate(due)
-        if (YearMonth.from(d) == month) out += CalEvent(d, EvType.VET, it.title, if (it.done) "Dah siap ✅" else it.notes.ifBlank { "Belum siap" })
+        if (YearMonth.from(d) == month) out += CalEvent(d, EvType.VET, it.title, if (it.done) "Dah siap" else it.notes.ifBlank { "Belum siap" })
     }
     cat.birthDateMillis?.let {
         val b = toLocalDate(it)
         val age = month.year - b.year
         if (b.monthValue == month.monthValue && b.dayOfMonth <= month.lengthOfMonth() && age >= 0)
-            out += CalEvent(month.atDay(b.dayOfMonth), EvType.BDAY, if (age == 0) "${cat.name} lahir \uD83C\uDF82" else "Hari jadi ${cat.name} ke-$age \uD83C\uDF82", "")
+            out += CalEvent(month.atDay(b.dayOfMonth), EvType.BDAY, if (age == 0) "${cat.name} lahir" else "Hari jadi ${cat.name} ke-$age", "")
     }
     return out
 }
@@ -69,31 +73,37 @@ fun CatCalendar(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vet
     Card2(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton({ go(month.minusMonths(1)) }) { Icon(Icons.Default.ChevronLeft, "Bulan lepas") }
-            Text("${bulan[month.monthValue - 1]} ${month.year}", Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+            Text("${bulan[month.monthValue - 1]} ${month.year}", Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
             IconButton({ go(month.plusMonths(1)) }) { Icon(Icons.Default.ChevronRight, "Bulan depan") }
         }
         Row(Modifier.fillMaxWidth()) {
-            hari.forEach { Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 12.sp, color = Teal, fontWeight = FontWeight.SemiBold) }
+            hari.forEach { Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 12.sp, color = TextTeal, fontWeight = FontWeight.SemiBold) }
         }
         val offset = month.atDay(1).dayOfWeek.value - 1
         val rows = (offset + month.lengthOfMonth() + 6) / 7
-        for (r in 0 until rows) Row(Modifier.fillMaxWidth().height(46.dp)) {
+        for (r in 0 until rows) Row(Modifier.fillMaxWidth().height(48.dp)) {
             for (c in 0 until 7) {
                 val dayNum = r * 7 + c - offset + 1
                 if (dayNum < 1 || dayNum > month.lengthOfMonth()) { Spacer(Modifier.weight(1f)); continue }
                 val date = month.atDay(dayNum)
-                val dots = events.filter { it.date == date }.map { it.type }.distinct().take(3)
+                val dayEvents = events.filter { it.date == date }
+                val dots = dayEvents.map { it.type }.distinct().take(3)
                 val isSel = date == selDay
+                val dayLabel = "${date.dayOfMonth} ${bulan[date.monthValue - 1]}"
                 Column(
-                    Modifier.weight(1f).fillMaxHeight().padding(2.dp).clip(RoundedCornerShape(12.dp))
-                        .background(if (isSel) Orange else Color.Transparent)
-                        .let { if (date == today && !isSel) it.border(1.dp, Orange, RoundedCornerShape(12.dp)) else it }
-                        .clickable { selDay = date },
+                    Modifier.weight(1f).fillMaxHeight()
+                        .selectable(selected = isSel, role = Role.Button) { selDay = date }
+                        .semantics {
+                            contentDescription = if (dayEvents.isEmpty()) dayLabel else "$dayLabel, ${dayEvents.size} rekod"
+                        }
+                        .padding(2.dp).clip(RoundedCornerShape(10.dp))
+                        .background(if (isSel) ActionOrange else Color.Transparent)
+                        .let { if (date == today && !isSel) it.border(1.dp, ActionOrange, RoundedCornerShape(10.dp)) else it },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
-                    Text("$dayNum", fontSize = 14.sp, color = if (isSel) Color.White else Brown, fontWeight = if (date == today) FontWeight.Bold else FontWeight.Normal)
+                    Text("$dayNum", fontSize = 14.sp, color = if (isSel) Color.White else Brown, fontWeight = if (date == today) FontWeight.SemiBold else FontWeight.Normal)
                     Row(Modifier.height(8.dp).padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        dots.forEach { Box(Modifier.size(5.dp).clip(CircleShape).background(if (isSel) Color.White else it.color)) }
+                        dots.forEach { Box(Modifier.size(6.dp).clip(CircleShape).background(if (isSel) Color.White else it.color)) }
                     }
                 }
             }
@@ -102,7 +112,7 @@ fun CatCalendar(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vet
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             EvType.values().forEach {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(it.color)); Spacer(Modifier.width(4.dp)); Text(it.label, fontSize = 11.sp)
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(it.color)); Spacer(Modifier.width(4.dp)); Text(it.label, fontSize = 11.sp, color = TextMuted)
                 }
             }
         }
@@ -110,18 +120,19 @@ fun CatCalendar(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vet
     val dayEvents = events.filter { it.date == selDay }
     Text(
         if (selDay == today) "Hari ni" else "${selDay.dayOfMonth} ${bulan[selDay.monthValue - 1]}",
-        Modifier.padding(top = 12.dp, bottom = 6.dp), fontWeight = FontWeight.Bold,
+        Modifier.padding(top = 12.dp, bottom = 8.dp), fontWeight = FontWeight.SemiBold,
     )
-    if (dayEvents.isEmpty()) Text("Takde apa-apa untuk ${cat.name} hari ni. Chill je \uD83D\uDE0C", fontSize = 13.sp)
+    if (dayEvents.isEmpty()) Text("Takde apa-apa untuk ${cat.name} hari ni.", fontSize = 13.sp, color = TextMuted)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         dayEvents.forEach { e ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White).padding(12.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CardCream)
+                    .border(1.dp, Hairline, RoundedCornerShape(12.dp)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.width(4.dp).height(34.dp).clip(RoundedCornerShape(2.dp)).background(e.type.color))
-                Spacer(Modifier.width(10.dp))
-                Column { Text(e.title, fontWeight = FontWeight.SemiBold); if (e.sub.isNotBlank()) Text(e.sub, fontSize = 12.sp) }
+                Box(Modifier.width(4.dp).height(32.dp).clip(RoundedCornerShape(2.dp)).background(e.type.color))
+                Spacer(Modifier.width(12.dp))
+                Column { Text(e.title, fontWeight = FontWeight.SemiBold); if (e.sub.isNotBlank()) Text(e.sub, fontSize = 12.sp, color = TextMuted) }
             }
         }
     }

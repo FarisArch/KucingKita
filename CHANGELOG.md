@@ -6,6 +6,19 @@ Dates are release dates in Malaysia time (UTC+8). Version numbers match `version
 
 ---
 
+## [Unreleased]
+
+### Changed
+
+- **Unslop UI polish**: removed the gradient hero cards and paw decoration, replaced interface emoji with one Material icon set, removed off-brand colours, moved spacing onto a 4dp grid, capped type weights at 600 and set an 11sp text floor. Features, section order and the casual Bahasa Melayu voice are unchanged.
+- **Accessibility**: status and badge text now meets AA contrast, touch targets are at least 48dp, selectors and tabs expose their selected state, headings carry heading semantics, and calendar descriptions count real events.
+- **Feeding attendance control**: per-cat Tak hadir / Hadir / Makan selector with truthful instructions, sized to fit small screens and large fonts. Hadir still does not count as fed.
+
+### Fixed
+
+- **Form dialogs hidden by the keyboard**: Batal/Simpan stay visible above the keyboard. Every form dialog now shrinks to the space that remains, scrolls its fields and keeps the action row pinned; this also covers the feed and sighting dialogs, whose keyboard padding previously did not apply.
+- **Wording fixes**: spot-delete text now matches record retention, stray age shows Tak pasti on both dropdowns, the weight history and Rekod tab show one decimal like the weight screen, and copy reads nota kesihatan and Peringatan susulan.
+
 ## [0.5.2] — 2026-12-11
 
 ### Added

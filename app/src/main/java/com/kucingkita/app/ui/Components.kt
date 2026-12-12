@@ -1,11 +1,15 @@
 package com.kucingkita.app.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -16,31 +20,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.kucingkita.app.data.Cat
 import java.io.File
-import java.util.concurrent.TimeUnit
 
 @Composable
 fun TopBar(title: String, onBack: (() -> Unit)?, action: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Balik") }
         else Spacer(Modifier.width(12.dp))
-        Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() }, maxLines = 1)
         action()
     }
 }
 
 @Composable
 fun Card2(modifier: Modifier = Modifier, color: Color = CardCream, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    val m = modifier.clip(RoundedCornerShape(18.dp)).background(color)
+    val shape = RoundedCornerShape(16.dp)
+    val m = modifier.clip(shape).background(color).border(1.dp, Hairline, shape)
         .let { if (onClick != null) it.heightIn(min = 48.dp).clickable(onClick = onClick) else it }
-    Column(m.padding(14.dp), content = content)
+    Column(m.padding(16.dp), content = content)
 }
 
 @Composable
@@ -48,37 +58,37 @@ fun Avatar(cat: Cat, size: Int = 56) {
     Box(Modifier.size(size.dp).clip(CircleShape).background(Peach), Alignment.Center) {
         val path = cat.photoPath
         if (path != null) AsyncImage(File(path), cat.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else Text(cat.name.take(1).uppercase(), fontSize = (size / 2.2).sp, fontWeight = FontWeight.Bold, color = Orange)
+        else Text(cat.name.take(1).uppercase(), fontSize = (size / 2.2).sp, fontWeight = FontWeight.SemiBold, color = TextOrange)
     }
 }
 
 @Composable
 fun GenderMark(gender: Int) {
     when (gender) {
-        1 -> Text("♂", color = Color(0xFF3B82C4), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        2 -> Text("♀", color = Color(0xFFE05A8A), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        1 -> Text("♂", color = TextMuted, fontSize = 13.sp)
+        2 -> Text("♀", color = TextMuted, fontSize = 13.sp)
     }
 }
 
 /**
  * Pemilih jantina yang sama untuk kedua-dua dialog kucing.
- * Tiga segmen sama lebar dan sama tinggi, satu baris tengah, tiada chip yang membalut.
+ * Tiga segmen sama lebar, 48dp tinggi, satu baris tengah, tiada chip yang membalut.
  */
 @Composable
 fun SexSelector(sex: Int, modifier: Modifier = Modifier, onSex: (Int) -> Unit) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(0 to "Tak pasti", 1 to "♂ Jantan", 2 to "♀ Betina").forEach { (value, label) ->
+        listOf(0 to "Tak pasti", 1 to "Jantan", 2 to "Betina").forEach { (value, label) ->
             val selected = sex == value
             Box(
-                Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp))
+                Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(10.dp))
                     .background(if (selected) ActionTeal else CardCream)
-                    .border(1.dp, if (selected) ActionTeal else Peach, RoundedCornerShape(10.dp))
-                    .clickable { onSex(value) },
+                    .border(1.dp, if (selected) ActionTeal else Hairline, RoundedCornerShape(10.dp))
+                    .selectable(selected = selected, role = Role.RadioButton, onClick = { onSex(value) }),
                 Alignment.Center,
             ) {
                 Text(
                     label,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (selected) Color.White else Brown,
                     maxLines = 1,
@@ -92,8 +102,11 @@ fun SexSelector(sex: Int, modifier: Modifier = Modifier, onSex: (Int) -> Unit) {
 
 @Composable
 fun SectionTitle(text: String, trailing: String? = null, onTrailing: () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+    Row(
+        Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp).semantics { heading() },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         if (trailing != null) TextButton(onTrailing) { Text(trailing, color = ActionTeal, fontSize = 13.sp) }
     }
 }
@@ -104,15 +117,15 @@ fun Empty(msg: String) = Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.C
 @Composable
 fun NoCat(vm: AppViewModel) {
     val id by vm.selectedId.collectAsStateWithLifecycle()
-    Empty(if (id == null) "Belum ada kucing lagi. Jom tambah seekor! 🐱"
+    Empty(if (id == null) "Belum ada kucing lagi. Jom tambah seekor."
           else "Rekod kucing tak dijumpai. Pilih kucing lain dari senarai.")
 }
 
 @Composable
 fun PrimaryButton(text: String, icon: @Composable () -> Unit = {}, onClick: () -> Unit) = Button(
-    onClick, Modifier.fillMaxWidth().heightIn(min = 50.dp), shape = RoundedCornerShape(14.dp),
+    onClick, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp),
     colors = ButtonDefaults.buttonColors(containerColor = ActionOrange),
-) { icon(); Spacer(Modifier.width(6.dp)); Text(text, fontWeight = FontWeight.SemiBold) }
+) { icon(); Spacer(Modifier.width(8.dp)); Text(text, fontWeight = FontWeight.SemiBold) }
 
 /** Pemilih kucing (dropdown) macam dalam mockup. */
 @Composable
@@ -124,19 +137,102 @@ fun CatSwitcher(vm: AppViewModel) {
     val c = sel
     Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).clickable { open = true }.padding(10.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CardCream)
+                .border(1.dp, Hairline, RoundedCornerShape(12.dp))
+                .clickable { open = true }.padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (c != null) {
                 Avatar(c, 36)
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(8.dp))
             }
             Text(c?.name ?: "Pilih kucing", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             if (c != null) GenderMark(c.gender)
-            Icon(Icons.Default.ArrowDropDown, null)
+            Icon(Icons.Default.ArrowDropDown, null, tint = TextMuted)
         }
         DropdownMenu(open, { open = false }) {
             cats.forEach { DropdownMenuItem({ Text(it.name) }, { vm.select(it.id); open = false }) }
+        }
+    }
+}
+
+/**
+ * Kad dialog untuk borang. Dialog ini mengikut saiz papan kekunci (IME): kandungan
+ * boleh diskrol, jadi medan yang difokus kekal kelihatan dan baris Batal/Simpan
+ * sentiasa berada di atas papan kekunci tanpa perlu tutup papan kekunci dulu.
+ */
+@Composable
+fun FormDialogFrame(
+    title: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+    confirmLabel: String = "Simpan",
+    confirmEnabled: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        Box(
+            Modifier.fillMaxSize()
+                .windowInsetsPadding(WindowInsets.systemBars)
+                .imePadding()
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp),
+                shape = RoundedCornerShape(20.dp),
+                color = CardCream,
+                border = BorderStroke(1.dp, Hairline),
+            ) {
+                Column {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp)
+                            .semantics { heading(); paneTitle = title },
+                    )
+                    Column(
+                        Modifier.weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 24.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        content = content,
+                    )
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TextButton(onDismiss) { Text("Batal") }
+                        TextButton(onConfirm, enabled = confirmEnabled) { Text(confirmLabel) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** TimePicker in its own dialog, wide enough for the clock face on a 360dp screen. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TimePickerDialogBox(state: TimePickerState, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(0.92f),
+            shape = RoundedCornerShape(20.dp),
+            color = CardCream,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Hairline),
+        ) {
+            Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                TimePicker(state)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onDismiss) { Text("Batal") }
+                    TextButton(onConfirm) { Text("OK") }
+                }
+            }
         }
     }
 }
@@ -150,7 +246,7 @@ fun dueLabel(ms: Long): String {
     val d = daysUntil(ms)
     return when {
         d < 0 -> "Dah lewat ${-d} hari"
-        d == 0L -> "Hari ni!"
+        d == 0L -> "Hari ni"
         d < 60 -> "Lagi $d hari"
         else -> "Lagi ${d / 30} bulan"
     }

@@ -11,7 +11,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -67,27 +70,35 @@ fun SightingDialog(
         if (uri != null) scope.launch { vm.storePhoto(uri)?.let { photo = it } }
     }
 
-    Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.92f).clip(RoundedCornerShape(20.dp)).background(Cream)) {
-            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (initial == null) "Log Sighting" else "Betulkan Sighting", fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f))
+    Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Column(Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.92f).windowInsetsPadding(WindowInsets.systemBars).imePadding().clip(RoundedCornerShape(20.dp)).background(Cream)) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (initial == null) "Log Sighting" else "Betulkan Sighting", fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.weight(1f))
                 IconButton(onDismiss) { Icon(Icons.Default.Close, "Tutup") }
             }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (strays.isEmpty()) Text("Tambah kucing jalanan dulu ya.", fontSize = 12.sp, color = Orange)
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (strays.isEmpty()) Text("Tambah kucing jalanan dulu ya.", fontSize = 12.sp, color = TextOrange)
                 else Box {
                     OutlinedButton({ catMenu = true }, Modifier.fillMaxWidth()) {
                         Text(strays.firstOrNull { it.id == catId }?.name ?: "Pilih kucing", Modifier.weight(1f))
-                        Text("▾")
+                        Icon(Icons.Default.ArrowDropDown, null, tint = TextMuted)
                     }
                     DropdownMenu(catMenu, { catMenu = false }) {
                         strays.forEach { s -> DropdownMenuItem({ Text(s.name) }, { catId = s.id; catMenu = false }) }
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ pickDate = true }, shape = RoundedCornerShape(12.dp)) { Text("📅 " + fmtDate(time), fontSize = 12.sp) }
-                    OutlinedButton({ pickTime = true }, shape = RoundedCornerShape(12.dp)) { Text("🕒 " + fmtTime(time), fontSize = 12.sp) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton({ pickDate = true }, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp)) {
+                        Icon(Icons.Filled.CalendarMonth, null, Modifier.size(16.dp), tint = TextMuted)
+                        Spacer(Modifier.width(8.dp))
+                        Text(fmtDate(time), fontSize = 13.sp)
+                    }
+                    OutlinedButton({ pickTime = true }, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp)) {
+                        Icon(Icons.Filled.Schedule, null, Modifier.size(16.dp), tint = TextMuted)
+                        Spacer(Modifier.width(8.dp))
+                        Text(fmtTime(time), fontSize = 13.sp)
+                    }
                 }
 
                 LocationField(
@@ -100,7 +111,7 @@ fun SightingDialog(
                 Box {
                     OutlinedButton({ spotMenu = true }, Modifier.fillMaxWidth()) {
                         Text(spots.firstOrNull { it.id == spotId }?.name ?: "Kait dengan spot (pilihan)", Modifier.weight(1f))
-                        Text("▾")
+                        Icon(Icons.Default.ArrowDropDown, null, tint = TextMuted)
                     }
                     DropdownMenu(spotMenu, { spotMenu = false }) {
                         DropdownMenuItem({ Text("Tiada spot") }, { spotId = null; spotMenu = false })
@@ -111,11 +122,11 @@ fun SightingDialog(
                 }
 
                 SectionTitle("Selera makan")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     appetites.forEach { a -> FilterChip(appetite == a, { appetite = if (appetite == a) "" else a }, label = { Text(a) }) }
                 }
                 SectionTitle("Tingkah laku")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     behaviours.forEach { b -> FilterChip(behaviour == b, { behaviour = if (behaviour == b) "" else b }, label = { Text(b) }) }
                 }
                 OutlinedTextField(health, { health = it }, label = { Text("Kebimbangan kesihatan (pilihan)") }, modifier = Modifier.fillMaxWidth(), minLines = 1, maxLines = 3)
@@ -126,15 +137,15 @@ fun SightingDialog(
                         picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }, Alignment.Center) {
                         if (photo != null) AsyncImage(File(photo!!), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        else Icon(Icons.Default.Add, "Gambar (pilihan)", tint = Orange)
+                        else Icon(Icons.Default.Add, "Gambar (pilihan)", tint = TextOrange)
                     }
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(12.dp))
                     Text(if (photo == null) "Tambah gambar (pilihan)" else "Gambar dah dipilih", fontSize = 12.sp)
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
             }
-            Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onDismiss, Modifier.weight(1f)) { Text("Batal") }
+            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onDismiss, Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Batal") }
                 Button(
                     {
                         catId?.let { id ->
@@ -147,11 +158,11 @@ fun SightingDialog(
                         }
                         onDismiss()
                     },
-                    Modifier.weight(1.4f).height(48.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Teal),
+                    Modifier.weight(1.4f).heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ActionTeal),
                     enabled = catId != null,
-                ) { Text("Simpan", fontWeight = FontWeight.Bold) }
+                ) { Text("Simpan", fontWeight = FontWeight.SemiBold) }
             }
         }
     }
@@ -177,18 +188,15 @@ fun SightingDialog(
     if (pickTime) {
         val lt = java.time.Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).toLocalTime()
         val tp = rememberTimePickerState(initialHour = lt.hour, initialMinute = lt.minute, is24Hour = true)
-        AlertDialog(
-            onDismissRequest = { pickTime = false },
-            confirmButton = {
-                TextButton({
-                    val zone = ZoneId.systemDefault()
-                    val ld = java.time.Instant.ofEpochMilli(time).atZone(zone).toLocalDate()
-                    time = java.time.LocalDateTime.of(ld, java.time.LocalTime.of(tp.hour, tp.minute)).atZone(zone).toInstant().toEpochMilli()
-                    pickTime = false
-                }) { Text("OK") }
+        TimePickerDialogBox(
+            state = tp,
+            onDismiss = { pickTime = false },
+            onConfirm = {
+                val zone = ZoneId.systemDefault()
+                val ld = java.time.Instant.ofEpochMilli(time).atZone(zone).toLocalDate()
+                time = java.time.LocalDateTime.of(ld, java.time.LocalTime.of(tp.hour, tp.minute)).atZone(zone).toInstant().toEpochMilli()
+                pickTime = false
             },
-            dismissButton = { TextButton({ pickTime = false }) { Text("Batal") } },
-            text = { TimePicker(tp) },
         )
     }
 }
