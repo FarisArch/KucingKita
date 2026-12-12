@@ -1,8 +1,10 @@
 package com.kucingkita.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -14,7 +16,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -30,57 +34,65 @@ fun StrayAvatar(s: StrayCat, size: Int) {
     Box(Modifier.size(size.dp).clip(RoundedCornerShape((size / 3).dp)).background(TealLight), Alignment.Center) {
         val p = s.photoPath
         if (p != null) AsyncImage(File(p), s.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else Text(s.name.take(1).uppercase(), fontSize = (size / 2.4).sp, fontWeight = FontWeight.Bold, color = Teal)
+        else Text(s.name.take(1).uppercase(), fontSize = (size / 2.4).sp, fontWeight = FontWeight.SemiBold, color = TextTeal)
     }
 }
 
 @Composable
-fun StrayBadge(text: String, color: Color = Teal, bg: Color = TealLight) = Text(
+fun StrayBadge(text: String, color: Color = TextTeal, bg: Color = TealLight) = Text(
     text, fontSize = 11.sp, color = color,
-    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(bg).padding(horizontal = 8.dp, vertical = 3.dp),
+    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(bg).padding(horizontal = 8.dp, vertical = 3.dp),
 )
 
 @Composable
-fun StatTile(value: String, label: String, tint: Color = Teal) {
+fun StatTile(value: String, label: String, tint: Color = ActionTeal) {
     Column(
-        Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(RoundedCornerShape(14.dp)).background(CardCream).padding(vertical = 10.dp, horizontal = 6.dp),
+        Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(RoundedCornerShape(12.dp))
+            .background(CardCream).border(1.dp, Hairline, RoundedCornerShape(12.dp))
+            .padding(vertical = 12.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(value, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = tint)
-        Text(label, fontSize = 11.sp, textAlign = TextAlign.Center, color = Brown, lineHeight = 12.sp)
+        Text(value, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = tint, style = TabularNums)
+        Text(label, fontSize = 11.sp, textAlign = TextAlign.Center, color = TextMuted, lineHeight = 14.sp)
     }
 }
 
 @Composable
 fun FilterPill(text: String, selected: Boolean, onClick: () -> Unit) {
-    Text(
-        text, fontSize = 12.sp,
-        color = if (selected) Color.White else Brown,
-        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-        modifier = Modifier.clip(RoundedCornerShape(20.dp))
+    Box(
+        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
             .background(if (selected) ActionTeal else CardCream)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 14.dp),
-    )
-}
-
-@Composable
-fun ActionChip(text: String, icon: String, onClick: () -> Unit, container: Color = Peach, content: Color = Brown) {
-    Row(
-        Modifier.clip(RoundedCornerShape(12.dp)).background(container).heightIn(min = 48.dp).clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .border(1.dp, if (selected) ActionTeal else Hairline, RoundedCornerShape(10.dp))
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(icon, fontSize = 14.sp)
-        Spacer(Modifier.width(5.dp))
-        Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = content, maxLines = 1)
+        Text(
+            text, fontSize = 13.sp,
+            color = if (selected) Color.White else Brown,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        )
     }
 }
 
 @Composable
-fun SimpleProgress(fraction: Float, tint: Color = Teal) {
-    Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(6.dp)).background(Peach)) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(6.dp)).background(tint))
+fun ActionChip(text: String, icon: ImageVector, onClick: () -> Unit, container: Color = Peach, content: Color = Brown) {
+    Row(
+        Modifier.clip(RoundedCornerShape(10.dp)).background(container).heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = content, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = content, maxLines = 1)
+    }
+}
+
+@Composable
+fun SimpleProgress(fraction: Float, tint: Color = ActionTeal) {
+    Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Peach)) {
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(tint))
     }
 }
 
@@ -129,11 +141,11 @@ fun sexSymbol(sex: Int): String = when (sex) {
 }
 
 fun tnrColors(status: Int): Pair<Color, Color> = when (status) {
-    Tnr.DAH_NEUTER -> Teal to TealLight
-    Tnr.PEMULIHAN -> Color(0xFFB8860B) to Color(0xFFFDF3D5)
-    Tnr.DAH_PLAN -> Orange to Peach
-    Tnr.BELUM -> Color(0xFFC0392B) to Color(0xFFFBE0DC)
-    else -> Brown to Color(0xFFEFE6DC)
+    Tnr.DAH_NEUTER -> TextTeal to TealLight
+    Tnr.PEMULIHAN -> RecoveryText to RecoveryBg
+    Tnr.DAH_PLAN -> TextOrange to Peach
+    Tnr.BELUM -> LateText to LateBg
+    else -> TextMuted to Color(0xFFEFE6DC)
 }
 
 fun distText(meters: Double): String =
@@ -141,11 +153,11 @@ fun distText(meters: Double): String =
 
 @Composable
 fun RowItem(title: String, main: String, note: String, onDelete: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 11.sp, color = Teal)
+            Text(title, fontSize = 11.sp, color = TextTeal)
             Text(main, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            if (note.isNotBlank()) Text(note, fontSize = 12.sp)
+            if (note.isNotBlank()) Text(note, fontSize = 12.sp, color = TextMuted)
         }
         if (onDelete != null) IconButton(onDelete) { Icon(Icons.Default.Close, "Padam", modifier = Modifier.size(16.dp)) }
     }
@@ -153,9 +165,8 @@ fun RowItem(title: String, main: String, note: String, onDelete: (() -> Unit)? =
 
 @Composable
 fun InfoRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        Text(label, Modifier.weight(1f), fontSize = 13.sp)
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Text(label, Modifier.weight(1f), fontSize = 13.sp, color = TextMuted)
         Text(value, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
-

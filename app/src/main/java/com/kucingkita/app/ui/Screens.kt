@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -20,11 +21,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -112,19 +113,21 @@ fun OwnedHome(vm: AppViewModel, go: (String) -> Unit) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Box(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                .background(Brush.horizontalGradient(listOf(Peach, Color(0xFFF9C98E)))).padding(20.dp),
+                .background(Peach).border(1.dp, Hairline, RoundedCornerShape(20.dp)).padding(20.dp),
         ) {
-            Text("Jaga kucing korang,\nmakin senang \uD83D\uDC3E", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 28.sp)
-            Icon(Icons.Filled.Pets, null, tint = Orange.copy(alpha = 0.35f), modifier = Modifier.size(80.dp).align(Alignment.CenterEnd))
+            Column {
+                Text("Jaga kucing korang,\nmakin senang", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, lineHeight = 26.sp)
+                Text("Rekod makan, berat dan vet dalam satu tempat.", fontSize = 13.sp, color = TextMuted, modifier = Modifier.padding(top = 4.dp))
+            }
         }
         SectionTitle("Kucingku", "Semua") { go("cats") }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
             cats.forEach { c ->
                 val isSel = c.id == sel?.id
                 Column(
-                    Modifier.width(88.dp).clip(RoundedCornerShape(18.dp)).background(if (isSel) Peach else Color.White)
-                        .border(if (isSel) 2.dp else 0.dp, if (isSel) Orange else Color.Transparent, RoundedCornerShape(18.dp))
-                        .clickable { vm.select(c.id) }.padding(10.dp),
+                    Modifier.width(88.dp).clip(RoundedCornerShape(16.dp)).background(if (isSel) Peach else CardCream)
+                        .border(1.dp, if (isSel) ActionOrange else Hairline, RoundedCornerShape(16.dp))
+                        .clickable { vm.select(c.id) }.padding(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Avatar(c, 56)
@@ -135,14 +138,14 @@ fun OwnedHome(vm: AppViewModel, go: (String) -> Unit) {
                 }
             }
             Column(
-                Modifier.width(88.dp).clip(RoundedCornerShape(18.dp)).background(Peach).clickable { adding = true }.padding(10.dp),
+                Modifier.width(88.dp).clip(RoundedCornerShape(16.dp)).background(Peach).clickable { adding = true }.padding(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.size(56.dp), Alignment.Center) { Icon(Icons.Default.Add, null, tint = Orange, modifier = Modifier.size(32.dp)) }
+                Box(Modifier.size(56.dp), Alignment.Center) { Icon(Icons.Default.Add, null, tint = ActionOrange, modifier = Modifier.size(32.dp)) }
                 Text("Tambah", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         val c = sel
         if (c == null) NoCat(vm) else {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -166,9 +169,9 @@ fun OwnedHome(vm: AppViewModel, go: (String) -> Unit) {
 private fun Tile(icon: ImageVector, title: String, sub: String, modifier: Modifier, onClick: () -> Unit) {
     Card2(modifier, TealLight, onClick) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, null, tint = Teal, modifier = Modifier.size(30.dp))
-            Text(title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
-            Text(sub, fontSize = 12.sp)
+            Icon(icon, null, tint = ActionTeal, modifier = Modifier.size(28.dp))
+            Text(title, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+            Text(sub, fontSize = 12.sp, color = TextMuted)
         }
     }
 }
@@ -182,15 +185,15 @@ fun CatsScreen(vm: AppViewModel, onOpen: (Long) -> Unit) {
     Column {
         TopBar("Kucing Aku", null)
         Box(Modifier.padding(horizontal = 16.dp)) { PrimaryButton("Tambah Kucing", { Icon(Icons.Default.Add, null) }) { adding = true } }
-        if (cats.isEmpty()) Empty("Sunyi je kat sini. Tambah kucing pertama kau! \uD83D\uDC31") else LazyColumn(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (cats.isEmpty()) Empty("Sunyi je kat sini. Tambah kucing pertama kau.") else LazyColumn(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(cats, key = { it.id }) { c ->
                 Card2(Modifier.fillMaxWidth(), onClick = { onOpen(c.id) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Avatar(c, 52); Spacer(Modifier.width(12.dp))
                         Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) { Text(c.name, fontWeight = FontWeight.Bold); Spacer(Modifier.width(6.dp)); GenderMark(c.gender) }
+                            Row(verticalAlignment = Alignment.CenterVertically) { Text(c.name, fontWeight = FontWeight.SemiBold); Spacer(Modifier.width(6.dp)); GenderMark(c.gender) }
                             val info = listOfNotNull(c.birthDateMillis?.let(::ageText), c.breed.ifBlank { null }).joinToString(" · ")
-                            if (info.isNotBlank()) Text(info, fontSize = 13.sp)
+                            if (info.isNotBlank()) Text(info, fontSize = 13.sp, color = TextMuted)
                         }
                     }
                 }
@@ -222,7 +225,7 @@ fun CatDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit) 
                 Avatar(c, 84); Spacer(Modifier.width(14.dp))
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(c.name, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold); Spacer(Modifier.width(6.dp)); GenderMark(c.gender)
+                        Text(c.name, fontSize = 22.sp, fontWeight = FontWeight.SemiBold); Spacer(Modifier.width(6.dp)); GenderMark(c.gender)
                     }
                     c.birthDateMillis?.let { Text(ageText(it)) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
@@ -232,12 +235,12 @@ fun CatDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit) 
                 }
             }
         }
-        TabRow(tab, containerColor = Color.Transparent, contentColor = Orange, modifier = Modifier.padding(top = 12.dp)) {
+        TabRow(tab, containerColor = Color.Transparent, contentColor = ActionOrange, modifier = Modifier.padding(top = 12.dp)) {
             listOf("Ringkasan", "Rekod", "Peringatan").forEachIndexed { i, t ->
                 Tab(tab == i, { tab = i }, text = { Text(t) })
             }
         }
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when (tab) {
                 0 -> {
                     Card2(Modifier.fillMaxWidth()) { InfoRow("Status neuter", Neuter.label(c.neuterStatus)) }
@@ -250,8 +253,8 @@ fun CatDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit) 
                 }
                 1 -> {
                     if (feed.isEmpty() && weights.isEmpty()) Empty("Belum ada rekod lagi.")
-                    weights.reversed().forEach { Card2(Modifier.fillMaxWidth()) { Text("⚖️ %.2f kg · ${fmtDate(it.timeMillis)}".format(it.kg)) } }
-                    feed.forEach { Card2(Modifier.fillMaxWidth()) { Text("\uD83C\uDF7D️ ${it.food}${it.amountGrams?.let { g -> " · $g g" } ?: ""} · ${fmtDateTime(it.timeMillis)}") } }
+                    weights.reversed().forEach { Card2(Modifier.fillMaxWidth()) { Text("Berat %.2f kg · ${fmtDate(it.timeMillis)}".format(it.kg)) } }
+                    feed.forEach { Card2(Modifier.fillMaxWidth()) { Text("Makan: ${it.food}${it.amountGrams?.let { g -> " · $g g" } ?: ""} · ${fmtDateTime(it.timeMillis)}") } }
                 }
                 else -> {
                     if (vets.isEmpty()) Empty("Takde peringatan lagi.")
@@ -279,10 +282,10 @@ private fun Chip(text: String) = Text(
 @Composable
 private fun SummaryRow(icon: ImageVector, title: String, sub: String, onClick: () -> Unit) = Card2(Modifier.fillMaxWidth(), onClick = onClick) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Peach), Alignment.Center) { Icon(icon, null, tint = Orange) }
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Peach), Alignment.Center) { Icon(icon, null, tint = TextOrange) }
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) { Text(title, fontWeight = FontWeight.Bold); Text(sub, fontSize = 13.sp) }
-        Icon(Icons.Default.ChevronRight, null)
+        Column(Modifier.weight(1f)) { Text(title, fontWeight = FontWeight.SemiBold); Text(sub, fontSize = 13.sp, color = TextMuted) }
+        Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
     }
 }
 
@@ -303,20 +306,20 @@ fun FeedingScreen(vm: AppViewModel, onBack: () -> Unit) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             SectionTitle("Waktu Makan")
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (schedules.isEmpty()) Text("Belum ada jadual. Set masa makan, nanti kami ingatkan \uD83C\uDF7D️", fontSize = 13.sp)
+                if (schedules.isEmpty()) Text("Belum ada jadual. Set masa makan, nanti kami ingatkan.", fontSize = 13.sp, color = TextMuted)
                 schedules.forEach { s ->
                     Card2(Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Peach), Alignment.Center) { Icon(Icons.Filled.Restaurant, null, tint = Orange) }
+                            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Peach), Alignment.Center) { Icon(Icons.Filled.Restaurant, null, tint = TextOrange) }
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("%02d:%02d".format(s.hour, s.minute), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                Text(s.label + (s.grams?.let { " · ±$it g" } ?: ""), fontSize = 13.sp)
+                                Text("%02d:%02d".format(s.hour, s.minute), fontWeight = FontWeight.SemiBold, fontSize = 18.sp, style = TabularNums)
+                                Text(s.label + (s.grams?.let { " · ±$it g" } ?: ""), fontSize = 13.sp, color = TextMuted)
                             }
                             IconButton({ vm.add(FeedingLog(catId = c.id, timeMillis = System.currentTimeMillis(), food = s.label, amountGrams = s.grams)) }) {
-                                Icon(Icons.Default.CheckCircle, "Dah bagi makan", tint = Teal)
+                                Icon(Icons.Default.CheckCircle, "Dah bagi makan", tint = ActionTeal)
                             }
-                            Switch(s.enabled, { vm.toggle(s, it) }, colors = SwitchDefaults.colors(checkedTrackColor = Orange))
+                            Switch(s.enabled, { vm.toggle(s, it) }, colors = SwitchDefaults.colors(checkedTrackColor = ActionTeal))
                             IconButton({ vm.remove(s) }) { Icon(Icons.Default.Delete, "Padam") }
                         }
                     }
@@ -326,18 +329,18 @@ fun FeedingScreen(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Log Makan", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("Log Makan", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 TextButton({ addLog = true }) { Icon(Icons.Default.Add, null); Text("Catat") }
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 24.dp)) {
-                if (logs.isEmpty()) Text("Belum ada log. Tekan ✔ atau Catat lepas bagi makan.", fontSize = 13.sp)
+                if (logs.isEmpty()) Text("Belum ada log. Tekan butang tanda atau Catat lepas bagi makan.", fontSize = 13.sp, color = TextMuted)
                 logs.take(40).forEach { f ->
                     Card2(Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.CheckCircle, null, tint = Teal); Spacer(Modifier.width(10.dp))
+                            Icon(Icons.Default.CheckCircle, null, tint = ActionTeal); Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(f.food + (f.amountGrams?.let { " · $it g" } ?: ""), fontWeight = FontWeight.SemiBold)
-                                Text(fmtDateTime(f.timeMillis), fontSize = 13.sp)
+                                Text(fmtDateTime(f.timeMillis), fontSize = 13.sp, color = TextMuted)
                             }
                             IconButton({ vm.remove(f) }) { Icon(Icons.Default.Delete, "Padam") }
                         }
@@ -368,25 +371,25 @@ fun WeightScreen(vm: AppViewModel, onBack: () -> Unit) {
         CatSwitcher(vm)
         if (c == null) { NoCat(vm); return@Column }
         Card2(Modifier.padding(16.dp).fillMaxWidth()) {
-            Text("Berat Terkini", fontSize = 13.sp)
-            Text(items.lastOrNull()?.let { "%.1f kg".format(it.kg) } ?: "-", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Berat Terkini", fontSize = 13.sp, color = TextMuted)
+            Text(items.lastOrNull()?.let { "%.1f kg".format(it.kg) } ?: "-", fontSize = 28.sp, fontWeight = FontWeight.SemiBold, style = TabularNums)
             if (items.size >= 2) {
                 val d = items.last().kg - items[items.size - 2].kg
-                Text("${if (d >= 0) "↑ +" else "↓ "}${"%.1f".format(d)} kg dari timbangan lepas", color = if (d >= 0) Teal else Color(0xFFC0392B), fontSize = 13.sp)
-                WeightChart(items.map { it.kg }, Modifier.fillMaxWidth().height(150.dp).padding(top = 12.dp))
+                Text("${if (d >= 0) "↑ +" else "↓ "}${"%.1f".format(d)} kg dari timbangan lepas", color = if (d >= 0) TextTeal else LateText, fontSize = 13.sp)
+                WeightChart(items.map { it.kg }, Modifier.fillMaxWidth().height(152.dp).padding(top = 12.dp))
             }
         }
         Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Sejarah Berat", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("Sejarah Berat", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             TextButton({ dialog = true }) { Icon(Icons.Default.Add, null); Text("Tambah") }
         }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (items.isEmpty()) Text("Belum timbang lagi. Jom catat yang pertama!", fontSize = 13.sp)
+            if (items.isEmpty()) Text("Belum timbang lagi. Jom catat yang pertama.", fontSize = 13.sp, color = TextMuted)
             items.reversed().forEach { w ->
                 Card2(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(fmtDate(w.timeMillis), Modifier.weight(1f))
-                        Text("%.2f kg".format(w.kg), fontWeight = FontWeight.SemiBold)
+                        Text("%.1f kg".format(w.kg), fontWeight = FontWeight.SemiBold, style = TabularNums)
                         IconButton({ vm.remove(w) }) { Icon(Icons.Default.Delete, "Padam") }
                     }
                 }
@@ -401,13 +404,18 @@ fun WeightScreen(vm: AppViewModel, onBack: () -> Unit) {
 
 @Composable
 fun WeightChart(values: List<Double>, modifier: Modifier = Modifier) {
+    if (values.size < 2) return
     Canvas(modifier) {
+        repeat(3) { i ->
+            val y = size.height * i / 2f
+            drawLine(Hairline, Offset(0f, y), Offset(size.width, y), 1f)
+        }
         val lo = values.min(); val hi = values.max()
         val span = (hi - lo).takeIf { it > 0.0 } ?: 1.0
         val pts = values.mapIndexed { i, v -> Offset(size.width * i / (values.size - 1), (size.height * (1 - (v - lo) / span)).toFloat()) }
         val path = Path().apply { moveTo(pts[0].x, pts[0].y); pts.drop(1).forEach { lineTo(it.x, it.y) } }
-        drawPath(path, Orange, style = Stroke(width = 5f))
-        pts.forEach { drawCircle(Orange, 8f, it) }
+        drawPath(path, ActionTeal, style = Stroke(width = 4f))
+        pts.forEach { drawCircle(ActionTeal, 5f, it) }
     }
 }
 
@@ -426,37 +434,38 @@ fun VetScreen(vm: AppViewModel, onBack: (() -> Unit)?, onFeeding: (() -> Unit)? 
         }
         CatSwitcher(vm)
         if (c == null) { NoCat(vm); return@Column }
-        Row(Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Peach).padding(4.dp)) {
+        Row(Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Peach).padding(4.dp)) {
             listOf("Akan Datang", "Dah Siap").forEachIndexed { i, t ->
                 Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (tab == i) Color.White else Color.Transparent)
-                        .clickable { tab = i }.padding(10.dp),
+                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(8.dp))
+                        .background(if (tab == i) CardCream else Color.Transparent)
+                        .selectable(selected = tab == i, role = Role.Tab) { tab = i },
                     Alignment.Center,
-                ) { Text(t, fontWeight = if (tab == i) FontWeight.Bold else FontWeight.Normal, color = if (tab == i) Orange else Brown) }
+                ) { Text(t, fontSize = 13.sp, fontWeight = if (tab == i) FontWeight.SemiBold else FontWeight.Normal, color = if (tab == i) ActionOrange else Brown) }
             }
         }
         val list = if (tab == 0) items.filter { !it.done && it.nextDueMillis != null }.sortedBy { it.nextDueMillis }
         else items.filter { it.done || it.nextDueMillis == null }
-        LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (list.isEmpty()) item { Empty(if (tab == 0) "Takde peringatan lagi. Rilek je \uD83D\uDE0C" else "Belum ada yang siap lagi.") }
+        LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (list.isEmpty()) item { Empty(if (tab == 0) "Takde peringatan lagi. Rilek je." else "Belum ada yang siap lagi.") }
             items(list, key = { it.id }) { v ->
                 Card2(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Peach), Alignment.Center) { Icon(Icons.Filled.Vaccines, null, tint = Orange) }
+                        Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Peach), Alignment.Center) { Icon(Icons.Filled.Vaccines, null, tint = TextOrange) }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(v.title, fontWeight = FontWeight.Bold)
-                            Text(fmtDate(v.nextDueMillis ?: v.dateMillis), fontSize = 13.sp)
-                            if (v.notes.isNotBlank()) Text(v.notes, fontSize = 12.sp)
+                            Text(v.title, fontWeight = FontWeight.SemiBold)
+                            Text(fmtDate(v.nextDueMillis ?: v.dateMillis), fontSize = 13.sp, color = TextMuted)
+                            if (v.notes.isNotBlank()) Text(v.notes, fontSize = 12.sp, color = TextMuted)
                             val due = v.nextDueMillis
                             if (!v.done && due != null) {
                                 val late = daysUntil(due) < 0
-                                Text(dueLabel(due), fontSize = 12.sp, color = if (late) Color(0xFFC0392B) else Teal,
-                                    modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).background(if (late) Color(0xFFFBE0DC) else TealLight).padding(horizontal = 8.dp, vertical = 2.dp))
+                                Text(dueLabel(due), fontSize = 12.sp, color = if (late) LateText else TextTeal,
+                                    modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(6.dp)).background(if (late) LateBg else TealLight).padding(horizontal = 8.dp, vertical = 3.dp))
                             }
                         }
                         if (v.nextDueMillis != null) IconButton({ vm.setDone(v, !v.done) }) {
-                            Icon(if (v.done) Icons.AutoMirrored.Filled.Undo else Icons.Default.CheckCircle, if (v.done) "Buka balik" else "Tandakan siap", tint = Teal)
+                            Icon(if (v.done) Icons.AutoMirrored.Filled.Undo else Icons.Default.CheckCircle, if (v.done) "Buka balik" else "Tandakan siap", tint = ActionTeal)
                         }
                         IconButton({ vm.remove(v) }) { Icon(Icons.Default.Delete, "Padam") }
                     }
@@ -477,23 +486,23 @@ fun ProfileScreen(vm: AppViewModel) {
     val notSeenDays by vm.notSeenDays.collectAsStateWithLifecycle(14)
     Column {
         TopBar("Profil", null)
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Card2(Modifier.fillMaxWidth()) {
-                Text("KucingKita v${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.Bold)
-                Text("Semua data duduk dalam phone kau je. Takde server, takde stalking \uD83D\uDE0E", fontSize = 13.sp)
+                Text("KucingKita v${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.SemiBold)
+                Text("Semua data duduk dalam phone kau je. Takde server, takde stalking.", fontSize = 13.sp, color = TextMuted)
             }
             if (mode == Mode.STRAY) {
                 Card2(Modifier.fillMaxWidth()) {
-                    Text("Tetapan kucing jalanan", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text("Anggap \"dah lama tak nampak\" selepas:", fontSize = 12.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
+                    Text("Tetapan kucing jalanan", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text("Anggap \"dah lama tak nampak\" selepas:", fontSize = 12.sp, color = TextMuted)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                         listOf(7, 14, 30).forEach { d ->
                             FilterPill("$d hari", notSeenDays == d) { vm.setNotSeenDays(d) }
                         }
                     }
                 }
                 Card2(Modifier.fillMaxWidth(), TealLight) {
-                    Text("Privasi & peta", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("Privasi & peta", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     Text(
                         "• GPS dibaca sekali je bila kau tekan butang — tiada tracking di belakang.\n" +
                             "• Lokasi kucing disimpan dalam phone, tak dihantar ke server mana-mana.\n" +

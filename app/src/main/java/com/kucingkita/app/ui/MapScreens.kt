@@ -4,7 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Navigation
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -94,23 +98,23 @@ fun MapScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
             Card2(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(p.name, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(p.name, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                         Text(
                             if (cats.isEmpty()) "Tiada kucing dikaitkan" else cats.joinToString(", ") { it.name },
                             fontSize = 12.sp,
                         )
                         Text(
                             lastFed?.let { "Terakhir bagi makan: ${fmtDateTime(it.timeMillis)}" } ?: "Belum ada rekod makan",
-                            fontSize = 11.sp, color = if (lastFed != null) Teal else Orange,
+                            fontSize = 11.sp, color = if (lastFed != null) TextTeal else TextOrange,
                         )
                     }
                     IconButton({ selectedPoint = null }) { Icon(Icons.Default.Close, "Tutup") }
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
-                    if (!p.archived) ActionChip("Log Makan", "🍚", { feed = true }, Orange, Color.White)
-                    ActionChip("Sighting", "👀", { sighting = true }, TealLight, Teal)
-                    if (p.lat != null && p.lon != null) ActionChip("Navigasi", "🧭", { openInMaps(ctx, p.lat!!, p.lon!!, p.name) })
-                    ActionChip("Butiran", "›", { vm.selectSpot(p.id); go("spot") })
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                    if (!p.archived) ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, ActionOrange, Color.White)
+                    ActionChip("Sighting", Icons.Filled.Visibility, { sighting = true }, TealLight, TextTeal)
+                    if (p.lat != null && p.lon != null) ActionChip("Navigasi", Icons.Filled.Navigation, { openInMaps(ctx, p.lat!!, p.lon!!, p.name) })
+                    ActionChip("Butiran", Icons.Filled.ChevronRight, { vm.selectSpot(p.id); go("spot") })
                 }
             }
         }
@@ -119,10 +123,10 @@ fun MapScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
             Card2(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(cat?.name ?: "Kucing", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text(fmtDateTime(g.timeMillis), fontSize = 12.sp)
-                        locationDescription(g.locationSource, g.accuracy)?.let { Text(it, fontSize = 12.sp) }
-                        Text(listOfNotNull(g.appetite.takeIf { it.isNotBlank() }, g.behaviour.takeIf { it.isNotBlank() }).joinToString(" · "), fontSize = 11.sp, color = Teal)
+                        Text(cat?.name ?: "Kucing", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                        Text(fmtDateTime(g.timeMillis), fontSize = 12.sp, color = TextMuted)
+                        locationDescription(g.locationSource, g.accuracy)?.let { Text(it, fontSize = 12.sp, color = TextMuted) }
+                        Text(listOfNotNull(g.appetite.takeIf { it.isNotBlank() }, g.behaviour.takeIf { it.isNotBlank() }).joinToString(" · "), fontSize = 11.sp, color = TextTeal)
                     }
                     IconButton({ selectedPoint = null }) { Icon(Icons.Default.Close, "Tutup") }
                 }

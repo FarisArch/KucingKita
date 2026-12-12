@@ -57,45 +57,45 @@ fun SpotListScreen(vm: AppViewModel, go: (String) -> Unit) {
             OutlinedButton({ go("map") }) { Text("Peta") }
         }
         OutlinedTextField(
-            query, { query = it }, placeholder = { Text("Cari spot...", fontSize = 13.sp) },
+            query, { query = it }, placeholder = { Text("Cari spot", fontSize = 13.sp) },
             leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(16.dp, 10.dp),
-            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp, 12.dp),
+            shape = RoundedCornerShape(12.dp),
         )
         Row(Modifier.padding(horizontal = 16.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterPill("Semua (${spots.size})", filter == 0) { filter = 0 }
             FilterPill("Aktif (${spots.count { !it.archived }})", filter == 1) { filter = 1 }
             FilterPill("Tidak aktif (${spots.count { it.archived }})", filter == 2) { filter = 2 }
         }
-        if (filtered.isEmpty()) Empty("Belum ada spot ni. Spot = tempat kau selalu bagi makan 🍽️")
-        else LazyColumn(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (filtered.isEmpty()) Empty("Belum ada spot ni. Spot = tempat kau selalu bagi makan.")
+        else LazyColumn(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(filtered, key = { it.id }) { p ->
                 val cats = catsAtSpot(catSpots, strays, p.id)
                 val fed = dailyFeeding.bySpot[p.id]
                 Card2(Modifier.fillMaxWidth(), onClick = { vm.selectSpot(p.id); go("spot") }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(Peach), Alignment.Center) {
+                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(Peach), Alignment.Center) {
                             val ph = p.photoPath
                             if (ph != null) AsyncImage(File(ph), p.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                            else Icon(Icons.Filled.Place, null, tint = Orange)
+                            else Icon(Icons.Filled.Place, null, tint = TextOrange)
                         }
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(p.name, fontWeight = FontWeight.Bold)
+                            Text(p.name, fontWeight = FontWeight.SemiBold)
                             Text(
                                 listOfNotNull(
                                     if (cats.isEmpty()) null else "${cats.size} kucing",
                                     p.area.takeIf { it.isNotBlank() },
                                 ).joinToString(" · ").ifBlank { "Tiada koordinat" },
-                                fontSize = 12.sp,
+                                fontSize = 12.sp, color = TextMuted,
                             )
                         }
-                        if (p.archived) StrayBadge("Arkib", Brown, Color(0xFFEFE6DC))
+                        if (p.archived) StrayBadge("Arkib", TextMuted, Color(0xFFEFE6DC))
                     }
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (fed != null) StrayBadge("✓ Diberi makan hari ini, ${fmtTime(fed.timeMillis)}")
-                        else StrayBadge("Belum bagi makan", Orange, Peach)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (fed != null) StrayBadge("Diberi makan hari ini, ${fmtTime(fed.timeMillis)}")
+                        else StrayBadge("Belum bagi makan", TextOrange, Peach)
                         Spacer(Modifier.weight(1f))
                         cats.take(4).forEach { c -> StrayAvatar(c, 22) }
                     }
@@ -144,21 +144,21 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
             }
         }
         if (p == null) Empty("Rekod spot makan tak dijumpai.") else Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(18.dp)).background(Peach), Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(152.dp).clip(RoundedCornerShape(16.dp)).background(Peach), Alignment.Center) {
                 val ph = p.photoPath
                 if (ph != null) AsyncImage(File(ph), p.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                else Icon(Icons.Filled.Place, null, tint = Orange, modifier = Modifier.size(56.dp))
+                else Icon(Icons.Filled.Place, null, tint = TextOrange, modifier = Modifier.size(56.dp))
                 if (p.archived) Text(
-                    "ARKIB", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                    "Arkib", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White,
                     modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
-                        .clip(RoundedCornerShape(8.dp)).background(Brown).padding(horizontal = 8.dp, vertical = 3.dp),
+                        .clip(RoundedCornerShape(6.dp)).background(Brown).padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
             if (p.area.isNotBlank() || p.lat == null) Text(
                 p.area.ifBlank { "Tiada keterangan lokasi" }, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp),
             )
-            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(coordsText(p.lat, p.lon), fontSize = 12.sp, color = Teal, modifier = Modifier.weight(1f))
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(coordsText(p.lat, p.lon), fontSize = 12.sp, color = TextTeal, modifier = Modifier.weight(1f))
                 if (p.lat != null && p.lon != null) {
                     TextButton({ openInMaps(ctx, p.lat!!, p.lon!!, p.name) }) { Text("Buka peta", fontSize = 12.sp) }
                     TextButton({
@@ -168,16 +168,16 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
                     }) { Text("Salin", fontSize = 12.sp) }
                 }
             }
-            locationDescription(p.locationSource, p.accuracy)?.let { Text(it, fontSize = 12.sp, color = Brown) }
-            if (p.notes.isNotBlank()) Card2(Modifier.fillMaxWidth().padding(top = 6.dp), TealLight) {
+            locationDescription(p.locationSource, p.accuracy)?.let { Text(it, fontSize = 12.sp, color = TextMuted) }
+            if (p.notes.isNotBlank()) Card2(Modifier.fillMaxWidth().padding(top = 8.dp), TealLight) {
                 Text(p.notes, fontSize = 13.sp)
             }
 
-            FlowRow(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                ActionChip("Log Makan", "🍚", { feed = true }, Orange, Color.White)
-                ActionChip("Isi Air", "💧", { logType = "water" })
-                ActionChip("Bersih", "🧹", { logType = "clean" })
-                ActionChip("Sighting", "👀", { sighting = true }, TealLight, Teal)
+            FlowRow(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, ActionOrange, Color.White)
+                ActionChip("Isi Air", Icons.Filled.WaterDrop, { logType = "water" })
+                ActionChip("Bersih", Icons.Filled.CleaningServices, { logType = "clean" })
+                ActionChip("Sighting", Icons.Filled.Visibility, { sighting = true }, TealLight, TextTeal)
             }
 
             SectionTitle("Ringkasan")
@@ -212,10 +212,10 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
                 if (schedules.isEmpty()) Text("Belum ada jadual.", fontSize = 13.sp)
                 schedules.forEach { s ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(String.format("%02d:%02d", s.hour, s.minute), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(String.format("%02d:%02d", s.hour, s.minute), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                         Spacer(Modifier.width(10.dp))
                         Text(s.label, Modifier.weight(1f), fontSize = 13.sp)
-                        Switch(s.enabled, { vm.toggleSpotSchedule(s, it) }, colors = SwitchDefaults.colors(checkedTrackColor = Teal))
+                        Switch(s.enabled, { vm.toggleSpotSchedule(s, it) }, colors = SwitchDefaults.colors(checkedTrackColor = ActionTeal))
                         IconButton({ vm.removeSpotSchedule(s) }) { Icon(Icons.Default.Close, "Buang", modifier = Modifier.size(16.dp)) }
                     }
                 }
@@ -285,7 +285,7 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
     if (confirmDelete && p != null) AlertDialog(
         onDismissRequest = { confirmDelete = false },
         title = { Text("Padam ${p.name}?") },
-        text = { Text("Rekod makan, air dan sighting spot ni akan hilang. Kalau nak simpan sejarah, guna Arkibkan je.") },
+        text = { Text("Spot ni akan dipadam. Rekod makan dan sighting lama masih disimpan, tapi tak lagi dikaitkan dengan spot ni. Kalau nak simpan spot, guna Arkibkan.") },
         confirmButton = { TextButton({ vm.removeSpot(p); confirmDelete = false; onBack() }) { Text("Padam") } },
         dismissButton = { TextButton({ confirmDelete = false }) { Text("Tak jadi") } },
     )
@@ -341,7 +341,7 @@ fun SpotEditDialog(vm: AppViewModel, initial: Spot?, onDismiss: () -> Unit, onSa
                         picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }, Alignment.Center) {
                         if (photo != null) AsyncImage(File(photo!!), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        else Icon(Icons.Default.Add, "Gambar (pilihan)", tint = Orange)
+                        else Icon(Icons.Default.Add, "Gambar (pilihan)", tint = TextOrange)
                     }
                     Spacer(Modifier.width(10.dp))
                     Text(if (photo == null) "Gambar spot (pilihan)" else "Tukar gambar", fontSize = 12.sp)
