@@ -191,7 +191,7 @@ fun CatsScreen(vm: AppViewModel, onOpen: (Long) -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Avatar(c, 52); Spacer(Modifier.width(12.dp))
                         Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) { Text(c.name, fontWeight = FontWeight.SemiBold); Spacer(Modifier.width(6.dp)); GenderMark(c.gender) }
+                            Row(verticalAlignment = Alignment.CenterVertically) { Text(c.name, fontWeight = FontWeight.SemiBold); Spacer(Modifier.width(8.dp)); GenderMark(c.gender) }
                             val info = listOfNotNull(c.birthDateMillis?.let(::ageText), c.breed.ifBlank { null }).joinToString(" · ")
                             if (info.isNotBlank()) Text(info, fontSize = 13.sp, color = TextMuted)
                         }
@@ -225,7 +225,7 @@ fun CatDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit) 
                 Avatar(c, 84); Spacer(Modifier.width(14.dp))
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(c.name, fontSize = 22.sp, fontWeight = FontWeight.SemiBold); Spacer(Modifier.width(6.dp)); GenderMark(c.gender)
+                        Text(c.name, fontSize = 22.sp, fontWeight = FontWeight.SemiBold); Spacer(Modifier.width(8.dp)); GenderMark(c.gender)
                     }
                     c.birthDateMillis?.let { Text(ageText(it)) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
@@ -253,7 +253,7 @@ fun CatDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit) 
                 }
                 1 -> {
                     if (feed.isEmpty() && weights.isEmpty()) Empty("Belum ada rekod lagi.")
-                    weights.reversed().forEach { Card2(Modifier.fillMaxWidth()) { Text("Berat %.2f kg · ${fmtDate(it.timeMillis)}".format(it.kg)) } }
+                    weights.reversed().forEach { Card2(Modifier.fillMaxWidth()) { Text("Berat %.1f kg · ${fmtDate(it.timeMillis)}".format(it.kg)) } }
                     feed.forEach { Card2(Modifier.fillMaxWidth()) { Text("Makan: ${it.food}${it.amountGrams?.let { g -> " · $g g" } ?: ""} · ${fmtDateTime(it.timeMillis)}") } }
                 }
                 else -> {
@@ -325,7 +325,7 @@ fun FeedingScreen(vm: AppViewModel, onBack: () -> Unit) {
                     }
                 }
                 OutlinedButton({ addSchedule = true }, Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(14.dp)) {
-                    Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Tambah Jadual")
+                    Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text("Tambah Jadual")
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -337,7 +337,7 @@ fun FeedingScreen(vm: AppViewModel, onBack: () -> Unit) {
                 logs.take(40).forEach { f ->
                     Card2(Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.CheckCircle, null, tint = ActionTeal); Spacer(Modifier.width(10.dp))
+                            Icon(Icons.Default.CheckCircle, null, tint = ActionTeal); Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(f.food + (f.amountGrams?.let { " · $it g" } ?: ""), fontWeight = FontWeight.SemiBold)
                                 Text(fmtDateTime(f.timeMillis), fontSize = 13.sp, color = TextMuted)

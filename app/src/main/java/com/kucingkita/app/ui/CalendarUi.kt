@@ -86,14 +86,15 @@ fun CatCalendar(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vet
                 val dayNum = r * 7 + c - offset + 1
                 if (dayNum < 1 || dayNum > month.lengthOfMonth()) { Spacer(Modifier.weight(1f)); continue }
                 val date = month.atDay(dayNum)
-                val dots = events.filter { it.date == date }.map { it.type }.distinct().take(3)
+                val dayEvents = events.filter { it.date == date }
+                val dots = dayEvents.map { it.type }.distinct().take(3)
                 val isSel = date == selDay
                 val dayLabel = "${date.dayOfMonth} ${bulan[date.monthValue - 1]}"
                 Column(
                     Modifier.weight(1f).fillMaxHeight()
                         .selectable(selected = isSel, role = Role.Button) { selDay = date }
                         .semantics {
-                            contentDescription = if (dots.isEmpty()) dayLabel else "$dayLabel, ${dots.size} rekod"
+                            contentDescription = if (dayEvents.isEmpty()) dayLabel else "$dayLabel, ${dayEvents.size} rekod"
                         }
                         .padding(2.dp).clip(RoundedCornerShape(10.dp))
                         .background(if (isSel) ActionOrange else Color.Transparent)
@@ -130,7 +131,7 @@ fun CatCalendar(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vet
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.width(4.dp).height(32.dp).clip(RoundedCornerShape(2.dp)).background(e.type.color))
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(12.dp))
                 Column { Text(e.title, fontWeight = FontWeight.SemiBold); if (e.sub.isNotBlank()) Text(e.sub, fontSize = 12.sp, color = TextMuted) }
             }
         }

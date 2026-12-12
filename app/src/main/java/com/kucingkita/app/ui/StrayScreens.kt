@@ -427,7 +427,7 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                         spots.forEach { p ->
                             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { vm.selectSpot(p.id); go("spot") }, verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Filled.Place, null, tint = TextOrange, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
+                                Spacer(Modifier.width(8.dp))
                                 Text(p.name, Modifier.weight(1f), fontSize = 14.sp)
                                 Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
                             }
@@ -460,7 +460,7 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                                 Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Peach), Alignment.Center) {
                                     Text(m.name.take(1).uppercase(), fontWeight = FontWeight.SemiBold, color = TextOrange)
                                 }
-                                Spacer(Modifier.width(10.dp))
+                                Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) { Text(m.name, fontWeight = FontWeight.SemiBold); Text(m.role, fontSize = 12.sp, color = TextMuted) }
                                 IconButton({ vm.removeMember(m) }) { Icon(Icons.Default.Close, "Buang", modifier = Modifier.size(16.dp)) }
                             }
@@ -633,7 +633,7 @@ fun SightingsScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) 
                 Card2(Modifier.fillMaxWidth(), onClick = { if (cat != null) { vm.selectStray(cat.id); go("stray") } }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (cat != null) StrayAvatar(cat, 40)
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(cat?.name ?: "Kucing", fontWeight = FontWeight.SemiBold)
                             Text(fmtDateTime(g.timeMillis), fontSize = 11.sp, color = TextTeal)
@@ -728,7 +728,7 @@ private fun ReminderList(list: List<StrayCat>, vm: AppViewModel, go: (String) ->
         list.take(6).forEach { s ->
             Card2(Modifier.fillMaxWidth(), onClick = { vm.selectStray(s.id); go("stray") }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    StrayAvatar(s, 36); Spacer(Modifier.width(10.dp))
+                    StrayAvatar(s, 36); Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(s.name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                         Text(sub(s), fontSize = 11.sp, color = TextMuted)
