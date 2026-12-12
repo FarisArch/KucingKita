@@ -3,6 +3,7 @@ package com.kucingkita.app.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,11 +18,13 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,26 +51,31 @@ fun SightingDialog(
     initial: Sighting? = null,
     onDismiss: () -> Unit,
 ) {
-    var catId by remember { mutableStateOf(initial?.strayId ?: presetStray?.id ?: strays.firstOrNull()?.id) }
-    var time by remember { mutableStateOf(initial?.timeMillis ?: System.currentTimeMillis()) }
-    var lat by remember { mutableStateOf(initial?.lat) }
-    var lon by remember { mutableStateOf(initial?.lon) }
-    var acc by remember { mutableStateOf(initial?.accuracy) }
-    var source by remember { mutableStateOf(initial?.locationSource) }
-    var place by remember { mutableStateOf(initial?.place ?: presetSpot?.area ?: "") }
-    var spotId by remember { mutableStateOf(initial?.spotId ?: presetSpot?.id) }
-    var photo by remember { mutableStateOf(initial?.photoPath) }
-    var appetite by remember { mutableStateOf(initial?.appetite ?: "") }
-    var behaviour by remember { mutableStateOf(initial?.behaviour ?: "") }
-    var health by remember { mutableStateOf(initial?.health ?: "") }
-    var note by remember { mutableStateOf(initial?.note ?: "") }
-    var catMenu by remember { mutableStateOf(false) }
-    var spotMenu by remember { mutableStateOf(false) }
-    var pickDate by remember { mutableStateOf(false) }
-    var pickTime by remember { mutableStateOf(false) }
+    var catId by rememberSaveable { mutableStateOf(initial?.strayId ?: presetStray?.id ?: strays.firstOrNull()?.id) }
+    var time by rememberSaveable { mutableLongStateOf(initial?.timeMillis ?: System.currentTimeMillis()) }
+    var lat by rememberSaveable { mutableStateOf(initial?.lat) }
+    var lon by rememberSaveable { mutableStateOf(initial?.lon) }
+    var acc by rememberSaveable { mutableStateOf(initial?.accuracy) }
+    var source by rememberSaveable { mutableStateOf(initial?.locationSource) }
+    var place by rememberSaveable { mutableStateOf(initial?.place ?: presetSpot?.area ?: "") }
+    var spotId by rememberSaveable { mutableStateOf(initial?.spotId ?: presetSpot?.id) }
+    var photo by rememberSaveable { mutableStateOf(initial?.photoPath) }
+    var appetite by rememberSaveable { mutableStateOf(initial?.appetite ?: "") }
+    var behaviour by rememberSaveable { mutableStateOf(initial?.behaviour ?: "") }
+    var health by rememberSaveable { mutableStateOf(initial?.health ?: "") }
+    var note by rememberSaveable { mutableStateOf(initial?.note ?: "") }
+    var catMenu by rememberSaveable { mutableStateOf(false) }
+    var spotMenu by rememberSaveable { mutableStateOf(false) }
+    var pickDate by rememberSaveable { mutableStateOf(false) }
+    var pickTime by rememberSaveable { mutableStateOf(false) }
+    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch { vm.storePhoto(uri)?.let { photo = it } }
+        if (uri != null) scope.launch {
+            val path = vm.storePhoto(uri)
+            if (path != null) photo = path
+            else Toast.makeText(ctx, "Gambar tak dapat disimpan. Cuba lagi.", Toast.LENGTH_SHORT).show()
+        }
     }
 
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -168,12 +176,14 @@ fun SightingDialog(
     }
 
     if (pickDate) {
-        val st = rememberDatePickerState()
+        val st = rememberDatePickerState(selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = isTodayOrPastUtcDate(utcTimeMillis)
+        })
         DatePickerDialog(
             onDismissRequest = { pickDate = false },
             confirmButton = {
                 TextButton({
-                    st.selectedDateMillis?.let { d ->
+                    st.selectedDateMillis?.takeIf(::isTodayOrPastUtcDate)?.let { d ->
                         val zone = ZoneId.systemDefault()
                         val lt = java.time.Instant.ofEpochMilli(time).atZone(zone).toLocalTime()
                         val ld = java.time.Instant.ofEpochMilli(pickedToLocal(d)).atZone(zone).toLocalDate()

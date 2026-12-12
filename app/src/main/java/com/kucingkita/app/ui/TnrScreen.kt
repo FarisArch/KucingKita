@@ -3,6 +3,7 @@ package com.kucingkita.app.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -18,11 +19,13 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -40,9 +43,11 @@ fun TnrScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
     val strays by vm.strays.collectAsStateWithLifecycle(emptyList())
     val spots by vm.spots.collectAsStateWithLifecycle(emptyList())
     val catSpots by vm.catSpots.collectAsStateWithLifecycle(emptyList())
-    var statusFilter by remember { mutableStateOf(-1) }
-    var spotFilter by remember { mutableStateOf<Long?>(null) }
-    var editing by remember { mutableStateOf<StrayCat?>(null) }
+    val day by vm.localDay.collectAsStateWithLifecycle(localDayAt(System.currentTimeMillis()))
+    var statusFilter by rememberSaveable { mutableStateOf(-1) }
+    var spotFilter by rememberSaveable { mutableStateOf<Long?>(null) }
+    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val editing = strays.firstOrNull { it.id == editingId }
 
     val known = strays.filter { it.tnrStatus != Tnr.TAK_PASTI }
     val neutered = strays.count { it.tnrStatus == Tnr.DAH_NEUTER }
@@ -87,7 +92,7 @@ fun TnrScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
             if (filtered.isEmpty()) item { Empty("Tiada kucing untuk tapisan ni.") }
             items(filtered, key = { it.id }) { s ->
                 val (fg, bg) = tnrColors(s.tnrStatus)
-                Card2(Modifier.fillMaxWidth(), onClick = { editing = s }) {
+                Card2(Modifier.fillMaxWidth(), onClick = { editingId = s.id }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         StrayAvatar(s, 44); Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
@@ -97,7 +102,12 @@ fun TnrScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
                                 fontSize = 12.sp, color = TextMuted,
                             )
                             s.tnrFollowUpMillis?.let {
-                                Text("Susulan: ${fmtDate(it)}", fontSize = 11.sp, color = TextOrange)
+                                val late = tnrFollowUpOverdue(s, day)
+                                Text(
+                                    tnrFollowUpText(s, day),
+                                    fontSize = 11.sp,
+                                    color = if (late) LateText else TextOrange,
+                                )
                             }
                         }
                         StrayBadge(Tnr.label(s.tnrStatus), fg, bg)
@@ -108,25 +118,30 @@ fun TnrScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
         }
     }
     editing?.let { s ->
-        TnrDialog(vm, s, { editing = null }) { updated -> vm.updateStray(updated, spotsOfCat(catSpots, spots, s.id).map { it.id }); editing = null }
+        TnrDialog(vm, s, { editingId = null }) { updated -> vm.updateStray(updated, spotsOfCat(catSpots, spots, s.id).map { it.id }); editingId = null }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun TnrDialog(vm: AppViewModel, stray: StrayCat, onDismiss: () -> Unit, onSave: (StrayCat) -> Unit) {
-    var status by remember { mutableIntStateOf(stray.tnrStatus) }
-    var date by remember { mutableStateOf(stray.tnrDateMillis) }
-    var clinic by remember { mutableStateOf(stray.clinic) }
-    var cost by remember { mutableStateOf(stray.tnrCostRm?.toString() ?: "") }
-    var notes by remember { mutableStateOf(stray.tnrNotes) }
-    var photo by remember { mutableStateOf(stray.tnrPhotoPath) }
-    var followUp by remember { mutableStateOf(stray.tnrFollowUpMillis) }
-    var pickDate by remember { mutableStateOf(false) }
-    var pickFollow by remember { mutableStateOf(false) }
+    var status by rememberSaveable { mutableIntStateOf(stray.tnrStatus) }
+    var date by rememberSaveable { mutableStateOf(stray.tnrDateMillis) }
+    var clinic by rememberSaveable { mutableStateOf(stray.clinic) }
+    var cost by rememberSaveable { mutableStateOf(stray.tnrCostRm?.toString() ?: "") }
+    var notes by rememberSaveable { mutableStateOf(stray.tnrNotes) }
+    var photo by rememberSaveable { mutableStateOf(stray.tnrPhotoPath) }
+    var followUp by rememberSaveable { mutableStateOf(stray.tnrFollowUpMillis) }
+    var pickDate by rememberSaveable { mutableStateOf(false) }
+    var pickFollow by rememberSaveable { mutableStateOf(false) }
+    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch { vm.storePhoto(uri)?.let { photo = it } }
+        if (uri != null) scope.launch {
+            val path = vm.storePhoto(uri)
+            if (path != null) photo = path
+            else Toast.makeText(ctx, "Gambar tak dapat disimpan. Cuba lagi.", Toast.LENGTH_SHORT).show()
+        }
     }
     FormDialogFrame(
         title = "TNR · ${stray.name}",
@@ -171,6 +186,12 @@ fun TnrDialog(vm: AppViewModel, stray: StrayCat, onDismiss: () -> Unit, onSave: 
             }
         }
         OutlinedButton({ pickFollow = true }, Modifier.heightIn(min = 48.dp)) { Text(followUp?.let { "Susulan: ${fmtDate(it)}" } ?: "Peringatan susulan (pilihan)") }
+        if (followUp != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Susulan masih terbuka", fontSize = 12.sp, color = TextMuted, modifier = Modifier.weight(1f))
+                TextButton({ followUp = null }) { Text("Tandakan selesai", color = ActionTeal, fontSize = 13.sp) }
+            }
+        }
         OutlinedTextField(notes, { notes = it }, label = { Text("Nota (pilihan)") }, minLines = 1, maxLines = 3)
     }
     if (pickDate) {

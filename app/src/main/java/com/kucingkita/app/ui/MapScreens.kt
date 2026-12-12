@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,12 +39,12 @@ fun MapScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
     val catSpots by vm.catSpots.collectAsStateWithLifecycle(emptyList())
     val sightings by vm.allSightings.collectAsStateWithLifecycle(emptyList())
     val feeds by vm.feedEvents.collectAsStateWithLifecycle(emptyList())
-    var showSightings by remember { mutableStateOf(false) }
+    var showSightings by rememberSaveable { mutableStateOf(false) }
     var selectedPoint by remember { mutableStateOf<KkPoint?>(null) }
     val selectedSpot = spots.firstOrNull { selectedPoint?.kind == KkPoint.Kind.SPOT && it.id == selectedPoint?.id }
     val selectedSighting = sightings.firstOrNull { selectedPoint?.kind == KkPoint.Kind.SIGHTING && it.id == selectedPoint?.id }
-    var feed by remember { mutableStateOf(false) }
-    var sighting by remember { mutableStateOf(false) }
+    var feed by rememberSaveable { mutableStateOf(false) }
+    var sighting by rememberSaveable { mutableStateOf(false) }
 
     val spotPoints = spots.filter { it.lat != null && it.lon != null }
         .map { KkPoint(it.lat!!, it.lon!!, it.name + if (it.archived) " (arkib)" else "", KkPoint.Kind.SPOT, it.id) }

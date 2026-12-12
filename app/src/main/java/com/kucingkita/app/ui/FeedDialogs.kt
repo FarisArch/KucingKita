@@ -1,6 +1,7 @@
 package com.kucingkita.app.ui
 
 import android.database.sqlite.SQLiteException
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,11 +22,14 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -42,6 +46,16 @@ private const val NONE = 0
 private const val PRESENT = 1
 private const val EATING = 2
 
+private val LongIntMapSaver = Saver<Map<Long, Int>, String>(
+    save = { it.entries.joinToString(";") { e -> "${e.key}:${e.value}" } },
+    restore = { s ->
+        s.split(";").filter { it.isNotBlank() }.associate { part ->
+            val kv = part.split(":")
+            kv[0].toLong() to kv[1].toInt()
+        }
+    },
+)
+
 /**
  * Log bagi makan: satu rekod sahaja (tiada pendua), boleh untuk spot (kumpulan) atau kucing individu.
  * Kucing yang "hadir" tak dikira sebagai makan dalam statistik.
@@ -57,31 +71,37 @@ fun FeedDialog(
     presetStray: StrayCat? = null,
     onDismiss: () -> Unit,
 ) {
-    var mode by remember { mutableStateOf(if (presetSpot != null) 0 else if (presetStray != null) 1 else 0) }
-    var spotId by remember { mutableStateOf(presetSpot?.id ?: spots.firstOrNull { !it.archived }?.id) }
-    var catId by remember { mutableStateOf(presetStray?.id ?: strays.firstOrNull()?.id) }
-    var time by remember { mutableStateOf(System.currentTimeMillis()) }
-    var foodType by remember { mutableStateOf("Makanan kering") }
-    var quantity by remember { mutableStateOf("") }
-    var unit by remember { mutableStateOf("g") }
-    var unknown by remember { mutableStateOf("0") }
-    var water by remember { mutableStateOf(false) }
-    var cleaned by remember { mutableStateOf(false) }
-    var note by remember { mutableStateOf("") }
-    var photo by remember { mutableStateOf<String?>(null) }
-    val marks = remember { mutableStateMapOf<Long, Int>() }
-    var pickDate by remember { mutableStateOf(false) }
-    var pickTime by remember { mutableStateOf(false) }
-    var spotMenu by remember { mutableStateOf(false) }
-    var catMenu by remember { mutableStateOf(false) }
+    var mode by rememberSaveable { mutableIntStateOf(if (presetStray != null) 1 else 0) }
+    var spotId by rememberSaveable { mutableStateOf(presetSpot?.id ?: spots.firstOrNull { !it.archived }?.id) }
+    var catId by rememberSaveable { mutableStateOf(presetStray?.id ?: strays.firstOrNull()?.id) }
+    var time by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
+    var foodType by rememberSaveable { mutableStateOf("Makanan kering") }
+    var quantity by rememberSaveable { mutableStateOf("") }
+    var unit by rememberSaveable { mutableStateOf("g") }
+    var unknown by rememberSaveable { mutableStateOf("0") }
+    var water by rememberSaveable { mutableStateOf(false) }
+    var cleaned by rememberSaveable { mutableStateOf(false) }
+    var note by rememberSaveable { mutableStateOf("") }
+    var photo by rememberSaveable { mutableStateOf<String?>(null) }
+    var marks by rememberSaveable(stateSaver = LongIntMapSaver) { mutableStateOf(emptyMap<Long, Int>()) }
+    var pickDate by rememberSaveable { mutableStateOf(false) }
+    var pickTime by rememberSaveable { mutableStateOf(false) }
+    var spotMenu by rememberSaveable { mutableStateOf(false) }
+    var catMenu by rememberSaveable { mutableStateOf(false) }
+    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
     var saveFailed by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch { vm.storePhoto(uri)?.let { photo = it } }
+        if (uri != null) scope.launch {
+            val path = vm.storePhoto(uri)
+            if (path != null) photo = path
+            else Toast.makeText(ctx, "Gambar tak dapat disimpan. Cuba lagi.", Toast.LENGTH_SHORT).show()
+        }
     }
     val here = if (spotId != null) catsAtSpot(catSpots, strays, spotId!!) else emptyList()
     val activeSpots = spots.filter { !it.archived }
+    val nothingLogged = mode == 0 && marks.values.all { it == NONE } && (unknown.toIntOrNull() ?: 0) == 0
 
     Dialog({ if (!saving) onDismiss() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(
@@ -106,7 +126,7 @@ fun FeedDialog(
                         }
                         DropdownMenu(spotMenu, { spotMenu = false }) {
                             activeSpots.forEach { p ->
-                                DropdownMenuItem({ Text(p.name) }, { spotId = p.id; marks.clear(); spotMenu = false })
+                                DropdownMenuItem({ Text(p.name) }, { spotId = p.id; marks = emptyMap(); spotMenu = false })
                             }
                         }
                     }
@@ -156,7 +176,7 @@ fun FeedDialog(
                                         Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(10.dp))
                                             .background(if (selected) ActionTeal else CardCream)
                                             .border(1.dp, if (selected) ActionTeal else Hairline, RoundedCornerShape(10.dp))
-                                            .selectable(selected = selected, role = Role.RadioButton) { marks[c.id] = value },
+                                            .selectable(selected = selected, role = Role.RadioButton) { marks = marks + (c.id to value) },
                                         Alignment.Center,
                                     ) {
                                         Text(
@@ -219,6 +239,7 @@ fun FeedDialog(
                 Spacer(Modifier.height(8.dp))
             }
             if (saveFailed) Text("Rekod tak dapat disimpan. Semak pilihan kau dan cuba lagi.", modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error)
+            if (nothingLogged) Text("Tandakan sekurang-kurangnya seekor kucing, atau isi bilangan kucing tak dikenali.", modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onDismiss, Modifier.weight(1f).heightIn(min = 48.dp), enabled = !saving) { Text("Batal") }
                 Button(
@@ -256,7 +277,7 @@ fun FeedDialog(
                     Modifier.weight(1.4f).heightIn(min = 48.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = ActionOrange),
-                    enabled = !saving && if (mode == 0) activeSpots.any { it.id == spotId } else strays.any { it.id == catId },
+                    enabled = !saving && !nothingLogged && if (mode == 0) activeSpots.any { it.id == spotId } else strays.any { it.id == catId },
                 ) { Text(if (saving) "Sedang simpan…" else "Simpan rekod", fontWeight = FontWeight.SemiBold) }
             }
         }
@@ -298,7 +319,7 @@ fun FeedDialog(
 
 @Composable
 fun SpotLogDialog(type: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var note by remember { mutableStateOf("") }
+    var note by rememberSaveable { mutableStateOf("") }
     val title = if (type == "water") "Isi air bersih" else "Bersihkan kawasan"
     FormDialogFrame(
         title = title,

@@ -1,5 +1,8 @@
 package com.kucingkita.app.ui
 
+import android.content.pm.PackageManager
+import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -8,11 +11,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.kucingkita.app.data.Cat
 import com.kucingkita.app.data.Neuter
 import kotlinx.coroutines.launch
@@ -25,15 +31,37 @@ fun FormDialog(
     onDismiss: () -> Unit,
     onSave: (List<String>) -> Unit,
 ) {
-    val values = remember { mutableStateListOf(*Array(labels.size) { "" }) }
+    var values by rememberSaveable(labels.size) { mutableStateOf(List(labels.size) { "" }) }
+    var errors by rememberSaveable(labels.size) { mutableStateOf(List(labels.size) { false }) }
+    val required = labels.map { !it.contains("(pilihan)", ignoreCase = true) }
+
+    fun isValid(i: Int): Boolean {
+        val v = values[i].trim()
+        if (v.isEmpty()) return !required[i]
+        return when (keyboards[i]) {
+            KeyboardType.Number -> v.toIntOrNull()?.let { if (labels[i].contains("gram")) it >= 0 else it > 0 } ?: false
+            KeyboardType.Decimal -> v.replace(',', '.').toDoubleOrNull()?.let { it > 0 } ?: false
+            else -> true
+        }
+    }
+
     FormDialogFrame(
         title = title,
         onDismiss = onDismiss,
-        onConfirm = { onSave(values.toList()) },
+        onConfirm = {
+            errors = List(labels.size) { !isValid(it) }
+            if (errors.none { it }) onSave(values.toList())
+        },
     ) {
         labels.forEachIndexed { i, l ->
-            OutlinedTextField(values[i], { values[i] = it }, label = { Text(l) }, singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = keyboards[i]))
+            OutlinedTextField(
+                values[i],
+                { typed -> values = values.toMutableList().also { it[i] = typed } },
+                label = { Text(l) }, singleLine = true,
+                isError = errors[i],
+                supportingText = if (errors[i]) ({ Text(if (values[i].isBlank()) "Wajib diisi" else "Masukkan nombor yang sah") }) else null,
+                keyboardOptions = KeyboardOptions(keyboardType = keyboards[i]),
+            )
         }
     }
 }
@@ -41,22 +69,29 @@ fun FormDialog(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CatDialog(vm: AppViewModel, initial: Cat?, onDismiss: () -> Unit, onSave: (Cat) -> Unit) {
-    var name by remember { mutableStateOf(initial?.name ?: "") }
-    var breed by remember { mutableStateOf(initial?.breed ?: "") }
-    var gender by remember { mutableIntStateOf(initial?.gender ?: 0) }
-    var neuter by remember { mutableIntStateOf(initial?.neuterStatus ?: Neuter.TAK_PASTI) }
-    var birth by remember { mutableStateOf(initial?.birthDateMillis) }
-    var photo by remember { mutableStateOf(initial?.photoPath) }
-    var picking by remember { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
+    var breed by rememberSaveable { mutableStateOf(initial?.breed ?: "") }
+    var gender by rememberSaveable { mutableIntStateOf(initial?.gender ?: 0) }
+    var neuter by rememberSaveable { mutableIntStateOf(initial?.neuterStatus ?: Neuter.TAK_PASTI) }
+    var birth by rememberSaveable { mutableStateOf(initial?.birthDateMillis) }
+    var photo by rememberSaveable { mutableStateOf(initial?.photoPath) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var nameError by rememberSaveable { mutableStateOf(false) }
+    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch { vm.storePhoto(uri)?.let { photo = it } }
+        if (uri != null) scope.launch {
+            val path = vm.storePhoto(uri)
+            if (path != null) photo = path
+            else Toast.makeText(ctx, "Gambar tak dapat disimpan. Cuba lagi.", Toast.LENGTH_SHORT).show()
+        }
     }
     FormDialogFrame(
         title = if (initial == null) "Tambah Kucing" else "Edit Profil",
         onDismiss = onDismiss,
         onConfirm = {
-            if (name.isNotBlank()) onSave(
+            nameError = name.isBlank()
+            if (!nameError) onSave(
                 (initial ?: Cat(name = "")).copy(name = name.trim(), breed = breed.trim(), gender = gender, birthDateMillis = birth, photoPath = photo, neuterStatus = neuter)
             )
         },
@@ -70,7 +105,11 @@ fun CatDialog(vm: AppViewModel, initial: Cat?, onDismiss: () -> Unit, onSave: (C
                 Text(if (photo == null) "Pilih gambar" else "Tukar gambar")
             }
         }
-        OutlinedTextField(name, { name = it }, label = { Text("Nama") }, singleLine = true)
+        OutlinedTextField(
+            name, { name = it; nameError = false }, label = { Text("Nama") }, singleLine = true,
+            isError = nameError,
+            supportingText = if (nameError) ({ Text("Nama tak boleh kosong") }) else null,
+        )
         OutlinedTextField(breed, { breed = it }, label = { Text("Baka (pilihan)") }, singleLine = true)
         Text("Jantina", fontSize = 13.sp, color = TextMuted)
         SexSelector(gender) { gender = it }
@@ -85,10 +124,17 @@ fun CatDialog(vm: AppViewModel, initial: Cat?, onDismiss: () -> Unit, onSave: (C
         }
     }
     if (picking) {
-        val state = rememberDatePickerState()
+        val state = rememberDatePickerState(selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = isTodayOrPastUtcDate(utcTimeMillis)
+        })
         DatePickerDialog(
             onDismissRequest = { picking = false },
-            confirmButton = { TextButton({ state.selectedDateMillis?.let { birth = pickedToLocal(it) }; picking = false }) { Text("OK") } },
+            confirmButton = {
+                TextButton({
+                    state.selectedDateMillis?.takeIf(::isTodayOrPastUtcDate)?.let { birth = pickedToLocal(it) }
+                    picking = false
+                }) { Text("OK") }
+            },
             dismissButton = { TextButton({ picking = false }) { Text("Batal") } },
         ) { DatePicker(state) }
     }
@@ -97,14 +143,31 @@ fun CatDialog(vm: AppViewModel, initial: Cat?, onDismiss: () -> Unit, onSave: (C
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScheduleDialog(onDismiss: () -> Unit, onSave: (hour: Int, minute: Int, label: String, grams: Int?) -> Unit) {
-    var label by remember { mutableStateOf("") }
-    var grams by remember { mutableStateOf("") }
-    val tp = rememberTimePickerState(8, 0, true)
-    var picking by remember { mutableStateOf(false) }
+    var label by rememberSaveable { mutableStateOf("") }
+    var grams by rememberSaveable { mutableStateOf("") }
+    var hour by rememberSaveable { mutableIntStateOf(8) }
+    var minute by rememberSaveable { mutableIntStateOf(0) }
+    val tp = rememberTimePickerState(hour, minute, true)
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    val prefs = remember { ctx.getSharedPreferences("kucingkita", 0) }
+    var askPermission by rememberSaveable { mutableStateOf(false) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    // String literal supaya lint tidak anggap ia dirujuk pada API < 33.
+    val notifPermission = "android.permission.POST_NOTIFICATIONS"
+    fun needsNotifPermission() = Build.VERSION.SDK_INT >= 33 &&
+        ContextCompat.checkSelfPermission(ctx, notifPermission) != PackageManager.PERMISSION_GRANTED
+
+    fun save() = onSave(tp.hour, tp.minute, label.trim().ifBlank { "Makan" }, grams.toIntOrNull())
+
     FormDialogFrame(
         title = "Tambah Jadual Makan",
         onDismiss = onDismiss,
-        onConfirm = { onSave(tp.hour, tp.minute, label.trim().ifBlank { "Makan" }, grams.toIntOrNull()) },
+        onConfirm = {
+            if (needsNotifPermission() && !prefs.getBoolean("notif_prompted", false)) askPermission = true
+            else save()
+        },
     ) {
         OutlinedButton({ picking = true }) { Text("Jam %02d:%02d".format(tp.hour, tp.minute)) }
         OutlinedTextField(label, { label = it }, label = { Text("Nama (cth. Sarapan)") }, singleLine = true)
@@ -114,7 +177,31 @@ fun ScheduleDialog(onDismiss: () -> Unit, onSave: (hour: Int, minute: Int, label
     if (picking) TimePickerDialogBox(
         state = tp,
         onDismiss = { picking = false },
-        onConfirm = { picking = false },
+        onConfirm = { hour = tp.hour; minute = tp.minute; picking = false },
+    )
+    if (askPermission) AlertDialog(
+        onDismissRequest = {
+            prefs.edit().putBoolean("notif_prompted", true).apply()
+            askPermission = false
+            save()
+        },
+        title = { Text("Benarkan notifikasi?") },
+        text = { Text("KucingKita guna notifikasi untuk ingatkan masa makan. Tanpa kebenaran ni, peringatan takkan muncul.") },
+        confirmButton = {
+            TextButton({
+                prefs.edit().putBoolean("notif_prompted", true).apply()
+                askPermission = false
+                permission.launch(notifPermission)
+                save()
+            }) { Text("Benarkan") }
+        },
+        dismissButton = {
+            TextButton({
+                prefs.edit().putBoolean("notif_prompted", true).apply()
+                askPermission = false
+                save()
+            }) { Text("Bukan sekarang") }
+        },
     )
 }
 
@@ -122,11 +209,11 @@ fun ScheduleDialog(onDismiss: () -> Unit, onSave: (hour: Int, minute: Int, label
 @Composable
 fun VetDialog(onDismiss: () -> Unit, onSave: (String, String, Long?) -> Unit) {
     val types = listOf("Vaksin", "Rawatan Kutu", "Ubat Cacing", "Jumpa Vet", "Lain-lain")
-    var type by remember { mutableStateOf(types[0]) }
-    var name by remember { mutableStateOf("") }
-    var notes by remember { mutableStateOf("") }
-    var due by remember { mutableStateOf<Long?>(null) }
-    var picking by remember { mutableStateOf(false) }
+    var type by rememberSaveable { mutableStateOf(types[0]) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    var due by rememberSaveable { mutableStateOf<Long?>(null) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     FormDialogFrame(
         title = "Tambah Peringatan",
         onDismiss = onDismiss,

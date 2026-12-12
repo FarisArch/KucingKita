@@ -43,6 +43,18 @@ fun dailyFeeding(sessions: List<FeedSession>, day: LocalDay): DailyFeeding {
     return DailyFeeding(eating.size, unknown, bySpot)
 }
 
+/** Semua susulan TNR, termasuk yang dah lewat. Yang lewat kekal kelihatan sampai ditanda selesai. */
 fun tnrFollowUps(strays: List<StrayCat>, day: LocalDay): List<StrayCat> =
-    strays.filter { (it.tnrFollowUpMillis ?: Long.MIN_VALUE) >= day.start }
+    strays.filter { it.tnrFollowUpMillis != null }
         .sortedBy { it.tnrFollowUpMillis }
+
+/** Susulan yang tarikhnya sebelum hari ini. */
+fun tnrFollowUpOverdue(stray: StrayCat, day: LocalDay): Boolean =
+    (stray.tnrFollowUpMillis ?: Long.MAX_VALUE) < day.start
+
+/** Teks susulan yang jujur: lewat berapa hari, atau tarikh akan datang. */
+fun tnrFollowUpText(stray: StrayCat, day: LocalDay): String {
+    val due = stray.tnrFollowUpMillis ?: return "Tiada susulan"
+    val late = java.time.temporal.ChronoUnit.DAYS.between(toLocalDate(day.start), toLocalDate(due))
+    return if (late < 0) "Lewat ${-late} hari" else "Susulan: ${fmtDate(due)}"
+}
