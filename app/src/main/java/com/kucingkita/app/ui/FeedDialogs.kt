@@ -113,7 +113,7 @@ fun FeedDialog(
                 IconButton(onDismiss, enabled = !saving) { Icon(Icons.Default.Close, "Tutup") }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     WrapFilterChip(mode == 0, { mode = 0 }, "Spot Makan")
                     WrapFilterChip(mode == 1, { mode = 1 }, "Kucing Individu")
                 }

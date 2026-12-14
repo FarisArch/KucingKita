@@ -190,7 +190,7 @@ fun NoteDialog(kind: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
             if (!textError) onSave(if (type == "Rekod vet") "[Vet] " + text.trim() else text.trim())
         },
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             types.forEach { t -> WrapFilterChip(type == t, { type = t }, t) }
         }
         OutlinedTextField(
