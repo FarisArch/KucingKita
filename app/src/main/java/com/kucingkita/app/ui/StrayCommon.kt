@@ -75,6 +75,34 @@ fun FilterPill(text: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
+/**
+ * Chip pilihan yang membesar bila teks sistem dibesarkan. M3 FilterChip
+ * dikunci pada 32dp, jadi labelnya terpotong pada 2x; ini membalut label
+ * dan mengekalkan sasaran sentuh 48dp.
+ */
+@Composable
+fun WrapFilterChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
+            .background(if (selected) Peach else Color.Transparent)
+            .border(1.dp, if (selected) ActionOrange else Hairline, RoundedCornerShape(10.dp))
+            .selectable(selected = selected, role = Role.Checkbox, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2, textAlign = TextAlign.Center,
+            color = if (selected) TextOrange else Brown,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        )
+    }
+}
+
 @Composable
 fun ActionChip(text: String, icon: ImageVector, onClick: () -> Unit, container: Color = Peach, content: Color = Brown) {
     Row(
@@ -85,7 +113,7 @@ fun ActionChip(text: String, icon: ImageVector, onClick: () -> Unit, container: 
     ) {
         Icon(icon, null, tint = content, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(8.dp))
-        Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = content, maxLines = 1)
+        Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = content, maxLines = 2)
     }
 }
 

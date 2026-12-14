@@ -164,7 +164,7 @@ fun TnrDialog(vm: AppViewModel, stray: StrayCat, onDismiss: () -> Unit, onSave: 
         },
     ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Tnr.labels.forEachIndexed { i, l -> FilterChip(status == i, { status = i }, label = { Text(l) }) }
+            Tnr.labels.forEachIndexed { i, l -> WrapFilterChip(status == i, { status = i }, l) }
         }
         if (status == Tnr.DAH_NEUTER || status == Tnr.PEMULIHAN) {
             OutlinedButton({ pickDate = true }) { Text(date?.let { "Tarikh prosedur: ${fmtDate(it)}" } ?: "Tarikh prosedur") }

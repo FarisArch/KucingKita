@@ -131,11 +131,11 @@ fun SightingDialog(
 
                 SectionTitle("Selera makan")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    appetites.forEach { a -> FilterChip(appetite == a, { appetite = if (appetite == a) "" else a }, label = { Text(a) }) }
+                    appetites.forEach { a -> WrapFilterChip(appetite == a, { appetite = if (appetite == a) "" else a }, a) }
                 }
                 SectionTitle("Tingkah laku")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    behaviours.forEach { b -> FilterChip(behaviour == b, { behaviour = if (behaviour == b) "" else b }, label = { Text(b) }) }
+                    behaviours.forEach { b -> WrapFilterChip(behaviour == b, { behaviour = if (behaviour == b) "" else b }, b) }
                 }
                 OutlinedTextField(health, { health = it }, label = { Text("Kebimbangan kesihatan (pilihan)") }, modifier = Modifier.fillMaxWidth(), minLines = 1, maxLines = 3)
                 OutlinedTextField(note, { note = it }, label = { Text("Nota (pilihan)") }, modifier = Modifier.fillMaxWidth(), minLines = 1, maxLines = 3)

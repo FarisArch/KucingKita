@@ -61,6 +61,7 @@ fun buildEvents(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vet
     return out
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CatCalendar(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vets: List<VetRecord>) {
     var month by remember { mutableStateOf(YearMonth.now()) }
@@ -77,7 +78,7 @@ fun CatCalendar(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vet
             IconButton({ go(month.plusMonths(1)) }) { Icon(Icons.Default.ChevronRight, "Bulan depan") }
         }
         Row(Modifier.fillMaxWidth()) {
-            hari.forEach { Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 12.sp, color = TextTeal, fontWeight = FontWeight.SemiBold) }
+            hari.forEach { Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 12.sp, lineHeight = 14.sp, color = TextTeal, fontWeight = FontWeight.SemiBold) }
         }
         val offset = month.atDay(1).dayOfWeek.value - 1
         val rows = (offset + month.lengthOfMonth() + 6) / 7
@@ -101,7 +102,7 @@ fun CatCalendar(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vet
                         .let { if (date == today && !isSel) it.border(1.dp, ActionOrange, RoundedCornerShape(10.dp)) else it },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
-                    Text("$dayNum", fontSize = 14.sp, color = if (isSel) Color.White else Brown, fontWeight = if (date == today) FontWeight.SemiBold else FontWeight.Normal)
+                    Text("$dayNum", fontSize = 14.sp, lineHeight = 16.sp, color = if (isSel) Color.White else Brown, fontWeight = if (date == today) FontWeight.SemiBold else FontWeight.Normal)
                     Row(Modifier.height(8.dp).padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         dots.forEach { Box(Modifier.size(6.dp).clip(CircleShape).background(if (isSel) Color.White else it.color)) }
                     }
@@ -109,7 +110,7 @@ fun CatCalendar(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vet
             }
         }
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             EvType.values().forEach {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(8.dp).clip(CircleShape).background(it.color)); Spacer(Modifier.width(4.dp)); Text(it.label, fontSize = 11.sp, color = TextMuted)

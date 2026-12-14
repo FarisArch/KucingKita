@@ -116,7 +116,7 @@ fun CatDialog(vm: AppViewModel, initial: Cat?, onDismiss: () -> Unit, onSave: (C
         Text("Status neuter", fontSize = 13.sp, color = TextMuted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Neuter.labels.forEachIndexed { i, l ->
-                FilterChip(neuter == i, { neuter = i }, label = { Text(l) })
+                WrapFilterChip(neuter == i, { neuter = i }, l)
             }
         }
         OutlinedButton({ picking = true }) {
@@ -221,7 +221,7 @@ fun VetDialog(onDismiss: () -> Unit, onSave: (String, String, Long?) -> Unit) {
         confirmEnabled = due != null,
     ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            types.forEach { t -> FilterChip(type == t, { type = t }, label = { Text(t) }) }
+            types.forEach { t -> WrapFilterChip(type == t, { type = t }, t) }
         }
         OutlinedTextField(name, { name = it }, label = { Text("Nama (cth. Vaksin FVRCP)") }, singleLine = true)
         OutlinedButton({ picking = true }) { Text(due?.let { "Tarikh: ${fmtDate(it)}" } ?: "Pilih tarikh") }

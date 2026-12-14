@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -113,8 +114,8 @@ fun FeedDialog(
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(mode == 0, { mode = 0 }, label = { Text("Spot Makan") })
-                    FilterChip(mode == 1, { mode = 1 }, label = { Text("Kucing Individu") })
+                    WrapFilterChip(mode == 0, { mode = 0 }, "Spot Makan")
+                    WrapFilterChip(mode == 1, { mode = 1 }, "Kucing Individu")
                 }
 
                 if (mode == 0) {
@@ -169,21 +170,22 @@ fun FeedDialog(
                                 Text(c.name, Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             }
                             Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                                 listOf(NONE to "Tak hadir", PRESENT to "Hadir", EATING to "Makan").forEach { (value, label) ->
                                     val selected = st == value
                                     Box(
-                                        Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(10.dp))
+                                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
                                             .background(if (selected) ActionTeal else CardCream)
                                             .border(1.dp, if (selected) ActionTeal else Hairline, RoundedCornerShape(10.dp))
                                             .selectable(selected = selected, role = Role.RadioButton) { marks = marks + (c.id to value) },
                                         Alignment.Center,
                                     ) {
                                         Text(
-                                            label, fontSize = 12.sp,
+                                            label, fontSize = 12.sp, lineHeight = 16.sp,
                                             color = if (selected) Color.White else Brown,
                                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                            maxLines = 1, softWrap = false,
+                                            maxLines = 2, textAlign = TextAlign.Center,
+                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
                                         )
                                     }
                                 }
@@ -205,7 +207,7 @@ fun FeedDialog(
 
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Makanan kering", "Makanan basah", "Campur").forEach { f ->
-                        FilterChip(foodType == f, { foodType = f }, label = { Text(f) })
+                        WrapFilterChip(foodType == f, { foodType = f }, f)
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

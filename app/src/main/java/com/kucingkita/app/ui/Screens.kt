@@ -58,6 +58,42 @@ private val strayTabs = listOf(
     NavTab("profile", "Profil", Icons.Filled.Person),
 )
 
+/**
+ * Bar bawah yang membesar bila teks sistem dibesarkan. Label boleh balut
+ * dua baris; tinggi bar ikut kandungan supaya tiada label terpotong pada 2x.
+ */
+@Composable
+private fun KucingKitaBottomBar(current: String?, tabs: List<NavTab>, onSelect: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(CardCream).navigationBarsPadding()
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+    ) {
+        tabs.forEach { t ->
+            val selected = current == t.route
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                    .selectable(selected = selected, role = Role.Tab) { onSelect(t.route) }
+                    .padding(horizontal = 2.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier.clip(RoundedCornerShape(16.dp))
+                        .background(if (selected) Peach else Color.Transparent)
+                        .padding(horizontal = 10.dp, vertical = 2.dp),
+                ) {
+                    Icon(t.icon, null, tint = if (selected) ActionOrange else Brown, modifier = Modifier.size(24.dp))
+                }
+                Text(
+                    t.label, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 2,
+                    textAlign = TextAlign.Center, softWrap = true,
+                    color = if (selected) ActionOrange else Brown,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun KucingKitaApp(
     startRoute: String? = null,
@@ -86,15 +122,9 @@ fun KucingKitaApp(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHost) },
         bottomBar = {
-            if (navTabs.any { it.route == route }) NavigationBar(containerColor = CardCream) {
-                navTabs.forEach { t ->
-                    NavigationBarItem(
-                        selected = route == t.route,
-                        onClick = { nav.navigate(t.route) { popUpTo("home"); launchSingleTop = true } },
-                        icon = { Icon(t.icon, t.label) },
-                        label = { Text(t.label) },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = ActionOrange, selectedTextColor = ActionOrange, indicatorColor = Peach),
-                    )
+            if (navTabs.any { it.route == route }) {
+                KucingKitaBottomBar(route, navTabs) { r ->
+                    nav.navigate(r) { popUpTo("home"); launchSingleTop = true }
                 }
             }
         },
@@ -157,7 +187,7 @@ fun OwnedHome(vm: AppViewModel, go: (String) -> Unit) {
                 ) {
                     Avatar(c, 56)
                     Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(c.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f, false))
+                        Text(c.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, modifier = Modifier.weight(1f, false))
                         GenderMark(c.gender)
                     }
                 }
@@ -358,7 +388,7 @@ fun FeedingScreen(vm: AppViewModel, onBack: () -> Unit, onSeeAll: () -> Unit = {
                         }
                     }
                 }
-                OutlinedButton({ addSchedule = true }, Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(14.dp)) {
+                OutlinedButton({ addSchedule = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) {
                     Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text("Tambah Jadual")
                 }
             }
@@ -494,14 +524,21 @@ fun VetScreen(vm: AppViewModel, onBack: (() -> Unit)?, onFeeding: (() -> Unit)? 
         CatSwitcher(vm)
         NotificationsOffBanner(anySchedule, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         if (c == null) { NoCat(vm); return@Column }
-        Row(Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Peach).padding(4.dp)) {
+        Row(Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Peach).padding(4.dp).height(IntrinsicSize.Min)) {
             listOf("Akan Datang", "Dah Siap").forEachIndexed { i, t ->
                 Box(
-                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(8.dp))
+                    Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
                         .background(if (tab == i) CardCream else Color.Transparent)
                         .selectable(selected = tab == i, role = Role.Tab) { tab = i },
                     Alignment.Center,
-                ) { Text(t, fontSize = 13.sp, fontWeight = if (tab == i) FontWeight.SemiBold else FontWeight.Normal, color = if (tab == i) ActionOrange else Brown) }
+                ) {
+                    Text(
+                        t, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2, textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                        fontWeight = if (tab == i) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (tab == i) ActionOrange else Brown,
+                    )
+                }
             }
         }
         val list = if (tab == 0) items.filter { !it.done && it.nextDueMillis != null }.sortedBy { it.nextDueMillis }

@@ -45,7 +45,7 @@ private fun AgeDropdown(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
         ) {
-            Text(display ?: "$value $label", fontSize = 13.sp, maxLines = 1)
+            Text(display ?: "$value $label", fontSize = 13.sp, maxLines = 2)
             Spacer(Modifier.weight(1f))
             Icon(Icons.Default.ArrowDropDown, null, tint = TextMuted)
         }
@@ -139,9 +139,9 @@ fun AddStrayDialog(
             Text("Spot makan", fontSize = 13.sp, color = TextMuted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 spots.forEach { p ->
-                    FilterChip(chosen.contains(p.id), {
+                    WrapFilterChip(chosen.contains(p.id), {
                         chosen = if (chosen.contains(p.id)) chosen - p.id else chosen + p.id
-                    }, label = { Text(p.name) })
+                    }, p.name)
                 }
             }
         }
@@ -191,7 +191,7 @@ fun NoteDialog(kind: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
         },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            types.forEach { t -> FilterChip(type == t, { type = t }, label = { Text(t) }) }
+            types.forEach { t -> WrapFilterChip(type == t, { type = t }, t) }
         }
         OutlinedTextField(
             text, { text = it; textError = false },
