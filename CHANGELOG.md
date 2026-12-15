@@ -28,6 +28,7 @@ Dates are release dates in Malaysia time (UTC+8). Version numbers match `version
 - **Safer deletes**: history records ask for confirmation and offer Undo. Group feed events stay confirm-only because their participant rows cascade.
 - **Reminder re-navigation**: the reminder route is consumed once, so rotating after opening a reminder no longer jumps back to its target.
 - **Small guards**: future dates are blocked in the sighting and birth-date pickers, an empty spot meal session cannot be saved, and the owned/stray mode switch is also available in Profil.
+- **Large-font dialog controls and labels (HCI round 2)**: chip rows in dialogs now wrap onto new lines instead of clipping, calendar weekday headers scale down enough to stay in their columns, and long floating field labels moved above their boxes so they no longer overlap the input.
 
 ## [0.5.2] — 2026-12-11
 
