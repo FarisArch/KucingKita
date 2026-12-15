@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,14 +55,22 @@ fun FormDialog(
         },
     ) {
         labels.forEachIndexed { i, l ->
-            OutlinedTextField(
-                values[i],
-                { typed -> values = values.toMutableList().also { it[i] = typed } },
-                label = { Text(l) }, singleLine = true,
-                isError = errors[i],
-                supportingText = if (errors[i]) ({ Text(if (values[i].isBlank()) "Wajib diisi" else "Masukkan nombor yang sah") }) else null,
-                keyboardOptions = KeyboardOptions(keyboardType = keyboards[i]),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    l,
+                    fontSize = 13.sp, lineHeight = 18.sp,
+                    fontWeight = FontWeight.Medium, color = Brown,
+                )
+                OutlinedTextField(
+                    values[i],
+                    { typed -> values = values.toMutableList().also { it[i] = typed } },
+                    singleLine = true,
+                    isError = errors[i],
+                    supportingText = if (errors[i]) ({ Text(if (values[i].isBlank()) "Wajib diisi" else "Masukkan nombor yang sah") }) else null,
+                    keyboardOptions = KeyboardOptions(keyboardType = keyboards[i]),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }
@@ -116,7 +125,7 @@ fun CatDialog(vm: AppViewModel, initial: Cat?, onDismiss: () -> Unit, onSave: (C
         Text("Status neuter", fontSize = 13.sp, color = TextMuted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Neuter.labels.forEachIndexed { i, l ->
-                FilterChip(neuter == i, { neuter = i }, label = { Text(l) })
+                WrapFilterChip(neuter == i, { neuter = i }, l)
             }
         }
         OutlinedButton({ picking = true }) {
@@ -170,9 +179,24 @@ fun ScheduleDialog(onDismiss: () -> Unit, onSave: (hour: Int, minute: Int, label
         },
     ) {
         OutlinedButton({ picking = true }) { Text("Jam %02d:%02d".format(tp.hour, tp.minute)) }
-        OutlinedTextField(label, { label = it }, label = { Text("Nama (cth. Sarapan)") }, singleLine = true)
-        OutlinedTextField(grams, { grams = it.filter(Char::isDigit) }, label = { Text("Jumlah gram (pilihan)") }, singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                "Nama (cth. Sarapan)",
+                fontSize = 13.sp, lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium, color = Brown,
+            )
+            OutlinedTextField(label, { label = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                "Jumlah gram (pilihan)",
+                fontSize = 13.sp, lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium, color = Brown,
+            )
+            OutlinedTextField(grams, { grams = it.filter(Char::isDigit) }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth())
+        }
     }
     if (picking) TimePickerDialogBox(
         state = tp,
@@ -221,9 +245,16 @@ fun VetDialog(onDismiss: () -> Unit, onSave: (String, String, Long?) -> Unit) {
         confirmEnabled = due != null,
     ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            types.forEach { t -> FilterChip(type == t, { type = t }, label = { Text(t) }) }
+            types.forEach { t -> WrapFilterChip(type == t, { type = t }, t) }
         }
-        OutlinedTextField(name, { name = it }, label = { Text("Nama (cth. Vaksin FVRCP)") }, singleLine = true)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                "Nama (cth. Vaksin FVRCP)",
+                fontSize = 13.sp, lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium, color = Brown,
+            )
+            OutlinedTextField(name, { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        }
         OutlinedButton({ picking = true }) { Text(due?.let { "Tarikh: ${fmtDate(it)}" } ?: "Pilih tarikh") }
         OutlinedTextField(notes, { notes = it }, label = { Text("Nota (pilihan)") })
     }

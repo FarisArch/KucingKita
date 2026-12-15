@@ -47,7 +47,7 @@ fun TopBar(title: String, onBack: (() -> Unit)?, action: @Composable () -> Unit 
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Balik") }
         else Spacer(Modifier.width(12.dp))
-        Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() }, maxLines = 1)
+        Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() }, maxLines = 2)
         action()
     }
 }
@@ -83,11 +83,11 @@ fun GenderMark(gender: Int) {
  */
 @Composable
 fun SexSelector(sex: Int, modifier: Modifier = Modifier, onSex: (Int) -> Unit) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(0 to "Tak pasti", 1 to "Jantan", 2 to "Betina").forEach { (value, label) ->
             val selected = sex == value
             Box(
-                Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(10.dp))
+                Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
                     .background(if (selected) ActionTeal else CardCream)
                     .border(1.dp, if (selected) ActionTeal else Hairline, RoundedCornerShape(10.dp))
                     .selectable(selected = selected, role = Role.RadioButton, onClick = { onSex(value) }),
@@ -95,12 +95,12 @@ fun SexSelector(sex: Int, modifier: Modifier = Modifier, onSex: (Int) -> Unit) {
             ) {
                 Text(
                     label,
-                    fontSize = 13.sp,
+                    fontSize = 13.sp, lineHeight = 16.sp,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (selected) Color.White else Brown,
-                    maxLines = 1,
-                    softWrap = false,
+                    maxLines = 2,
                     textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
                 )
             }
         }

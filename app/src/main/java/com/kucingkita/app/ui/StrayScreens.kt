@@ -217,7 +217,7 @@ private fun StrayHome(vm: AppViewModel, go: (String) -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     StrayAvatar(s, 52)
-                    Text(s.name, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+                    Text(s.name, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
                     Text(lastSeenText(lastSeen[s.id]), fontSize = 11.sp, color = TextTeal)
                 }
             }
@@ -408,20 +408,21 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                 ActionChip("Nota", Icons.Filled.EditNote, { noteKind = "Nota kesihatan" })
             }
 
-            Row(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(top = 12.dp).fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Ringkasan", "Lokasi", "Aktiviti", "Nota").forEachIndexed { i, l ->
                     Box(
-                        Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(10.dp))
+                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
                             .background(if (tab == i) ActionTeal else CardCream)
                             .border(1.dp, if (tab == i) ActionTeal else Hairline, RoundedCornerShape(10.dp))
                             .selectable(selected = tab == i, role = Role.Tab) { tab = i },
                         Alignment.Center,
                     ) {
                         Text(
-                            l, fontSize = 12.sp,
+                            l, fontSize = 12.sp, lineHeight = 16.sp,
                             color = if (tab == i) Color.White else Brown,
                             fontWeight = if (tab == i) FontWeight.SemiBold else FontWeight.Normal,
-                            maxLines = 1,
+                            maxLines = 2, textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp),
                         )
                     }
                 }
