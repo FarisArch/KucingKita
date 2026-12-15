@@ -199,11 +199,19 @@ fun FeedDialog(
                     Text("Tiada kucing dikaitkan dengan spot ni. Kau masih boleh log dengan bilangan kucing tak dikenali.", fontSize = 11.sp, color = TextMuted)
                 }
 
-                OutlinedTextField(
-                    unknown, { unknown = it.filter(Char::isDigit).take(2) },
-                    label = { Text("Bilangan kucing tak dikenali") }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "Bilangan kucing tak dikenali",
+                        fontSize = 13.sp, lineHeight = 18.sp,
+                        fontWeight = FontWeight.Medium, color = Brown,
+                    )
+                    OutlinedTextField(
+                        unknown, { unknown = it.filter(Char::isDigit).take(2) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
 
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Makanan kering", "Makanan basah", "Campur").forEach { f ->

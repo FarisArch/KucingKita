@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -30,6 +31,12 @@ import java.time.YearMonth
 
 private val bulan = listOf("Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember")
 private val hari = listOf("Isn", "Sel", "Rab", "Kha", "Jum", "Sab", "Aha")
+private val hariPenuh = listOf("Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu", "Ahad")
+
+// Sel kepala kalendar hanya selebar 1/7 kad. Hadkan pembesaran teks (12sp -> 15sp
+// berkesan) supaya singkatan tiga huruf muat dalam lajur pada 320-360dp; nama penuh
+// kekal untuk pembaca skrin.
+private const val HEADER_MAX_SCALE = 1.25f
 
 enum class EvType(val label: String, val color: Color) {
     VET("Vet", ActionOrange), MAKAN("Makan", ActionTeal), BERAT("Berat", Brown), BDAY("Hari jadi", Color(0xFF8C4A1E))
@@ -77,8 +84,23 @@ fun CatCalendar(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vet
             Text("${bulan[month.monthValue - 1]} ${month.year}", Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
             IconButton({ go(month.plusMonths(1)) }) { Icon(Icons.Default.ChevronRight, "Bulan depan") }
         }
+        val fontScale = LocalDensity.current.fontScale
+        val headerScale = minOf(fontScale, HEADER_MAX_SCALE) / fontScale
         Row(Modifier.fillMaxWidth()) {
-            hari.forEach { Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 12.sp, lineHeight = 14.sp, color = TextTeal, fontWeight = FontWeight.SemiBold) }
+            hari.forEachIndexed { i, short ->
+                Text(
+                    short,
+                    Modifier.weight(1f).semantics { contentDescription = hariPenuh[i] },
+                    textAlign = TextAlign.Center,
+                    fontSize = (12f * headerScale).sp,
+                    lineHeight = (16f * headerScale).sp,
+                    letterSpacing = 0.sp,
+                    color = TextTeal,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
         }
         val offset = month.atDay(1).dayOfWeek.value - 1
         val rows = (offset + month.lengthOfMonth() + 6) / 7
