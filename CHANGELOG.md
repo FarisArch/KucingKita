@@ -8,6 +8,10 @@ Dates are release dates in Malaysia time (UTC+8). Version numbers match `version
 
 ## [Unreleased]
 
+### Added
+
+- **Per-spot "Makan hari ni" checklist**: spot detail shows which linked cats have eaten today (Hadir-only still does not count) with a per-cat tap toggle, and Log Bagi Makan offers "Sama seperti semalam" to prefill from yesterday's latest log at that spot without copying the photo or note.
+
 ### Changed
 
 - **Unslop UI polish**: removed the gradient hero cards and paw decoration, replaced interface emoji with one Material icon set, removed off-brand colours, moved spacing onto a 4dp grid, capped type weights at 600 and set an 11sp text floor. Features, section order and the casual Bahasa Melayu voice are unchanged.
