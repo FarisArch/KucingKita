@@ -131,10 +131,17 @@ fun LocationField(
                 }
             }
         }
-        OutlinedTextField(
-            text, onText, label = { Text(label) }, modifier = Modifier.fillMaxWidth(),
-            minLines = 1, maxLines = 2, supportingText = { Text(hint) },
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                label,
+                fontSize = 13.sp, lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium, color = Brown,
+            )
+            OutlinedTextField(
+                text, onText, modifier = Modifier.fillMaxWidth(),
+                minLines = 1, maxLines = 2, supportingText = { Text(hint) },
+            )
+        }
     }
     if (picking) MapPickerDialog(
         initial = remember { if (lat != null && lon != null) MapSelection(lat, lon, accuracy, source) else null },

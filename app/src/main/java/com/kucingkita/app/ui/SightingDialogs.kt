@@ -137,7 +137,14 @@ fun SightingDialog(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     behaviours.forEach { b -> WrapFilterChip(behaviour == b, { behaviour = if (behaviour == b) "" else b }, b) }
                 }
-                OutlinedTextField(health, { health = it }, label = { Text("Kebimbangan kesihatan (pilihan)") }, modifier = Modifier.fillMaxWidth(), minLines = 1, maxLines = 3)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "Kebimbangan kesihatan (pilihan)",
+                        fontSize = 13.sp, lineHeight = 18.sp,
+                        fontWeight = FontWeight.Medium, color = Brown,
+                    )
+                    OutlinedTextField(health, { health = it }, modifier = Modifier.fillMaxWidth(), minLines = 1, maxLines = 3)
+                }
                 OutlinedTextField(note, { note = it }, label = { Text("Nota (pilihan)") }, modifier = Modifier.fillMaxWidth(), minLines = 1, maxLines = 3)
 
                 Row(verticalAlignment = Alignment.CenterVertically) {

@@ -218,10 +218,17 @@ fun FeedDialog(
                         WrapFilterChip(foodType == f, { foodType = f }, f)
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(quantity, { quantity = it }, label = { Text("Jumlah (pilihan)") }, singleLine = true, modifier = Modifier.weight(1f))
-                    Box {
-                        OutlinedButton({ unit = when (unit) { "g" -> "paket"; "paket" -> "bekas"; "bekas" -> "can"; else -> "g" } }) { Text(unit) }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "Jumlah (pilihan)",
+                        fontSize = 13.sp, lineHeight = 18.sp,
+                        fontWeight = FontWeight.Medium, color = Brown,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(quantity, { quantity = it }, singleLine = true, modifier = Modifier.weight(1f))
+                        Box {
+                            OutlinedButton({ unit = when (unit) { "g" -> "paket"; "paket" -> "bekas"; "bekas" -> "can"; else -> "g" } }) { Text(unit) }
+                        }
                     }
                 }
 

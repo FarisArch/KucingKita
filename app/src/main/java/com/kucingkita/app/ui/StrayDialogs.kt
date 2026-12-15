@@ -114,12 +114,27 @@ fun AddStrayDialog(
                 Text(if (photo == null) "Pilih gambar" else "Tukar gambar", fontSize = 12.sp)
             }
         }
-        OutlinedTextField(
-            name, { name = it; nameError = false }, label = { Text("Nama (atau gelaran)") }, singleLine = true,
-            isError = nameError,
-            supportingText = if (nameError) ({ Text("Nama tak boleh kosong") }) else null,
-        )
-        OutlinedTextField(markings, { markings = it }, label = { Text("Ciri-ciri (warna, tanda)") }, singleLine = true)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                "Nama (atau gelaran)",
+                fontSize = 13.sp, lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium, color = Brown,
+            )
+            OutlinedTextField(
+                name, { name = it; nameError = false }, singleLine = true,
+                isError = nameError,
+                supportingText = if (nameError) ({ Text("Nama tak boleh kosong") }) else null,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                "Ciri-ciri (warna, tanda)",
+                fontSize = 13.sp, lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium, color = Brown,
+            )
+            OutlinedTextField(markings, { markings = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        }
         Text("Anggaran umur", fontSize = 13.sp, color = TextMuted)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AgeDropdown("tahun", ageYears, 0..20, { ageYears = it }, Modifier.weight(1f),
@@ -134,7 +149,14 @@ fun AddStrayDialog(
         )
         Text("Jantina", fontSize = 13.sp, color = TextMuted)
         SexSelector(sex) { sex = it }
-        OutlinedTextField(desc, { desc = it }, label = { Text("Cerita pasal dia (pilihan)") }, minLines = 1, maxLines = 3)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                "Cerita pasal dia (pilihan)",
+                fontSize = 13.sp, lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium, color = Brown,
+            )
+            OutlinedTextField(desc, { desc = it }, minLines = 1, maxLines = 3, modifier = Modifier.fillMaxWidth())
+        }
         if (spots.isNotEmpty()) {
             Text("Spot makan", fontSize = 13.sp, color = TextMuted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -170,7 +192,14 @@ fun MemberDialog(onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
             isError = nameError,
             supportingText = if (nameError) ({ Text("Nama tak boleh kosong") }) else null,
         )
-        OutlinedTextField(role, { role = it }, label = { Text("Peranan (cth. Feeder)") }, singleLine = true)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                "Peranan (cth. Feeder)",
+                fontSize = 13.sp, lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium, color = Brown,
+            )
+            OutlinedTextField(role, { role = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        }
     }
 }
 
@@ -193,12 +222,19 @@ fun NoteDialog(kind: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             types.forEach { t -> WrapFilterChip(type == t, { type = t }, t) }
         }
-        OutlinedTextField(
-            text, { text = it; textError = false },
-            label = { Text(if (type == "Rekod vet") "cth. Vaksin FVRCP di Klinik X, RM60" else "Apa yang kau perasan?") },
-            minLines = 2, isError = textError,
-            supportingText = if (textError) ({ Text("Catatan tak boleh kosong") }) else null,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                if (type == "Rekod vet") "cth. Vaksin FVRCP di Klinik X, RM60" else "Apa yang kau perasan?",
+                fontSize = 13.sp, lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium, color = Brown,
+            )
+            OutlinedTextField(
+                text, { text = it; textError = false },
+                minLines = 2, isError = textError,
+                supportingText = if (textError) ({ Text("Catatan tak boleh kosong") }) else null,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         Text("Disimpan dalam phone kau je.", fontSize = 11.sp, color = TextMuted)
     }
 }
