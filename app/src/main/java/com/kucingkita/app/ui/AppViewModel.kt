@@ -85,6 +85,7 @@ class AppViewModel(private val app: Application, private val state: SavedStateHa
     val allSpotSchedules = repo.allSpotSchedules()
     val feedEvents = repo.feedEvents()
     val allParticipants = repo.allParticipants()
+    val feedSessions = repo.feedSessions()
     val anySchedule: StateFlow<Boolean> = combine(repo.allSchedules(), repo.allSpotSchedules()) { owned, spots ->
         owned.any { it.enabled } || spots.any { it.enabled }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -95,7 +96,7 @@ class AppViewModel(private val app: Application, private val state: SavedStateHa
             delay(minOf(15_000, day.endExclusive - day.now))
         }
     }
-    val feedingToday = combine(repo.feedSessions(), localDay) { sessions, day ->
+    val feedingToday = combine(feedSessions, localDay) { sessions, day ->
         dailyFeeding(sessions, day)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(0), DailyFeeding())
 
@@ -154,6 +155,10 @@ class AppViewModel(private val app: Application, private val state: SavedStateHa
     /** Satu log = satu feed_event + peserta. Takkan berganda dalam sejarah/statistik. */
     suspend fun addFeed(event: FeedEvent, participants: List<FeedParticipant>) = repo.addFeed(event, participants)
     fun removeFeed(e: FeedEvent) = viewModelScope.launch { repo.deleteFeed(e) }
+    fun setSpotCatFedToday(spotId: Long, strayId: Long, fed: Boolean) = viewModelScope.launch {
+        val day = localDayAt(System.currentTimeMillis())
+        repo.setSpotCatFedToday(spotId, strayId, fed, day.start, day.endExclusive, day.now)
+    }
 
     fun addSpotSchedule(s: SpotSchedule) = viewModelScope.launch {
         val id = repo.add(s)
