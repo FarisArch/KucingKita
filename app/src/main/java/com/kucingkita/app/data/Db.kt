@@ -295,6 +295,73 @@ class CatRepository(private val db: AppDb) {
 
     suspend fun deleteFeed(event: FeedEvent) = db.withTransaction { dao.delete(event) }
 
+    /**
+     * Tukar status makan seekor kucing di satu spot untuk hari ini (checklist "Makan hari ni").
+     * Semua tulisan berlaku dalam satu transaksi; ui state datang daripada dailyFeeding() yang
+     * mengira kesatuan eating=true merentas semua log spot hari ini.
+     *
+     * - ON: baris peserta terkini kucing itu hari ini ditukar eating=true; kalau tiada baris,
+     *   peserta baharu ditambah pada log terkini hari ini; kalau tiada log langsung, satu log
+     *   baharu dicipta (default Makanan kering, tiada air/bersih/gambar/nota).
+     * - OFF: semua baris peserta kucing itu dalam log spot hari ini ditukar eating=false
+     *   (baris kehadiran dikekalkan), supaya kesatuan eating=true jadi kosong.
+     *
+     * Pulangkan false tanpa menulis apa-apa untuk spot arkib, kucing hilang atau bukan ahli spot.
+     */
+    suspend fun setSpotCatFedToday(
+        spotId: Long,
+        strayId: Long,
+        fed: Boolean,
+        dayStart: Long,
+        dayEndExclusive: Long,
+        now: Long,
+    ): Boolean = db.withTransaction {
+        val spot = dao.spotOnce(spotId) ?: return@withTransaction false
+        if (spot.archived) return@withTransaction false
+        if (dao.strayOnce(strayId) == null) return@withTransaction false
+        if (!dao.isCatAtSpot(strayId, spotId)) return@withTransaction false
+
+        val today = dao.spotFeedEventsOnDayOnce(spotId, dayStart, dayEndExclusive, now)
+        if (fed) {
+            var latestRow: FeedParticipant? = null
+            for (event in today) {
+                val row = dao.participantsOnce(event.id).lastOrNull { it.strayId == strayId }
+                if (row != null) {
+                    latestRow = row
+                    break
+                }
+            }
+            when {
+                latestRow != null -> if (!latestRow.eating) dao.setParticipantEating(latestRow.id, true)
+                today.isNotEmpty() -> dao.insert(FeedParticipant(feedId = today.first().id, strayId = strayId, eating = true))
+                else -> {
+                    val eventId = dao.insert(
+                        FeedEvent(
+                            timeMillis = now,
+                            spotId = spotId,
+                            foodType = "Makanan kering",
+                            quantity = "",
+                            unit = "g",
+                            unknownCats = 0,
+                            water = false,
+                            cleaned = false,
+                            photoPath = null,
+                            note = "",
+                        )
+                    )
+                    dao.insert(FeedParticipant(feedId = eventId, strayId = strayId, eating = true))
+                }
+            }
+        } else {
+            today.forEach { event ->
+                dao.participantsOnce(event.id)
+                    .filter { it.strayId == strayId && it.eating }
+                    .forEach { row -> dao.setParticipantEating(row.id, false) }
+            }
+        }
+        true
+    }
+
     suspend fun saveStrayWithSpots(stray: StrayCat, spotIds: List<Long>): Long = db.withTransaction {
         val id = if (stray.id == 0L) dao.insert(stray) else { dao.update(stray); stray.id }
         dao.clearSpotsForCat(id)

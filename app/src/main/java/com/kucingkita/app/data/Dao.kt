@@ -115,14 +115,23 @@ interface AppDao {
     )
     fun feedEventsForCat(strayId: Long): Flow<List<FeedEvent>>
     @Query("SELECT * FROM feed_events WHERE timeMillis >= :since") fun feedEventsSince(since: Long): Flow<List<FeedEvent>>
+    @Query(
+        "SELECT * FROM feed_events WHERE spotId = :spotId AND timeMillis >= :start " +
+            "AND timeMillis < :endExclusive AND timeMillis <= :now ORDER BY timeMillis DESC, id DESC"
+    )
+    suspend fun spotFeedEventsOnDayOnce(spotId: Long, start: Long, endExclusive: Long, now: Long): List<FeedEvent>
     @Insert suspend fun insert(e: FeedEvent): Long
     @Delete suspend fun delete(e: FeedEvent)
 
     @Query("SELECT * FROM feed_participants") fun allParticipants(): Flow<List<FeedParticipant>>
     @Query("SELECT * FROM feed_participants WHERE feedId = :feedId") fun participants(feedId: Long): Flow<List<FeedParticipant>>
-    @Query("SELECT * FROM feed_participants WHERE feedId = :feedId") suspend fun participantsOnce(feedId: Long): List<FeedParticipant>
+    @Query("SELECT * FROM feed_participants WHERE feedId = :feedId ORDER BY id") suspend fun participantsOnce(feedId: Long): List<FeedParticipant>
     @Query("SELECT * FROM feed_participants WHERE strayId = :strayId") fun participantsForCat(strayId: Long): Flow<List<FeedParticipant>>
     @Insert suspend fun insert(p: FeedParticipant)
+    @Query("UPDATE feed_participants SET eating = :eating WHERE id = :id")
+    suspend fun setParticipantEating(id: Long, eating: Boolean)
+    @Query("SELECT EXISTS(SELECT 1 FROM cat_spots WHERE strayId = :strayId AND spotId = :spotId)")
+    suspend fun isCatAtSpot(strayId: Long, spotId: Long): Boolean
     @androidx.room.Transaction
     @Query("SELECT * FROM feed_events ORDER BY timeMillis DESC")
     fun feedSessions(): Flow<List<FeedSession>>

@@ -5,12 +5,15 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -24,6 +27,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -124,6 +130,7 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
     val catSpots by vm.catSpots.collectAsStateWithLifecycle(emptyList())
     val participants by vm.allParticipants.collectAsStateWithLifecycle(emptyList())
     val allSpots by vm.spots.collectAsStateWithLifecycle(emptyList())
+    val feedingToday by vm.feedingToday.collectAsStateWithLifecycle()
     var menu by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
     var feed by rememberSaveable { mutableStateOf(false) }
@@ -183,8 +190,37 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
                 ActionChip("Sighting", Icons.Filled.Visibility, { sighting = true }, TealLight, TextTeal)
             }
 
-            SectionTitle("Ringkasan")
             val cats = catsAtSpot(catSpots, strays, p.id)
+            val fedCats = feedingToday.fedBySpot[p.id].orEmpty()
+            SectionTitle("Makan hari ni")
+            Card2(Modifier.fillMaxWidth()) {
+                if (cats.isEmpty()) Text("Belum ada kucing dikaitkan.", fontSize = 13.sp)
+                else {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "${cats.count { it.id in fedCats }}/${cats.size} dah makan",
+                            fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f),
+                        )
+                        if (p.archived) StrayBadge("Arkib", TextMuted, Color(0xFFEFE6DC))
+                    }
+                    Text(
+                        if (p.archived) "Spot arkib: paparan sahaja."
+                        else "Tekan nama kucing untuk tandakan dah makan atau belum.",
+                        fontSize = 11.sp, lineHeight = 15.sp, color = TextMuted, modifier = Modifier.padding(top = 2.dp),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    cats.forEach { c ->
+                        SpotFedTodayRow(
+                            cat = c,
+                            fed = c.id in fedCats,
+                            enabled = !p.archived,
+                            onToggle = { wanted -> vm.setSpotCatFedToday(p.id, c.id, wanted) },
+                        )
+                    }
+                }
+            }
+
+            SectionTitle("Ringkasan")
             val lastFed = lastFeedForSpot(feeds, p.id)
             Card2(Modifier.fillMaxWidth()) {
                 InfoRow("Kucing dikaitkan", "${cats.size}")
@@ -332,6 +368,45 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
         confirmButton = { TextButton({ vm.removeSpot(p); confirmDelete = false; onBack() }) { Text("Padam") } },
         dismissButton = { TextButton({ confirmDelete = false }) { Text("Tak jadi") } },
     )
+}
+
+@Composable
+private fun SpotFedTodayRow(
+    cat: StrayCat,
+    fed: Boolean,
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    val status = if (fed) "dah makan" else "belum makan"
+    val base = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+    val rowModifier = if (enabled) {
+        base.toggleable(value = fed, role = Role.Checkbox, onValueChange = onToggle)
+            .semantics(mergeDescendants = true) { contentDescription = "${cat.name}, $status" }
+    } else {
+        base.semantics(mergeDescendants = true) { contentDescription = "${cat.name}, $status, spot arkib" }
+    }
+    Row(rowModifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        StrayAvatar(cat, 34)
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text(cat.name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp)
+            Text(
+                if (fed) "Dah makan" else "Belum makan",
+                fontSize = 12.sp, lineHeight = 16.sp,
+                color = if (fed) TextTeal else TextOrange,
+                fontWeight = if (fed) FontWeight.SemiBold else FontWeight.Normal,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Box(
+            Modifier.size(28.dp).clip(CircleShape)
+                .background(if (fed) ActionTeal else CardCream)
+                .border(1.dp, if (fed) ActionTeal else Hairline, CircleShape),
+            Alignment.Center,
+        ) {
+            if (fed) Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(18.dp))
+        }
+    }
 }
 
 @Composable

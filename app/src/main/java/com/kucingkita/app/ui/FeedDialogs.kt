@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -38,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.kucingkita.app.data.*
 import kotlinx.coroutines.launch
@@ -56,6 +58,18 @@ private val LongIntMapSaver = Saver<Map<Long, Int>, String>(
         }
     },
 )
+
+/** Tanda kehadiran untuk prefill "Sama seperti semalam", hanya untuk kucing yang masih dikaitkan dengan spot. */
+private fun repeatMarks(session: FeedSession, linkedIds: Set<Long>): Map<Long, Int> {
+    val out = mutableMapOf<Long, Int>()
+    session.participants.forEach { p ->
+        if (p.strayId in linkedIds) {
+            val state = if (p.eating) EATING else PRESENT
+            if (out[p.strayId] != EATING) out[p.strayId] = state
+        }
+    }
+    return out
+}
 
 /**
  * Log bagi makan: satu rekod sahaja (tiada pendua), boleh untuk spot (kumpulan) atau kucing individu.
@@ -91,6 +105,8 @@ fun FeedDialog(
     var catMenu by rememberSaveable { mutableStateOf(false) }
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    val sessions by vm.feedSessions.collectAsStateWithLifecycle(emptyList())
+    val day by vm.localDay.collectAsStateWithLifecycle(localDayAt(System.currentTimeMillis()))
     var saving by remember { mutableStateOf(false) }
     var saveFailed by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -102,6 +118,11 @@ fun FeedDialog(
     }
     val here = if (spotId != null) catsAtSpot(catSpots, strays, spotId!!) else emptyList()
     val activeSpots = spots.filter { !it.archived }
+    val yesterdaySession = remember(mode, spotId, sessions, day) {
+        val selected = spotId
+        if (mode == 0 && selected != null) yesterdaySpotSession(sessions, selected, day) else null
+    }
+    val repeatSession = yesterdaySession?.takeIf { mode == 0 && activeSpots.any { p -> p.id == spotId } }
     val nothingLogged = mode == 0 && marks.values.all { it == NONE } && (unknown.toIntOrNull() ?: 0) == 0
 
     Dialog({ if (!saving) onDismiss() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -129,6 +150,25 @@ fun FeedDialog(
                             activeSpots.forEach { p ->
                                 DropdownMenuItem({ Text(p.name) }, { spotId = p.id; marks = emptyMap(); spotMenu = false })
                             }
+                        }
+                    }
+                    if (repeatSession != null) {
+                        OutlinedButton(
+                            onClick = {
+                                marks = repeatMarks(repeatSession, here.map { it.id }.toSet())
+                                unknown = repeatSession.event.unknownCats.toString()
+                                foodType = repeatSession.event.foodType
+                                quantity = repeatSession.event.quantity
+                                unit = repeatSession.event.unit
+                                water = repeatSession.event.water
+                                cleaned = repeatSession.event.cleaned
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(Icons.Filled.Replay, null, Modifier.size(16.dp), tint = TextMuted)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Sama seperti semalam", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 } else {
