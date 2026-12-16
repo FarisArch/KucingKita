@@ -42,6 +42,7 @@ fun HistoryScreen(vm: AppViewModel, kind: String, onBack: () -> Unit) {
     val strayFeeds by vm.selCatFeeds.collectAsStateWithLifecycle(emptyList())
     val straySightings by vm.selSightings.collectAsStateWithLifecycle(emptyList())
     val strayHealth by vm.selHealth.collectAsStateWithLifecycle(emptyList())
+    val strayVets by vm.selStrayVets.collectAsStateWithLifecycle(emptyList())
     val spotFeeds by vm.selSpotFeeds.collectAsStateWithLifecycle(emptyList())
     val spotLogs by vm.selSpotLogs.collectAsStateWithLifecycle(emptyList())
     val spotSightings by vm.selSpotSightings.collectAsStateWithLifecycle(emptyList())
@@ -57,6 +58,7 @@ fun HistoryScreen(vm: AppViewModel, kind: String, onBack: () -> Unit) {
         strayFeeds = strayFeeds,
         straySightings = straySightings,
         strayHealth = strayHealth,
+        strayVets = strayVets,
         spotFeeds = spotFeeds,
         spotLogs = spotLogs,
         spotSightings = spotSightings,
@@ -102,6 +104,7 @@ private fun historyData(
     strayFeeds: List<com.kucingkita.app.data.FeedEvent>,
     straySightings: List<com.kucingkita.app.data.Sighting>,
     strayHealth: List<com.kucingkita.app.data.HealthNote>,
+    strayVets: List<com.kucingkita.app.data.StrayVetRecord>,
     spotFeeds: List<com.kucingkita.app.data.FeedEvent>,
     spotLogs: List<SpotLog>,
     spotSightings: List<com.kucingkita.app.data.Sighting>,
@@ -147,8 +150,18 @@ private fun historyData(
         },
     )
     "strayhealth" -> HistoryData(
-        "Semua Nota",
-        strayHealth.map { h -> HistoryRow(h.timeMillis, fmtDateTime(h.timeMillis), h.note) },
+        "Semua Nota & Rekod Vet",
+        (
+            strayHealth.map { h -> HistoryRow(h.timeMillis, "Nota kesihatan · ${fmtDateTime(h.timeMillis)}", h.note) } +
+                strayVets.map { v ->
+                    HistoryRow(
+                        v.dateMillis,
+                        "Rekod vet · ${fmtDateTime(v.dateMillis)}" + if (v.done) " · Dah siap" else "",
+                        v.title,
+                        v.notes,
+                    )
+                }
+            ).sortedByDescending { it.time },
     )
     "spotfeed" -> HistoryData(
         "Semua Log Makan",

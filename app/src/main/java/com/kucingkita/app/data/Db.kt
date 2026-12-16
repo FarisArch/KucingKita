@@ -14,9 +14,9 @@ import kotlinx.coroutines.flow.Flow
         Cat::class, FeedingLog::class, FeedingSchedule::class, WeightLog::class, VetRecord::class,
         StrayCat::class, Spot::class, CatSpot::class, Sighting::class,
         FeedEvent::class, FeedParticipant::class, SpotLog::class, SpotSchedule::class,
-        HealthNote::class, CareMember::class,
+        HealthNote::class, StrayVetRecord::class, CareMember::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class AppDb : RoomDatabase() {
@@ -24,11 +24,11 @@ abstract class AppDb : RoomDatabase() {
 
     companion object {
         const val DB_NAME = "kucingkita.db"
-        const val DB_VERSION = 7
+        const val DB_VERSION = 8
         @Volatile private var inst: AppDb? = null
         fun get(ctx: Context): AppDb = inst ?: synchronized(this) {
             inst ?: Room.databaseBuilder(ctx.applicationContext, AppDb::class.java, DB_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                 .build().also { inst = it }
         }
 
@@ -211,6 +211,24 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
     }
 }
 
+/**
+ * v8: rekod vet khusus untuk kucing jalanan. Nota kesihatan lama berawalan "[Vet] "
+ * (atau "[Vet]" kosong) dipindahkan ke stray_vet_records, bukan disalin.
+ * SQL dikongsi dengan pemulihan backup v7 -> v8 di BackupManager.
+ */
+val MIGRATION_7_8_SQL: List<String> = listOf(
+    "CREATE TABLE IF NOT EXISTS `stray_vet_records` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `strayId` INTEGER NOT NULL, `title` TEXT NOT NULL, `dateMillis` INTEGER NOT NULL, `notes` TEXT NOT NULL, `done` INTEGER NOT NULL DEFAULT 0, FOREIGN KEY(`strayId`) REFERENCES `strays`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+    "CREATE INDEX IF NOT EXISTS `index_stray_vet_records_strayId` ON `stray_vet_records` (`strayId`)",
+    "INSERT INTO stray_vet_records (strayId, title, dateMillis, notes, done) SELECT strayId, CASE WHEN TRIM(SUBSTR(note, 7)) = '' THEN 'Rekod vet' ELSE TRIM(SUBSTR(note, 7)) END, timeMillis, '', 0 FROM health_notes WHERE note = '[Vet]' OR SUBSTR(note, 1, 6) = '[Vet] ' ORDER BY id",
+    "DELETE FROM health_notes WHERE note = '[Vet]' OR SUBSTR(note, 1, 6) = '[Vet] '",
+)
+
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        MIGRATION_7_8_SQL.forEach { db.execSQL(it) }
+    }
+}
+
 /** Satu titik masuk data. Tukar/tambah di sini untuk sync awan nanti. */
 class CatRepository(private val db: AppDb) {
     private val dao = db.dao()
@@ -251,6 +269,8 @@ class CatRepository(private val db: AppDb) {
     fun healthNotes(id: Long) = dao.healthNotes(id)
     fun careMembers(id: Long) = dao.careMembers(id)
     fun allHealthNotes() = dao.allHealthNotes()
+    fun strayVets(id: Long) = dao.strayVets(id)
+    fun allStrayVets() = dao.allStrayVets()
     fun spotLogs(spotId: Long) = dao.spotLogs(spotId)
     fun allSpotLogs() = dao.allSpotLogs()
     fun spotSchedules(spotId: Long) = dao.spotSchedules(spotId)
@@ -281,6 +301,9 @@ class CatRepository(private val db: AppDb) {
     suspend fun remove(s: Sighting) = dao.delete(s)
     suspend fun add(h: HealthNote) = dao.insert(h)
     suspend fun remove(h: HealthNote) = dao.delete(h)
+    suspend fun addStrayVet(v: StrayVetRecord) = dao.insert(v)
+    suspend fun removeStrayVet(v: StrayVetRecord) = dao.delete(v)
+    suspend fun setStrayVetDone(v: StrayVetRecord, done: Boolean) = dao.setStrayVetDone(v.id, done)
     suspend fun add(m: CareMember) = dao.insert(m)
     suspend fun remove(m: CareMember) = dao.delete(m)
     suspend fun add(l: SpotLog) = dao.insert(l)

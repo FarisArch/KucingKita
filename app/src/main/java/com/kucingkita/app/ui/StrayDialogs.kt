@@ -203,28 +203,22 @@ fun MemberDialog(onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
     }
 }
 
-/** Nota sihat atau rekod vet untuk kucing jalanan (disimpan dalam health_notes). */
-@OptIn(ExperimentalLayoutApi::class)
+/** Nota kesihatan untuk kucing jalanan (disimpan dalam health_notes). */
 @Composable
-fun NoteDialog(kind: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var type by rememberSaveable { mutableStateOf(kind) }
+fun NoteDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     var textError by rememberSaveable { mutableStateOf(false) }
-    val types = listOf("Nota kesihatan", "Rekod vet")
     FormDialogFrame(
-        title = "Tambah Catatan",
+        title = "Tambah Nota Kesihatan",
         onDismiss = onDismiss,
         onConfirm = {
             textError = text.isBlank()
-            if (!textError) onSave(if (type == "Rekod vet") "[Vet] " + text.trim() else text.trim())
+            if (!textError) onSave(text.trim())
         },
     ) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            types.forEach { t -> WrapFilterChip(type == t, { type = t }, t) }
-        }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                if (type == "Rekod vet") "cth. Vaksin FVRCP di Klinik X, RM60" else "Apa yang kau perasan?",
+                "Apa yang kau perasan?",
                 fontSize = 13.sp, lineHeight = 18.sp,
                 fontWeight = FontWeight.Medium, color = Brown,
             )
@@ -236,5 +230,61 @@ fun NoteDialog(kind: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
             )
         }
         Text("Disimpan dalam phone kau je.", fontSize = 11.sp, color = TextMuted)
+    }
+}
+
+/** Rekod vet khusus untuk kucing jalanan (disimpan dalam stray_vet_records). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StrayVetDialog(onDismiss: () -> Unit, onSave: (String, Long, String) -> Unit) {
+    var title by rememberSaveable { mutableStateOf("") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    var date by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
+    var titleError by rememberSaveable { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    FormDialogFrame(
+        title = "Tambah Rekod Vet",
+        onDismiss = onDismiss,
+        onConfirm = {
+            titleError = title.isBlank()
+            if (!titleError) onSave(title.trim(), date, notes.trim())
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                "Tajuk (cth. Vaksin FVRCP di Klinik X)",
+                fontSize = 13.sp, lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium, color = Brown,
+            )
+            OutlinedTextField(
+                title, { title = it; titleError = false },
+                singleLine = true, isError = titleError,
+                supportingText = if (titleError) ({ Text("Tajuk tak boleh kosong") }) else null,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        OutlinedButton({ picking = true }, Modifier.heightIn(min = 48.dp)) {
+            Text("Tarikh: ${fmtDate(date)}")
+        }
+        OutlinedTextField(
+            notes, { notes = it },
+            label = { Text("Nota (pilihan)") },
+            minLines = 1, maxLines = 3,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text("Disimpan dalam phone kau je.", fontSize = 11.sp, color = TextMuted)
+    }
+    if (picking) {
+        val state = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { picking = false },
+            confirmButton = {
+                TextButton({
+                    state.selectedDateMillis?.let { date = pickedToLocal(it) }
+                    picking = false
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton({ picking = false }) { Text("Batal") } },
+        ) { DatePicker(state) }
     }
 }

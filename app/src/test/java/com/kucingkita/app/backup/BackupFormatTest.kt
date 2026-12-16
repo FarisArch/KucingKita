@@ -3,6 +3,7 @@ package com.kucingkita.app.backup
 import java.time.Instant
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,14 +19,15 @@ class BackupFormatTest {
             createdAtMillis = created,
         )
         val json = BackupManifestCodec.encode(manifest)
+        assertEquals(8, SUPPORTED_DB_VERSION)
         assertTrue(json.contains("\"appId\":\"com.kucingkita.app\""))
         assertTrue(json.contains("\"formatVersion\":1"))
-        assertTrue(json.contains("\"dbVersion\":7"))
+        assertTrue(json.contains("\"dbVersion\":8"))
         assertEquals(manifest, BackupManifestCodec.decode(json))
         assertEquals(ManifestCheck.Ok(manifest), parseAndValidateManifest("  $json \n"))
     }
 
-    @Test fun manifestValidationRejectsWrongAppFormatAndDbVersion() {
+    @Test fun manifestValidationRejectsWrongAppAndFormat() {
         val ok = BackupManifest(createdAtMillis = created)
         assertEquals(ManifestCheck.Ok(ok), validateManifest(ok))
         assertEquals(
@@ -36,14 +38,28 @@ class BackupFormatTest {
             ManifestCheck.Rejected(BackupRejection.UNSUPPORTED_FORMAT),
             validateManifest(ok.copy(formatVersion = 2)),
         )
-        assertEquals(
-            ManifestCheck.Rejected(BackupRejection.UNSUPPORTED_DB_VERSION),
-            validateManifest(ok.copy(dbVersion = 6)),
-        )
-        assertEquals(
-            ManifestCheck.Rejected(BackupRejection.UNSUPPORTED_DB_VERSION),
-            parseAndValidateManifest(BackupManifestCodec.encode(ok.copy(dbVersion = 8))),
-        )
+    }
+
+    @Test fun manifestAcceptsCurrentAndPreviousDbVersionOnly() {
+        val current = BackupManifest(dbVersion = SUPPORTED_DB_VERSION, createdAtMillis = created)
+        val previous = current.copy(dbVersion = 7)
+        assertEquals(ManifestCheck.Ok(current), validateManifest(current))
+        assertEquals(ManifestCheck.Ok(previous), validateManifest(previous))
+        assertEquals(ManifestCheck.Ok(previous), parseAndValidateManifest(BackupManifestCodec.encode(previous)))
+        assertTrue(isSupportedBackupDbVersion(8))
+        assertTrue(isSupportedBackupDbVersion(7))
+        assertFalse(isSupportedBackupDbVersion(6))
+        assertFalse(isSupportedBackupDbVersion(9))
+        for (unsupported in listOf(6, 9)) {
+            assertEquals(
+                ManifestCheck.Rejected(BackupRejection.UNSUPPORTED_DB_VERSION),
+                validateManifest(current.copy(dbVersion = unsupported)),
+            )
+            assertEquals(
+                ManifestCheck.Rejected(BackupRejection.UNSUPPORTED_DB_VERSION),
+                parseAndValidateManifest(BackupManifestCodec.encode(previous.copy(dbVersion = unsupported))),
+            )
+        }
     }
 
     @Test fun manifestDecodeRejectsMissingOrCorruptFields() {

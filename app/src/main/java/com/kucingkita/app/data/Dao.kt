@@ -100,6 +100,15 @@ interface AppDao {
     @Insert suspend fun insert(h: HealthNote)
     @Delete suspend fun delete(h: HealthNote)
 
+    @Query("SELECT * FROM stray_vet_records WHERE strayId = :id ORDER BY dateMillis DESC, id DESC")
+    fun strayVets(id: Long): Flow<List<StrayVetRecord>>
+    @Query("SELECT * FROM stray_vet_records ORDER BY dateMillis DESC, id DESC")
+    fun allStrayVets(): Flow<List<StrayVetRecord>>
+    @Insert suspend fun insert(v: StrayVetRecord): Long
+    @Delete suspend fun delete(v: StrayVetRecord)
+    @Query("UPDATE stray_vet_records SET done = :done WHERE id = :id")
+    suspend fun setStrayVetDone(id: Long, done: Boolean)
+
     @Query("SELECT * FROM care_members WHERE strayId = :id ORDER BY id")
     fun careMembers(id: Long): Flow<List<CareMember>>
     @Insert suspend fun insert(m: CareMember)

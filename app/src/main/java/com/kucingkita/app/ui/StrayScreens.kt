@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -326,6 +327,7 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
     val feeds by vm.selCatFeeds.collectAsStateWithLifecycle(emptyList())
     val parts by vm.selCatParticipants.collectAsStateWithLifecycle(emptyList())
     val health by vm.selHealth.collectAsStateWithLifecycle(emptyList())
+    val vets by vm.selStrayVets.collectAsStateWithLifecycle(emptyList())
     val members by vm.members.collectAsStateWithLifecycle(emptyList())
     val spotSchedules by vm.allSpotSchedules.collectAsStateWithLifecycle(emptyList())
     var tab by rememberSaveable { mutableStateOf(0) }
@@ -334,7 +336,8 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
     val sighting = sightings.firstOrNull { it.id == sightingId }
     var addSighting by rememberSaveable { mutableStateOf(false) }
     var feed by rememberSaveable { mutableStateOf(false) }
-    var noteKind by rememberSaveable { mutableStateOf<String?>(null) }
+    var noting by rememberSaveable { mutableStateOf(false) }
+    var addingVet by rememberSaveable { mutableStateOf(false) }
     var addMember by rememberSaveable { mutableStateOf(false) }
     var menu by rememberSaveable { mutableStateOf(false) }
     var confirm by rememberSaveable { mutableStateOf(false) }
@@ -405,7 +408,7 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
             FlowRow(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionChip("Log Sighting", Icons.Filled.Visibility, { addSighting = true }, ActionTeal, Color.White)
                 ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, ActionOrange, Color.White)
-                ActionChip("Nota", Icons.Filled.EditNote, { noteKind = "Nota kesihatan" })
+                ActionChip("Nota", Icons.Filled.EditNote, { noting = true })
             }
 
             Row(Modifier.padding(top = 12.dp).fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -460,7 +463,7 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                             Text(fmtDate(h.timeMillis), fontSize = 11.sp, color = TextTeal)
                             Text(h.note, fontSize = 13.sp)
                         }
-                        TextButton({ noteKind = "Nota kesihatan" }) { Icon(Icons.Default.Add, null); Text("Tambah nota") }
+                        TextButton({ noting = true }) { Icon(Icons.Default.Add, null); Text("Tambah nota") }
                     }
                     SectionTitle("Pasukan penjaga", "Urus") { addMember = true }
                     Card2(Modifier.fillMaxWidth()) {
@@ -584,9 +587,9 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                     }
                 }
                 else -> {
-                    SectionTitle("Nota kesihatan & vet", "Lihat semua") { go("history/strayhealth") }
+                    SectionTitle("Nota kesihatan", "Lihat semua") { go("history/strayhealth") }
                     Card2(Modifier.fillMaxWidth()) {
-                        if (health.isEmpty()) Text("Belum ada nota.", fontSize = 13.sp, color = TextMuted)
+                        if (health.isEmpty()) Text("Belum ada nota kesihatan.", fontSize = 13.sp, color = TextMuted)
                         health.take(20).forEach { h ->
                             RowItem(fmtDateTime(h.timeMillis), h.note, "") {
                                 guard.ask(DeletePrompt(
@@ -599,8 +602,40 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ActionChip("Nota kesihatan", Icons.Filled.EditNote, { noteKind = "Nota kesihatan" })
-                            ActionChip("Rekod vet", Icons.Filled.MedicalServices, { noteKind = "Rekod vet" }, TealLight, TextTeal)
+                            ActionChip("Nota kesihatan", Icons.Filled.EditNote, { noting = true })
+                        }
+                    }
+                    SectionTitle("Rekod vet")
+                    Card2(Modifier.fillMaxWidth()) {
+                        if (vets.isEmpty()) Text("Belum ada rekod vet.", fontSize = 13.sp, color = TextMuted)
+                        vets.take(20).forEach { v ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(fmtDate(v.dateMillis), fontSize = 11.sp, color = TextTeal)
+                                    Text(v.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                    if (v.notes.isNotBlank()) Text(v.notes, fontSize = 12.sp, color = TextMuted)
+                                    if (v.done) Text("Dah siap", fontSize = 11.sp, color = TextTeal)
+                                }
+                                IconButton({ vm.setStrayVetDone(v, !v.done) }) {
+                                    Icon(
+                                        if (v.done) Icons.AutoMirrored.Filled.Undo else Icons.Default.CheckCircle,
+                                        if (v.done) "Buka balik" else "Tandakan siap",
+                                        tint = ActionTeal,
+                                    )
+                                }
+                                IconButton({
+                                    guard.ask(DeletePrompt(
+                                        title = "Padam rekod vet?",
+                                        message = "${v.title} akan dibuang dari senarai.",
+                                        label = "Rekod vet",
+                                        onDelete = { vm.removeStrayVet(v) },
+                                        undo = { vm.addStrayVet(v) },
+                                    ))
+                                }) { Icon(Icons.Default.Close, "Padam", modifier = Modifier.size(16.dp)) }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ActionChip("Rekod vet", Icons.Filled.MedicalServices, { addingVet = true }, TealLight, TextTeal)
                         }
                     }
                 }
@@ -620,16 +655,20 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
         SightingDialog(vm, listOf(s), allSpots, initial = sighting, onDismiss = { sightingId = null })
     }
     if (feed && s != null) FeedDialog(vm, allSpots, listOf(s), catSpots, presetStray = s, onDismiss = { feed = false })
-    noteKind?.let { k -> NoteDialog(k, { noteKind = null }) { txt ->
+    if (noting) NoteDialog({ noting = false }) { txt ->
         s?.let { vm.addHealth(HealthNote(strayId = it.id, timeMillis = System.currentTimeMillis(), note = txt)) }
-    } }
+    }
+    if (addingVet && s != null) StrayVetDialog({ addingVet = false }) { title, dateMillis, notes ->
+        vm.addStrayVet(StrayVetRecord(strayId = s.id, title = title, dateMillis = dateMillis, notes = notes))
+        addingVet = false
+    }
     if (addMember && s != null) MemberDialog({ addMember = false }) { name, role ->
         vm.addMember(CareMember(strayId = s.id, name = name, role = role)); addMember = false
     }
     if (confirm && s != null) AlertDialog(
         onDismissRequest = { confirm = false },
         title = { Text("Padam ${s.name}?") },
-        text = { Text("Semua rekod dia (sighting, makan, nota) akan hilang. Tak boleh undo tau.") },
+        text = { Text("Semua rekod dia (sighting, makan, nota, rekod vet) akan hilang. Tak boleh undo tau.") },
         confirmButton = { TextButton({ vm.removeStray(s); confirm = false; onBack() }) { Text("Padam") } },
         dismissButton = { TextButton({ confirm = false }) { Text("Tak jadi") } },
     )
