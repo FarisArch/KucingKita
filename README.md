@@ -138,14 +138,12 @@ Design rules worth keeping:
 
 ## Building
 
-Requirements: JDK 17, Android SDK with platform 34 and build-tools, Gradle 8.9. There is no Gradle wrapper in this repo yet, so use an installed Gradle (or add a wrapper first).
+Requirements: JDK 17 and Android SDK with platform 34 and build-tools 34.0.0. The Gradle wrapper downloads and verifies Gradle 8.9.
 
 ```bash
 export JAVA_HOME=/path/to/jdk-17
 export ANDROID_HOME=/path/to/android-sdk
-# local.properties must point at the SDK (it is git-ignored):
-#   sdk.dir=/path/to/android-sdk
-gradle assembleDebug
+./gradlew assembleDebug
 ```
 
 Output: `app/build/outputs/apk/debug/app-debug.apk` (debug-signed only — no release signing configured yet).

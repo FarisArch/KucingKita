@@ -21,11 +21,11 @@ Guidance for anyone (human or AI agent) picking this repo up. Read `README.md` f
 export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 export ANDROID_HOME=<path-to-android-sdk-with-platform-34>
 cd "$(git rev-parse --show-toplevel)"
-gradle assembleDebug testDebugUnitTest lintDebug --no-daemon
+./gradlew assembleDebug testDebugUnitTest lintDebug --no-daemon
 python3 -B -m unittest discover -s tests -v
 ```
 
-- This repository has no Gradle wrapper. Use an installed Gradle 8.9 on `PATH`; `gradle --version` should report 8.9.
+- Use the repository’s Gradle wrapper. `./gradlew --version` should report 8.9.
 - `gradle.properties` is tuned for a low-memory machine (`-Xmx1400m`, `workers.max=2`, in-process Kotlin). Raise it only on a machine that has the RAM; a default-heap build gets OOM-killed. The current 8 GiB machine builds cleanly with this tuning.
 - A full `clean assembleDebug` takes roughly 2 minutes on the current 8 GiB machine. Anything longer, run with `start_process` rather than blocking a shell.
 - The development environment has no available Android emulator or connected Android device. Get the owner's approval before attempting to install or configure an emulator.
