@@ -33,7 +33,13 @@ jobs:
           java-version: '17'
 
       - name: Ensure Android SDK 34 is installed
-        run: sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-34/android.jar" ||
+                ! -x "$ANDROID_HOME/build-tools/34.0.0/aapt2" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-34' 'build-tools;34.0.0'
+          fi
+          test -f "$ANDROID_HOME/platforms/android-34/android.jar"
+          test -x "$ANDROID_HOME/build-tools/34.0.0/aapt2"
 
       - uses: gradle/actions/setup-gradle@v5
         with:
