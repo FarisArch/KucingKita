@@ -175,6 +175,7 @@ fun FormDialogFrame(
     onConfirm: () -> Unit,
     confirmLabel: String = "Simpan",
     confirmEnabled: Boolean = true,
+    dismissLabel: String? = "Batal",
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(
@@ -213,7 +214,7 @@ fun FormDialogFrame(
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        TextButton(onDismiss) { Text("Batal") }
+                        if (dismissLabel != null) TextButton(onDismiss) { Text(dismissLabel) }
                         TextButton(onConfirm, enabled = confirmEnabled) { Text(confirmLabel) }
                     }
                 }

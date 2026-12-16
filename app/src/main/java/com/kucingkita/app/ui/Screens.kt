@@ -100,6 +100,9 @@ fun KucingKitaApp(
     startCatId: Long? = null,
     startSpotId: Long? = null,
     onStartConsumed: () -> Unit = {},
+    startupTitle: String? = null,
+    startupMessage: String? = null,
+    onStartupConsumed: () -> Unit = {},
 ) {
     val nav = rememberNavController()
     val vm: AppViewModel = viewModel()
@@ -152,6 +155,16 @@ fun KucingKitaApp(
                 }
             }
         }
+    }
+    if (startupTitle != null && startupMessage != null) {
+        FormDialogFrame(
+            title = startupTitle,
+            onDismiss = onStartupConsumed,
+            onConfirm = onStartupConsumed,
+            confirmLabel = "OK",
+            dismissLabel = null,
+            content = { Text(startupMessage) },
+        )
     }
 }
 
@@ -591,13 +604,14 @@ fun ProfileScreen(vm: AppViewModel) {
     val mode by vm.mode.collectAsStateWithLifecycle()
     val notSeenDays by vm.notSeenDays.collectAsStateWithLifecycle(14)
     val anySchedule by vm.anySchedule.collectAsStateWithLifecycle()
-    Column {
+    Column(Modifier.verticalScroll(rememberScrollState())) {
         TopBar("Profil", null)
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Card2(Modifier.fillMaxWidth()) {
                 Text("KucingKita v${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.SemiBold)
                 Text("Semua data duduk dalam phone kau je. Takde server, takde stalking.", fontSize = 13.sp, color = TextMuted)
             }
+            BackupSection(vm)
             NotificationsOffBanner(anySchedule, Modifier.fillMaxWidth())
             Card2(Modifier.fillMaxWidth()) {
                 Text("Mod paparan", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
