@@ -10,6 +10,7 @@ Dates are release dates in Malaysia time (UTC+8). Version numbers match `version
 
 ### Added
 
+- **CI and Gradle wrapper**: GitHub Actions now runs the debug build, unit tests, lint and Python migration tests for pushes and pull requests, and the repository includes the Gradle 8.9 wrapper (`./gradlew`) for local builds and CI.
 - **Backup and restore**: Profil has a "Backup & pulih" card to save the database and photos as one zip file and restore from it after a replacement warning. Imports are validated before live data is touched, a safety snapshot rolls back failures, and photo paths are re-linked for the current install.
 - **Per-spot "Makan hari ni" checklist**: spot detail shows which linked cats have eaten today (Hadir-only still does not count) with a per-cat tap toggle, and Log Bagi Makan offers "Sama seperti semalam" to prefill from yesterday's latest log at that spot without copying the photo or note.
 
