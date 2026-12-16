@@ -1,0 +1,68 @@
+name: Android CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'feat/**'
+  pull_request:
+    branches:
+      - main
+      - 'feat/**'
+
+permissions:
+  contents: read
+
+jobs:
+  debug:
+    name: Debug build and checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Ensure Android SDK 34 is installed
+        run: sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          validate-wrappers: true
+
+      - name: Build debug APK, run unit tests, and lint
+        id: gradle
+        run: ./gradlew clean assembleDebug testDebugUnitTest lintDebug --continue
+
+      - name: Run Python migration tests
+        if: ${{ success() || steps.gradle.outcome == 'failure' }}
+        run: python3 -B -m unittest discover -s tests -v 2>&1 | tee python-tests.log
+
+      - name: Upload test and lint reports
+        if: ${{ !cancelled() && (steps.gradle.outcome == 'success' || steps.gradle.outcome == 'failure') }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: android-debug-reports
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+            app/build/reports/lint-results-debug.*
+            python-tests.log
+
+      - name: Upload debug APK
+        if: ${{ !cancelled() && steps.gradle.outcome == 'success' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: android-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
