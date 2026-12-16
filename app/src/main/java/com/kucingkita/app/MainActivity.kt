@@ -21,10 +21,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_BACKUP_TITLE = "kucingkita.backupTitle"
+        const val EXTRA_BACKUP_MESSAGE = "kucingkita.backupMessage"
+    }
+
     /** Skrin yang diminta oleh notifikasi. Compose membacanya dan terus navigasi. */
     private var startRoute by mutableStateOf<String?>(null)
     private var startCatId by mutableStateOf<Long?>(null)
     private var startSpotId by mutableStateOf<Long?>(null)
+    private var backupTitle by mutableStateOf<String?>(null)
+    private var backupMessage by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,6 +39,7 @@ class MainActivity : ComponentActivity() {
         scheduleReminders(this)
         lifecycleScope.launch(Dispatchers.IO) { rescheduleAll(this@MainActivity) }
         readTarget(intent)
+        readBackupResult(intent)
         setContent {
             KucingKitaTheme {
                 Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
@@ -48,6 +56,14 @@ class MainActivity : ComponentActivity() {
                             intent?.removeExtra(EXTRA_CAT_ID)
                             intent?.removeExtra(EXTRA_SPOT_ID)
                         },
+                        startupTitle = backupTitle,
+                        startupMessage = backupMessage,
+                        onStartupConsumed = {
+                            backupTitle = null
+                            backupMessage = null
+                            intent?.removeExtra(EXTRA_BACKUP_TITLE)
+                            intent?.removeExtra(EXTRA_BACKUP_MESSAGE)
+                        },
                     )
                 }
             }
@@ -58,6 +74,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         readTarget(intent)
+        readBackupResult(intent)
     }
 
     private fun readTarget(intent: Intent?) {
@@ -65,5 +82,11 @@ class MainActivity : ComponentActivity() {
         startRoute = route
         startCatId = intent.getLongExtra(EXTRA_CAT_ID, -1L).takeIf { it >= 0 }
         startSpotId = intent.getLongExtra(EXTRA_SPOT_ID, -1L).takeIf { it >= 0 }
+    }
+
+    private fun readBackupResult(intent: Intent?) {
+        val title = intent?.getStringExtra(EXTRA_BACKUP_TITLE) ?: return
+        backupTitle = title
+        backupMessage = intent.getStringExtra(EXTRA_BACKUP_MESSAGE)
     }
 }

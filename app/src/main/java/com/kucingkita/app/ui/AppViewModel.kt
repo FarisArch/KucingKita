@@ -1,10 +1,13 @@
 package com.kucingkita.app.ui
 
 import android.app.Application
+import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.kucingkita.app.MainActivity
+import com.kucingkita.app.backup.*
 import com.kucingkita.app.data.*
 import com.kucingkita.app.location.Fix
 import com.kucingkita.app.location.Loc
@@ -21,6 +24,15 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 enum class Mode { OWNED, STRAY }
+
+enum class BackupWork { EXPORT, CHECK, RESTORE }
+
+sealed interface BackupState {
+    data object Idle : BackupState
+    data class Working(val work: BackupWork) : BackupState
+    data class ConfirmRestore(val createdAtMillis: Long) : BackupState
+    data class Message(val title: String, val body: String) : BackupState
+}
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AppViewModel(private val app: Application, private val state: SavedStateHandle) : AndroidViewModel(app) {
@@ -174,6 +186,115 @@ class AppViewModel(private val app: Application, private val state: SavedStateHa
     suspend fun currentFix(timeoutMs: Long = 15_000): Fix? = Loc.current(app, timeoutMs)
 
     suspend fun storePhoto(uri: Uri): String? = withContext(Dispatchers.IO) { savePhoto(app, uri) }
+
+    /* ---------- backup & pulih ---------- */
+    private val _backupState = MutableStateFlow<BackupState>(BackupState.Idle)
+    val backupState: StateFlow<BackupState> = _backupState
+    private var stagedBackup: StagedBackup? = null
+
+    fun exportBackup(uri: Uri) {
+        if (_backupState.value is BackupState.Working) return
+        _backupState.value = BackupState.Working(BackupWork.EXPORT)
+        viewModelScope.launch {
+            val outcome = BackupManager.export(app, uri)
+            _backupState.value = when (outcome) {
+                is ExportOutcome.Success -> {
+                    val body = buildString {
+                        append("Fail backup dah disimpan (${outcome.photoCount} gambar).")
+                        if (outcome.missingPhotos > 0) {
+                            append(" Ada ${outcome.missingPhotos} gambar yang dah hilang dari phone, jadi tak dimasukkan.")
+                        }
+                    }
+                    BackupState.Message("Backup siap", body)
+                }
+                is ExportOutcome.Failure ->
+                    BackupState.Message("Tak berjaya simpan backup", "Ada masalah masa simpan fail backup. Cuba lagi.")
+            }
+        }
+    }
+
+    fun stageImport(uri: Uri) {
+        if (_backupState.value is BackupState.Working) return
+        _backupState.value = BackupState.Working(BackupWork.CHECK)
+        viewModelScope.launch {
+            _backupState.value = when (val outcome = BackupManager.stageImport(app, uri)) {
+                is StageOutcome.Ready -> {
+                    stagedBackup = outcome.staged
+                    BackupState.ConfirmRestore(outcome.staged.manifest.createdAtMillis)
+                }
+                is StageOutcome.Rejected -> BackupState.Message(
+                    "Tak boleh pulih backup",
+                    rejectionMessage(outcome.reason),
+                )
+            }
+        }
+    }
+
+    fun cancelImport() {
+        val staged = stagedBackup
+        stagedBackup = null
+        _backupState.value = BackupState.Idle
+        if (staged != null) viewModelScope.launch { BackupManager.discard(staged) }
+    }
+
+    fun confirmRestore() {
+        val staged = stagedBackup ?: run {
+            _backupState.value = BackupState.Idle
+            return
+        }
+        stagedBackup = null
+        _backupState.value = BackupState.Working(BackupWork.RESTORE)
+        viewModelScope.launch {
+            when (BackupManager.restore(app, staged)) {
+                RestoreOutcome.Restored ->
+                    relaunchAfterRestore("Backup dipulihkan", "Semua rekod dan gambar dari backup dah dipulihkan.")
+                RestoreOutcome.FailedBeforeChange -> _backupState.value = BackupState.Message(
+                    "Tak berjaya pulih backup",
+                    "Ada masalah masa baca fail backup. Data asal kau tak terusik.",
+                )
+                RestoreOutcome.FailedRolledBack ->
+                    relaunchAfterRestore(
+                        "Tak berjaya pulih backup",
+                        "Ada masalah masa pulihkan backup. Data asal kau dah dikembalikan macam sediakala.",
+                    )
+                RestoreOutcome.FailedRollbackBroken ->
+                    relaunchAfterRestore(
+                        "Tak berjaya pulih backup",
+                        "Ada masalah masa pulihkan backup, dan data asal pun tak dapat dikembalikan sepenuhnya. Cuba buka semula app atau guna fail backup lain.",
+                    )
+            }
+        }
+    }
+
+    fun clearBackupMessage() {
+        if (_backupState.value is BackupState.Message) _backupState.value = BackupState.Idle
+    }
+
+    /** Room dah ditutup dan dibuka semula selepas restore; mula semula skrin supaya ViewModel guna DB baharu. */
+    private fun relaunchAfterRestore(title: String, message: String) {
+        _backupState.value = BackupState.Idle
+        val intent = Intent(app, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            putExtra(MainActivity.EXTRA_BACKUP_TITLE, title)
+            putExtra(MainActivity.EXTRA_BACKUP_MESSAGE, message)
+        }
+        app.startActivity(intent)
+    }
+
+    private fun rejectionMessage(reason: BackupRejection): String = when (reason) {
+        BackupRejection.BAD_ZIP -> "Fail ni bukan fail .zip yang boleh dibaca."
+        BackupRejection.MISSING_MANIFEST, BackupRejection.BAD_MANIFEST ->
+            "Fail ni bukan backup KucingKita yang sah. Maklumat backup tiada atau rosak."
+        BackupRejection.WRONG_APP -> "Fail ni bukan backup KucingKita."
+        BackupRejection.UNSUPPORTED_FORMAT ->
+            "Versi backup ni tak disokong oleh app ni. Cuba guna KucingKita yang lebih baru."
+        BackupRejection.UNSUPPORTED_DB_VERSION ->
+            "Backup ni guna versi pangkalan data lain. App ni cuma boleh pulihkan backup versi $SUPPORTED_DB_VERSION."
+        BackupRejection.MISSING_DATABASE -> "Fail backup ni tak lengkap. Pangkalan data tiada dalam zip."
+        BackupRejection.INVALID_DATABASE -> "Pangkalan data dalam backup ni rosak atau tak sepadan dengan app ni."
+        BackupRejection.BAD_ENTRY -> "Ada fail gambar dalam backup ni yang tak sah."
+        BackupRejection.IO_ERROR -> "Tak dapat baca fail backup. Cuba pilih fail tu sekali lagi."
+    }
 }
 
 fun todayStart(): Long = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()

@@ -23,11 +23,19 @@ abstract class AppDb : RoomDatabase() {
     abstract fun dao(): AppDao
 
     companion object {
+        const val DB_NAME = "kucingkita.db"
+        const val DB_VERSION = 7
         @Volatile private var inst: AppDb? = null
         fun get(ctx: Context): AppDb = inst ?: synchronized(this) {
-            inst ?: Room.databaseBuilder(ctx.applicationContext, AppDb::class.java, "kucingkita.db")
+            inst ?: Room.databaseBuilder(ctx.applicationContext, AppDb::class.java, DB_NAME)
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .build().also { inst = it }
+        }
+
+        /** Tutup instance Room semasa (dipanggil lapisan data sebelum fail DB ditukar semasa pulih backup). */
+        @Synchronized fun close() {
+            inst?.close()
+            inst = null
         }
     }
 }
