@@ -38,9 +38,10 @@ fun rememberDeleteGuard(): DeleteGuardState = remember { DeleteGuardState() }
 /** Dialog pengesahan + Snackbar Undo. Letak sekali di hujung setiap skrin. */
 @Composable
 fun DeleteGuard(state: DeleteGuardState) {
-    val prompt = state.prompt ?: return
+    // Skop mesti kekal hidup selepas dialog ditutup supaya Snackbar Undo tak dibatalkan.
     val snackbar = LocalSnackbarHostState.current
     val scope = rememberCoroutineScope()
+    val prompt = state.prompt ?: return
     AlertDialog(
         onDismissRequest = { state.prompt = null },
         title = { Text(prompt.title) },
