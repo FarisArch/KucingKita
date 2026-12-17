@@ -13,7 +13,10 @@ const val EXTRA_FEED_HOUR = "kucingkita.feedAction.hour"
 const val EXTRA_FEED_MINUTE = "kucingkita.feedAction.minute"
 const val EXTRA_FEED_LABEL = "kucingkita.feedAction.label"
 const val EXTRA_FEED_GRAMS = "kucingkita.feedAction.grams"
+const val EXTRA_FEED_TRIGGER_AT = "kucingkita.feedAction.scheduledAtMillis"
 const val NO_FEED_GRAMS = Int.MIN_VALUE
+
+const val SPOT_REMINDER_NO_FOOD_LABEL = "Jenis makanan tak dicatat"
 
 const val OWNED_FEED_NOTIFICATION_BASE = 1_000_000
 const val SPOT_FEED_NOTIFICATION_BASE = 2_000_000
@@ -82,6 +85,15 @@ fun feedActionRequestCode(kind: FeedActionKind, scheduleId: Long): Int = when (k
     FeedActionKind.SPOT -> SPOT_FEED_ACTION_REQUEST_BASE + scheduleId.toInt()
 }
 
+/** Token data URI ikut jenis, jadual dan kejadian; PendingIntent setiap kejadian tidak berkongsi identity. */
+fun feedActionTokenUri(kind: FeedActionKind, scheduleId: Long, occurrenceMillis: Long): String {
+    val kindPath = when (kind) {
+        FeedActionKind.OWNED -> "owned"
+        FeedActionKind.SPOT -> "spot"
+    }
+    return "kucingkita://feed-action/$kindPath/$scheduleId/$occurrenceMillis"
+}
+
 fun ownedFeedNotificationId(scheduleId: Long): Int = OWNED_FEED_NOTIFICATION_BASE + scheduleId.toInt()
 
 fun spotFeedNotificationId(scheduleId: Long): Int = SPOT_FEED_NOTIFICATION_BASE + scheduleId.toInt()
@@ -102,6 +114,30 @@ fun scheduledOccurrenceForToday(
     val date = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
     return date.atTime(hour, minute).atZone(zone).toInstant().toEpochMilli()
 }
+
+/** Slot jadual terakhir pada atau sebelum now; untuk alarm lama tanpa masa trigger tersimpan. */
+fun scheduledOccurrenceAtOrBefore(
+    hour: Int,
+    minute: Int,
+    nowMillis: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+): Long? {
+    if (hour !in 0..23 || minute !in 0..59 || nowMillis <= 0) return null
+    val now = Instant.ofEpochMilli(nowMillis).atZone(zone)
+    val today = now.toLocalDate().atTime(hour, minute).atZone(zone).toInstant().toEpochMilli()
+    if (today <= nowMillis) return today
+    return now.toLocalDate().minusDays(1).atTime(hour, minute).atZone(zone).toInstant().toEpochMilli()
+}
+
+/** Utamakan masa trigger sebenar alarm; fallback lama tidak pernah menaikkan tarikh ke slot akan datang. */
+fun feedOccurrenceForNotification(
+    hour: Int,
+    minute: Int,
+    scheduledAtMillis: Long?,
+    nowMillis: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+): Long? = scheduledAtMillis?.takeIf { it > 0 }
+    ?: scheduledOccurrenceAtOrBefore(hour, minute, nowMillis, zone)
 
 /** Tindakan hanya sah untuk kejadian jadual hari ini yang sudah tiba, bukan semalam atau akan datang. */
 fun isCurrentFeedOccurrence(
@@ -178,6 +214,26 @@ fun validateSpotFeedAction(
 fun ownedFeedingLogForReminder(schedule: FeedingSchedule, nowMillis: Long): FeedingLog =
     FeedingLog(catId = schedule.catId, timeMillis = nowMillis, food = schedule.label, amountGrams = schedule.grams)
 
-/** Sesi spot tanpa peserta/angka direka; nilai lalai model dikekalkan dan tiada log air atau bersih dijana. */
-fun spotFeedEventForReminder(spotId: Long, nowMillis: Long): FeedEvent =
-    FeedEvent(timeMillis = nowMillis, spotId = spotId)
+/** Sesi spot tanpa peserta/angka direka; label neutral ini tidak dianggap makanan atau jumlah sebenar. */
+fun spotFeedEventForReminder(spotId: Long, nowMillis: Long): FeedEvent = FeedEvent(
+    timeMillis = nowMillis,
+    spotId = spotId,
+    foodType = SPOT_REMINDER_NO_FOOD_LABEL,
+    quantity = "",
+    unit = "",
+    unknownCats = 0,
+    water = false,
+    cleaned = false,
+    photoPath = null,
+    note = "",
+)
+
+fun isSpotReminderPlaceholder(event: FeedEvent): Boolean =
+    event.foodType == SPOT_REMINDER_NO_FOOD_LABEL &&
+        event.quantity.isEmpty() &&
+        event.unit.isEmpty() &&
+        event.unknownCats == 0 &&
+        !event.water &&
+        !event.cleaned &&
+        event.photoPath == null &&
+        event.note.isEmpty()

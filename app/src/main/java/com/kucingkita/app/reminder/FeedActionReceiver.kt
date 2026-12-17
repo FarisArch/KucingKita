@@ -56,7 +56,13 @@ object FeedActionProcessor {
     }
 }
 
-/** Dipanggil pada Dispatchers.IO; commit() memastikan penanda replay kekal sebelum receiver selesai. */
+/**
+ * Dipanggil pada Dispatchers.IO; commit() memastikan penanda replay kekal sebelum receiver selesai.
+ * Had: simpanan Room dan penanda SharedPreferences bukan satu transaksi. Kalau Room sudah commit
+ * tetapi commit() penanda gagal atau proses mati di antara keduanya, rekod sudah wujud tetapi
+ * penanda tidak kekal; tap sama kemudiannya boleh menulis rekod lagi. Kegagalan penanda tidak
+ * membatalkan simpanan Room yang sudah berjaya.
+ */
 @SuppressLint("ApplySharedPref")
 private fun markFeedActionConsumed(prefs: SharedPreferences, key: String, occurrenceMillis: Long) {
     prefs.edit().putLong(key, occurrenceMillis).commit()

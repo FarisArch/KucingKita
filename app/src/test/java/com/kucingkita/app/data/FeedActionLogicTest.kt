@@ -39,6 +39,26 @@ class FeedActionLogicTest {
         assertNull(scheduledOccurrenceForToday(24, 0, now, malaysia))
         assertNull(scheduledOccurrenceForToday(8, 60, now, malaysia))
         assertNull(scheduledOccurrenceForToday(8, 0, 0L, malaysia))
+        assertEquals(slot, scheduledOccurrenceAtOrBefore(8, 0, now, malaysia))
+        val beforeNine = Instant.parse("2026-12-17T00:30:00Z").toEpochMilli() // 08:30 MYT
+        assertEquals(
+            Instant.parse("2026-12-16T01:00:00Z").toEpochMilli(), // yesterday 09:00 MYT
+            scheduledOccurrenceAtOrBefore(9, 0, beforeNine, malaysia),
+        )
+    }
+
+    @Test fun delayedAlarmCrossingMidnightKeepsOldOccurrenceAndIsStale() {
+        val lateFire = Instant.parse("2026-12-17T16:01:00Z").toEpochMilli() // 18 Dec 00:01 MYT
+        val previousSlot = Instant.parse("2026-12-17T15:59:00Z").toEpochMilli() // 17 Dec 23:59 MYT
+        val nextSlot = Instant.parse("2026-12-18T15:59:00Z").toEpochMilli() // 18 Dec 23:59 MYT
+
+        assertEquals(previousSlot, scheduledOccurrenceAtOrBefore(23, 59, lateFire, malaysia))
+        assertEquals(previousSlot, feedOccurrenceForNotification(23, 59, null, lateFire, malaysia))
+        assertEquals(previousSlot, feedOccurrenceForNotification(23, 59, previousSlot, lateFire, malaysia))
+        assertFalse(isCurrentFeedOccurrence(23, 59, previousSlot, lateFire, malaysia))
+        assertFalse(isCurrentFeedOccurrence(23, 59, previousSlot, nextSlot, malaysia))
+        assertEquals(nextSlot, scheduledOccurrenceAtOrBefore(23, 59, nextSlot, malaysia))
+        assertTrue(isCurrentFeedOccurrence(23, 59, nextSlot, nextSlot, malaysia))
     }
 
     @Test fun ownedActionAcceptsCurrentEnabledUnchangedScheduleAndOwner() {
@@ -176,18 +196,30 @@ class FeedActionLogicTest {
         )
     }
 
-    @Test fun spotEventRecordsOnlyPlainDefaultsWithoutParticipantsOrWaterCleaning() {
+    @Test fun spotEventUsesNeutralNoFoodLabelWithEmptyAmountAndNoParticipantsOrCareLogs() {
         val event = spotFeedEventForReminder(spot.id, now)
-        assertEquals(FeedEvent(timeMillis = now, spotId = spot.id), event)
+        assertEquals(
+            FeedEvent(
+                timeMillis = now,
+                spotId = spot.id,
+                foodType = SPOT_REMINDER_NO_FOOD_LABEL,
+                quantity = "",
+                unit = "",
+            ),
+            event,
+        )
         assertEquals(0L, event.id)
-        assertEquals("Makanan kering", event.foodType)
+        assertEquals("Jenis makanan tak dicatat", event.foodType)
+        assertEquals(SPOT_REMINDER_NO_FOOD_LABEL, event.foodType)
         assertEquals("", event.quantity)
-        assertEquals("g", event.unit)
+        assertEquals("", event.unit)
         assertEquals(0, event.unknownCats)
         assertFalse(event.water)
         assertFalse(event.cleaned)
         assertNull(event.photoPath)
         assertEquals("", event.note)
+        assertTrue(isSpotReminderPlaceholder(event))
+        assertFalse(isSpotReminderPlaceholder(FeedEvent(timeMillis = now, spotId = spot.id)))
     }
 
     @Test fun actionIntentsNotificationIdsAndLedgerKeysAreDistinct() {
@@ -200,6 +232,24 @@ class FeedActionLogicTest {
         assertEquals("com.kucingkita.app.action.OWNED_FEED_DONE", feedActionIntentAction(FeedActionKind.OWNED))
         assertEquals("com.kucingkita.app.action.SPOT_FEED_DONE", feedActionIntentAction(FeedActionKind.SPOT))
         assertNotEquals(feedActionIntentAction(FeedActionKind.OWNED), feedActionIntentAction(FeedActionKind.SPOT))
+        assertEquals("kucingkita://feed-action/owned/5/1000", feedActionTokenUri(FeedActionKind.OWNED, 5, 1000))
+        assertEquals("kucingkita://feed-action/spot/5/1000", feedActionTokenUri(FeedActionKind.SPOT, 5, 1000))
+        assertEquals(
+            feedActionTokenUri(FeedActionKind.OWNED, 5, 1000),
+            feedActionTokenUri(FeedActionKind.OWNED, 5, 1000),
+        )
+        assertNotEquals(
+            feedActionTokenUri(FeedActionKind.OWNED, 5, 1000),
+            feedActionTokenUri(FeedActionKind.OWNED, 5, 1001),
+        )
+        assertNotEquals(
+            feedActionTokenUri(FeedActionKind.OWNED, 5, 1000),
+            feedActionTokenUri(FeedActionKind.OWNED, 6, 1000),
+        )
+        assertNotEquals(
+            feedActionTokenUri(FeedActionKind.OWNED, 5, 1000),
+            feedActionTokenUri(FeedActionKind.SPOT, 5, 1000),
+        )
         assertNotEquals(feedActionLedgerKey(ownedAction), feedActionLedgerKey(spotAction))
         assertNotEquals(feedActionLedgerKey(ownedAction), feedActionLedgerKey(ownedAction.copy(scheduleId = 9)))
         assertEquals("owned:1", feedActionLedgerKey(ownedAction))

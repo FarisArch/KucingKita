@@ -10,7 +10,7 @@ Dates are release dates in Malaysia time (UTC+8). Version numbers match `version
 
 ### Added
 
-- **Feeding reminder action**: owned-cat and active-spot feeding notifications now include a "Dah bagi makan" action that logs the feed record directly from the notification without opening the app. The action validates the current enabled, unchanged schedule and owner at tap time, records the matching schedule label/grams for owned cats, adds a plain spot feed session with no inferred attendees or extra meal details, and dismisses only that notification after a successful save. Stale, disabled, archived, changed or duplicate taps are rejected.
+- **Feeding reminder action**: owned-cat and active-spot feeding notifications now include a "Dah bagi makan" action that logs the feed record directly from the notification without opening the app. The action validates the current enabled, unchanged schedule and owner at tap time, records the matching schedule label/grams for owned cats, adds a spot feed session labelled "Jenis makanan tak dicatat" with an empty amount and unit and no inferred attendees, counts or care details, and dismisses only that notification after a successful save. Each occurrence uses its own immutable action token; stale, disabled, archived, changed or duplicate taps are rejected.
 
 ## [0.6.0] — 2026-12-17
 
