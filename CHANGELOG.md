@@ -6,12 +6,13 @@ Dates are release dates in Malaysia time (UTC+8). Version numbers match `version
 
 ---
 
-## [Unreleased]
+## [0.6.0] — 2026-12-17
 
 ### Added
 
 - **CI and Gradle wrapper**: GitHub Actions now runs the debug build, unit tests, lint and Python migration tests for pushes and pull requests, and the repository includes the Gradle 8.9 wrapper (`./gradlew`) for local builds and CI.
-- **Backup and restore**: Profil has a "Backup & pulih" card to save the database and photos as one zip file and restore from it after a replacement warning. Imports are validated before live data is touched, a safety snapshot rolls back failures, and photo paths are re-linked for the current install.
+- **Backup and restore**: Profil has a "Backup & pulih" card to save the database and photos as one zip file and restore from it after a replacement warning. Imports are validated before live data is touched, a safety snapshot rolls back failures, and photo paths are re-linked for the current install. Version 7 backups are still accepted and migrated on a staged copy before live data changes; exports use schema v8.
+- **Dedicated stray vet records**: stray profiles now list vet visits separately under "Rekod vet" with title, date, optional notes and a done toggle, separate from plain "Nota kesihatan". Room schema v7 → v8 adds `stray_vet_records` and moves existing `[Vet]`-prefixed health notes into it in the same transactional migration without duplicating rows; plain health notes and owned-cat vet records are untouched. Vet records cascade when their stray is deleted, and history includes both health notes and vet records.
 - **Per-spot "Makan hari ni" checklist**: spot detail shows which linked cats have eaten today (Hadir-only still does not count) with a per-cat tap toggle, and Log Bagi Makan offers "Sama seperti semalam" to prefill from yesterday's latest log at that spot without copying the photo or note.
 
 ### Changed
@@ -32,6 +33,7 @@ Dates are release dates in Malaysia time (UTC+8). Version numbers match `version
 - **Wording fixes**: spot-delete text now matches record retention, stray age shows Tak pasti on both dropdowns, the weight history and Rekod tab show one decimal like the weight screen, and copy reads nota kesihatan and Peringatan susulan.
 - **Inline validation**: blank names and food, and missing or non-positive weight, keep the dialog open with an inline message instead of silently saving nothing. Photo-copy failures now show a message instead of failing quietly.
 - **Safer deletes**: history records ask for confirmation and offer Undo. Group feed events stay confirm-only because their participant rows cascade.
+- **Undo after delete**: the shared delete confirmation now keeps its Snackbar scope alive when the dialog closes, so the Undo action appears and restores deleted stray vet records, health notes and other guarded records.
 - **Reminder re-navigation**: the reminder route is consumed once, so rotating after opening a reminder no longer jumps back to its target.
 - **Small guards**: future dates are blocked in the sighting and birth-date pickers, an empty spot meal session cannot be saved, and the owned/stray mode switch is also available in Profil.
 - **Large-font dialog controls and labels (HCI round 2)**: chip rows in dialogs now wrap onto new lines instead of clipping, calendar weekday headers scale down enough to stay in their columns, and long floating field labels moved above their boxes so they no longer overlap the input.
