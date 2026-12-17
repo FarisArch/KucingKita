@@ -93,6 +93,7 @@ class AppViewModel(private val app: Application, private val state: SavedStateHa
     val catSpots = repo.catSpots
     val allSightings = repo.allSightings()
     val allHealth = repo.allHealthNotes()
+    val allStrayVets = repo.allStrayVets()
     val allSpotLogs = repo.allSpotLogs()
     val allSpotSchedules = repo.allSpotSchedules()
     val feedEvents = repo.feedEvents()
@@ -119,6 +120,7 @@ class AppViewModel(private val app: Application, private val state: SavedStateHa
 
     val selSightings = stray.flatMapLatest { s -> s?.let { repo.sightings(it.id) } ?: flowOf(emptyList()) }
     val selHealth = stray.flatMapLatest { s -> s?.let { repo.healthNotes(it.id) } ?: flowOf(emptyList()) }
+    val selStrayVets = stray.flatMapLatest { s -> s?.let { repo.strayVets(it.id) } ?: flowOf(emptyList()) }
     val selCatFeeds = stray.flatMapLatest { s -> s?.let { repo.feedEventsForCat(it.id) } ?: flowOf(emptyList()) }
     val selCatParticipants = stray.flatMapLatest { s -> s?.let { repo.participantsForCat(it.id) } ?: flowOf(emptyList()) }
     val members = stray.flatMapLatest { s -> s?.let { repo.careMembers(it.id) } ?: flowOf(emptyList()) }
@@ -159,6 +161,9 @@ class AppViewModel(private val app: Application, private val state: SavedStateHa
     fun removeSighting(s: Sighting) = viewModelScope.launch { repo.remove(s) }
     fun addHealth(h: HealthNote) = viewModelScope.launch { repo.add(h) }
     fun removeHealth(h: HealthNote) = viewModelScope.launch { repo.remove(h) }
+    fun addStrayVet(v: StrayVetRecord) = viewModelScope.launch { repo.addStrayVet(v) }
+    fun removeStrayVet(v: StrayVetRecord) = viewModelScope.launch { repo.removeStrayVet(v) }
+    fun setStrayVetDone(v: StrayVetRecord, done: Boolean) = viewModelScope.launch { repo.setStrayVetDone(v, done) }
     fun addMember(m: CareMember) = viewModelScope.launch { repo.add(m) }
     fun removeMember(m: CareMember) = viewModelScope.launch { repo.remove(m) }
     fun addSpotLog(l: SpotLog) = viewModelScope.launch { repo.add(l) }

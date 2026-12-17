@@ -255,6 +255,20 @@ data class HealthNote(
 )
 
 @Entity(
+    tableName = "stray_vet_records",
+    foreignKeys = [ForeignKey(StrayCat::class, ["id"], ["strayId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("strayId")],
+)
+data class StrayVetRecord(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val strayId: Long,
+    val title: String,
+    val dateMillis: Long,
+    val notes: String = "",
+    @ColumnInfo(defaultValue = "0") val done: Boolean = false,
+)
+
+@Entity(
     tableName = "care_members",
     foreignKeys = [ForeignKey(StrayCat::class, ["id"], ["strayId"], onDelete = ForeignKey.CASCADE)],
     indices = [Index("strayId")],

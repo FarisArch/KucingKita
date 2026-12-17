@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import android.os.Build
 import com.kucingkita.app.data.AppDb
+import com.kucingkita.app.data.MIGRATION_7_8_SQL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -263,7 +264,9 @@ object BackupManager {
                 ?: throw InvalidBackupException(BackupRejection.MISSING_DATABASE)
             val stagedDb = File(dir, AppDb.DB_NAME)
             zip.getInputStream(dbEntry).use { i -> stagedDb.outputStream().use { o -> i.copyTo(o) } }
-            if (!validateStagedDb(stagedDb)) throw InvalidBackupException(BackupRejection.INVALID_DATABASE)
+            if (!validateStagedDb(stagedDb, manifest.dbVersion)) {
+                throw InvalidBackupException(BackupRejection.INVALID_DATABASE)
+            }
 
             val photosOut = File(dir, "photos").apply { mkdirs() }
             val names = mutableSetOf<String>()
@@ -300,8 +303,11 @@ object BackupManager {
         return String(out.toByteArray(), Charsets.UTF_8)
     }
 
-    /** Sahkan fail DB yang diekstrak sebelum apa-apa data hidup disentuh. */
-    private fun validateStagedDb(file: File): Boolean {
+    /**
+     * Sahkan fail DB yang diekstrak sebelum apa-apa data hidup disentuh.
+     * Backup v7 dimigrasi pada salinan staging ini dahulu, kemudian disahkan sebagai v8.
+     */
+    private fun validateStagedDb(file: File, manifestDbVersion: Int): Boolean {
         if (!file.isFile || file.length() < 100) return false
         return try {
             val header = ByteArray(16)
@@ -309,19 +315,47 @@ object BackupManager {
             if (n != 16 || String(header, Charsets.US_ASCII) != "SQLite format 3\u0000") return false
             var db: SQLiteDatabase? = null
             try {
-                db = SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
+                db = SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READWRITE)
+                val actualVersion = db.version
+                if (actualVersion != manifestDbVersion) return false
+                if (!isSupportedBackupDbVersion(actualVersion)) return false
+                if (actualVersion != SUPPORTED_DB_VERSION && !migrateStagedDb(db)) return false
                 if (db.version != SUPPORTED_DB_VERSION) return false
                 val quickOk = db.rawQuery("PRAGMA quick_check", null).use { c -> c.moveToFirst() && c.getString(0) == "ok" }
                 val tablesOk = db.rawQuery(
                     "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN " +
-                        "('cats','strays','spots','feed_events','feed_participants')", null
-                ).use { c -> c.moveToFirst() && c.getInt(0) == 5 }
+                        "('cats','strays','spots','feed_events','feed_participants','health_notes','stray_vet_records')",
+                    null
+                ).use { c -> c.moveToFirst() && c.getInt(0) == 7 }
                 quickOk && tablesOk
             } finally {
                 try {
                     db?.close()
                 } catch (_: Throwable) {
                 }
+                deleteSidecars(file)
+            }
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    /** Jalankan migrasi 7 -> 8 pada fail staging; rollback kalau apa-apa gagal. */
+    private fun migrateStagedDb(db: SQLiteDatabase): Boolean {
+        if (db.version != UPGRADABLE_BACKUP_DB_VERSION) return false
+        return try {
+            db.setForeignKeyConstraintsEnabled(true)
+            db.beginTransaction()
+            try {
+                MIGRATION_7_8_SQL.forEach { db.execSQL(it) }
+                // Salinan v7 masih ada identity hash Room v7. Buang jadual hash pada staging
+                // supaya Room mengesahkan skema v8 dan menulis identity hash baharu semasa buka.
+                db.execSQL("DROP TABLE IF EXISTS room_master_table")
+                db.version = SUPPORTED_DB_VERSION
+                db.setTransactionSuccessful()
+                true
+            } finally {
+                db.endTransaction()
             }
         } catch (_: Throwable) {
             false
@@ -362,6 +396,9 @@ object BackupManager {
         val quickOk = sdb.query("PRAGMA quick_check").use { c -> c.moveToFirst() && c.getString(0) == "ok" }
         if (!quickOk) throw IOException("quick_check gagal")
         sdb.query("SELECT COUNT(*) FROM cats").use { c ->
+            if (!c.moveToFirst()) throw IOException("query ujian gagal")
+        }
+        sdb.query("SELECT COUNT(*) FROM stray_vet_records").use { c ->
             if (!c.moveToFirst()) throw IOException("query ujian gagal")
         }
     }

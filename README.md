@@ -37,7 +37,7 @@ The app has two modes, switched with a pill at the top of Home. The choice is re
 | Group feeding log | One entry per session: food type, quantity + unit, how many unidentified cats, water given, area cleaned, photo, note, and per-cat **Hadir / Tak hadir / Makan** so a cat that merely showed up is not counted as fed |
 | Sighting log | Timestamp, GPS or map pin or plain text, optional spot, photo, appetite, behaviour, health; older sightings can be corrected without overwriting a newer last-seen |
 | TNR tracker | Five states (Tak pasti / Belum neuter / Dijadual / Sedang proses / Dah neuter), date, clinic, cost, photo, notes, follow-up date; progress from real records; filter by status and spot |
-| Health & care team | Health notes per stray, care team members with roles |
+| Health & care team | Health notes and dedicated vet records (title, date, notes, done) per stray, care team members with roles |
 | Reminders | Per-spot feeding schedules (separate from owned-cat schedules) |
 | Map | Spots and sightings on an OpenStreetMap base map; tap a marker for details and quick actions |
 
@@ -59,8 +59,8 @@ MainActivity
    └── KucingKitaApp (NavHost, 15 routes)
          └── AppViewModel  — one state holder for both modes
                ├── CatRepository (data/Db.kt) — every read/write, incl. transactions
-               │     ├── Room: AppDb v6  → 15 tables
-               │     └── exported schemas: app/schemas/com.kucingkita.app.data.AppDb/1..6.json
+               │     ├── Room: AppDb v8  → 16 tables
+               │     └── exported schemas: app/schemas/com.kucingkita.app.data.AppDb/1..8.json
                ├── reminder/Reminders.kt — WorkManager (vet) + AlarmManager (feeding)
                ├── location/Loc.kt      — one-shot LocationManager fix
                └── map/MapConfig.kt     — MapTileProvider interface (osmdroid behind it)
@@ -79,14 +79,14 @@ Data flows one way: Room `Flow` → `AppViewModel` (`StateFlow` via `stateIn`) �
 | `ui/Components.kt`, `Format.kt`, `CalendarUi.kt` | Shared cards, chips, stats, date/number formatting, month calendar |
 | `ui/Dialogs.kt` | Owned-cat dialogs (feeding, weight, vet, cat) |
 | `ui/StrayScreens.kt` | Stray dashboard, stray list, 4-tab stray detail, sightings list, stray reminders |
-| `ui/StrayDialogs.kt`, `StrayCommon.kt` | Add/edit stray, care member, note; shared stray composables |
+| `ui/StrayDialogs.kt`, `StrayCommon.kt` | Add/edit stray, care member, health note and vet record; shared stray composables |
 | `ui/SpotScreens.kt`, `FeedDialogs.kt` | Spot list/detail, link cats, spot edit; group feeding log + water/clean log |
 | `ui/SightingDialogs.kt`, `LocationUi.kt` | Sighting log with correction; location field + map picker |
 | `ui/MapScreens.kt`, `ui/TnrScreen.kt` | Map browser (spots/sightings), TNR board and record dialog |
 | `ui/Photos.kt` | Copy picked photo into `filesDir/photos`, downscale, fix EXIF rotation |
-| `data/Entities.kt` | 15 `@Entity` classes + `Tnr` status object |
+| `data/Entities.kt` | 16 `@Entity` classes + `Tnr` status object |
 | `data/Dao.kt` | Queries and flows |
-| `data/Db.kt` | `AppDb` (v6), migrations 1→2 … 5→6, `CatRepository` |
+| `data/Db.kt` | `AppDb` (v8), migrations 1→2 … 7→8, `CatRepository` |
 | `reminder/Reminders.kt` | VetReminderWorker, FeedReceiver (+ spot type), BootReceiver, schedule/cancel/rescheduleAll |
 | `location/Loc.kt` | `Fix`, permission/enabled checks, 15 s one-shot fix with last-known fallback (≤10 min old) |
 | `map/MapConfig.kt`, `map/KkMap.kt` | Tile provider abstraction, Compose map view, offline fallback, open-in-Maps, copy coords |
@@ -103,9 +103,9 @@ Cream background `#FFF8EE`, orange primary `#E8761E`, peach containers `#FCE8D0`
 
 ---
 
-## Database schema (v6)
+## Database schema (v8)
 
-Room database `kucingkita.db`, 15 tables, 6 exported schema versions. DDL is generated into `app/schemas/com.kucingkita.app.data.AppDb/*.json`; the canonical migration code is in `data/Db.kt`.
+Room database `kucingkita.db`, 16 tables, 8 exported schema versions. DDL is generated into `app/schemas/com.kucingkita.app.data.AppDb/*.json`; the canonical migration code is in `data/Db.kt`.
 
 | Table | Purpose | Notable columns |
 | --- | --- | --- |
@@ -122,7 +122,8 @@ Room database `kucingkita.db`, 15 tables, 6 exported schema versions. DDL is gen
 | `feed_participants` | Who was at a session | `feedId`→feed_events CASCADE, `strayId`→strays CASCADE, `eating` (1 = ate, 0 = present only) |
 | `spot_logs` | Water / cleaning log | `spotId`→spots CASCADE, `timeMillis`, `type` (`water` \| `clean`), `note` |
 | `spot_schedules` | Per-spot reminders | `spotId`→spots CASCADE, `hour`, `minute`, `label`, `enabled` |
-| `health_notes` | Stray health log | `strayId`→strays CASCADE, `timeMillis`, `note` (stray vet entries are stored as `[Vet]`-prefixed notes) |
+| `health_notes` | Stray health notes | `strayId`→strays CASCADE, `timeMillis`, `note` |
+| `stray_vet_records` | Dedicated stray vet records | `strayId`→strays CASCADE, `title`, `dateMillis`, `notes`, `done` |
 | `care_members` | Care team per stray | `strayId`→strays CASCADE, `name`, `role` |
 
 Design rules worth keeping:
@@ -133,6 +134,7 @@ Design rules worth keeping:
 - Deleting a spot keeps history: `feed_events.spotId` and `sightings.spotId` go `SET NULL`; per-spot logs and schedules cascade. Archiving is offered as the safer action.
 - Migration from v4 maps `neutered = 1` → `Dah neuter (4)` and `neutered = 0` → `Belum neuter (1)`, i.e. it preserves what v0.4 was showing. Anyone who never touched the toggle should re-check those cats and mark genuinely unknown ones "Tak pasti".
 - `sightings` was rebuilt (not `ALTER`ed) in 4→5 because SQLite cannot add a foreign key in place — worth remembering before adding FKs to existing tables.
+- Migration 7→8 moves legacy stray `[Vet]`-prefixed health notes into `stray_vet_records` in the same transaction and removes the old rows. Backups from v7 are accepted and migrated on a staged copy before touching live data. The app never auto-downgrades; the manual SQL in `tests/sql/downgrade_8_to_7.sql` restores the v7 shape, while the user rollback path is reinstalling the v7 app and restoring a v7 backup.
 
 ---
 
@@ -152,8 +154,8 @@ Memory: the project is tuned for a small machine in `gradle.properties` (`-Xmx14
 
 ### Verification status
 
-- SQLite regression tests replay the supported migrations through schema v6 and check columns, defaults, foreign keys, indices and representative records, including legacy meals with missing spots.
-- JVM regression tests cover feeding totals and local-day boundaries. The Android test APK contains a Room transaction rollback test.
+- SQLite regression tests replay the supported migrations through schema v8 and check columns, defaults, foreign keys, indices and representative records, including legacy meals with missing spots, stray vet-note migration and rollback/downgrade SQL.
+- JVM regression tests cover feeding totals, local-day boundaries, legacy vet-title parsing and backup version acceptance. The Android test APK contains a Room transaction rollback test.
 - Follow the [device checklist](TESTING.md) for GPS, maps, offline saves, notification delivery, layouts and in-place upgrades.
 
 ---

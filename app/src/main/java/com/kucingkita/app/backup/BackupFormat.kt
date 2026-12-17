@@ -1,12 +1,18 @@
 package com.kucingkita.app.backup
 
+import com.kucingkita.app.data.AppDb
 import java.time.Instant
 import java.time.ZoneId
 
-/** Format fail backup KucingKita. Logik tulen (tiada Android) supaya boleh diuji dalam JVM. */
+/** Format fail backup KucingKita. Logik format tulen untuk ujian JVM; versi DB dikongsi dengan AppDb.DB_VERSION. */
 const val BACKUP_APP_ID = "com.kucingkita.app"
 const val BACKUP_FORMAT_VERSION = 1
-const val SUPPORTED_DB_VERSION = 7
+const val SUPPORTED_DB_VERSION = AppDb.DB_VERSION
+const val UPGRADABLE_BACKUP_DB_VERSION = SUPPORTED_DB_VERSION - 1
+
+/** Backup versi semasa diterima terus; versi sebelumnya dimigrasi pada salinan staging dahulu. */
+fun isSupportedBackupDbVersion(dbVersion: Int, currentDbVersion: Int = SUPPORTED_DB_VERSION): Boolean =
+    dbVersion == currentDbVersion || dbVersion == currentDbVersion - 1
 
 const val MANIFEST_ENTRY = "manifest.json"
 const val DATABASE_ENTRY = "database/kucingkita.db"
@@ -37,17 +43,19 @@ sealed interface ManifestCheck {
     data class Rejected(val reason: BackupRejection) : ManifestCheck
 }
 
-/** Semak manifest yang sudah di-parse; app, format dan versi DB mesti sepadan. */
+/** Semak manifest yang sudah di-parse; app, format dan versi DB mesti sepadan atau versi sebelumnya. */
 fun validateManifest(
     manifest: BackupManifest?,
     expectedAppId: String = BACKUP_APP_ID,
     expectedFormat: Int = BACKUP_FORMAT_VERSION,
-    expectedDbVersion: Int = SUPPORTED_DB_VERSION,
+    currentDbVersion: Int = SUPPORTED_DB_VERSION,
 ): ManifestCheck {
     if (manifest == null) return ManifestCheck.Rejected(BackupRejection.BAD_MANIFEST)
     if (manifest.appId != expectedAppId) return ManifestCheck.Rejected(BackupRejection.WRONG_APP)
     if (manifest.formatVersion != expectedFormat) return ManifestCheck.Rejected(BackupRejection.UNSUPPORTED_FORMAT)
-    if (manifest.dbVersion != expectedDbVersion) return ManifestCheck.Rejected(BackupRejection.UNSUPPORTED_DB_VERSION)
+    if (!isSupportedBackupDbVersion(manifest.dbVersion, currentDbVersion)) {
+        return ManifestCheck.Rejected(BackupRejection.UNSUPPORTED_DB_VERSION)
+    }
     return ManifestCheck.Ok(manifest)
 }
 
