@@ -19,8 +19,24 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.kucingkita.app.MainActivity
 import com.kucingkita.app.data.AppDb
+import com.kucingkita.app.data.EXTRA_FEED_GRAMS
+import com.kucingkita.app.data.EXTRA_FEED_HOUR
+import com.kucingkita.app.data.EXTRA_FEED_LABEL
+import com.kucingkita.app.data.EXTRA_FEED_MINUTE
+import com.kucingkita.app.data.EXTRA_FEED_OCCURRENCE
+import com.kucingkita.app.data.EXTRA_FEED_OWNER_ID
+import com.kucingkita.app.data.EXTRA_FEED_SCHEDULE_ID
+import com.kucingkita.app.data.FeedAction
 import com.kucingkita.app.data.FeedingSchedule
+import com.kucingkita.app.data.NO_FEED_GRAMS
+import com.kucingkita.app.data.OwnedFeedAction
+import com.kucingkita.app.data.SpotFeedAction
 import com.kucingkita.app.data.SpotSchedule
+import com.kucingkita.app.data.feedActionIntentAction
+import com.kucingkita.app.data.feedActionRequestCode
+import com.kucingkita.app.data.ownedFeedNotificationId
+import com.kucingkita.app.data.scheduledOccurrenceForToday
+import com.kucingkita.app.data.spotFeedNotificationId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -50,6 +66,35 @@ private fun contentIntent(
     }
     return PendingIntent.getActivity(
         ctx, requestCode, intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+}
+
+private fun feedDonePendingIntent(ctx: Context, action: FeedAction): PendingIntent {
+    val intent = Intent(ctx, FeedActionReceiver::class.java).apply {
+        this.action = feedActionIntentAction(action.kind)
+        putExtra(EXTRA_FEED_SCHEDULE_ID, action.scheduleId)
+        putExtra(EXTRA_FEED_OCCURRENCE, action.occurrenceMillis)
+        when (action) {
+            is OwnedFeedAction -> {
+                putExtra(EXTRA_FEED_OWNER_ID, action.catId)
+                putExtra(EXTRA_FEED_HOUR, action.hour)
+                putExtra(EXTRA_FEED_MINUTE, action.minute)
+                putExtra(EXTRA_FEED_LABEL, action.label)
+                putExtra(EXTRA_FEED_GRAMS, action.grams ?: NO_FEED_GRAMS)
+            }
+            is SpotFeedAction -> {
+                putExtra(EXTRA_FEED_OWNER_ID, action.spotId)
+                putExtra(EXTRA_FEED_HOUR, action.hour)
+                putExtra(EXTRA_FEED_MINUTE, action.minute)
+                putExtra(EXTRA_FEED_LABEL, action.label)
+            }
+        }
+    }
+    return PendingIntent.getBroadcast(
+        ctx,
+        feedActionRequestCode(action.kind, action.scheduleId),
+        intent,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 }
@@ -158,13 +203,21 @@ class FeedReceiver : BroadcastReceiver() {
                     if (s != null && s.enabled && spot != null && !spot.archived) {
                         if (canNotify(ctx)) {
                             ensureChannel(ctx)
+                            val now = System.currentTimeMillis()
+                            val occurrence = scheduledOccurrenceForToday(s.hour, s.minute, now) ?: now
+                            val doneAction = SpotFeedAction(s.id, spot.id, s.hour, s.minute, s.label, occurrence)
                             val n = NotificationCompat.Builder(ctx, CH_FEED)
                                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                                 .setContentTitle("Masa bagi makan di ${spot.name} \uD83C\uDF7D\uFE0F")
                                 .setContentText("${s.label}. Kucing kat situ tunggu kot \uD83D\uDE3A")
                                 .setContentIntent(contentIntent(ctx, 30_000 + s.id.toInt(), "spot", spotId = s.spotId))
+                                .addAction(
+                                    android.R.drawable.checkbox_on_background,
+                                    "Dah bagi makan",
+                                    feedDonePendingIntent(ctx, doneAction),
+                                )
                                 .setAutoCancel(true).build()
-                            NotificationManagerCompat.from(ctx).notify(2_000_000 + s.id.toInt(), n)
+                            NotificationManagerCompat.from(ctx).notify(spotFeedNotificationId(s.id), n)
                         }
                         scheduleSpotFeed(ctx, s)
                     }
@@ -178,13 +231,23 @@ class FeedReceiver : BroadcastReceiver() {
                         ) {
                             ensureChannel(ctx)
                             val extra = s.grams?.let { " (±$it g)" } ?: ""
+                            val now = System.currentTimeMillis()
+                            val occurrence = scheduledOccurrenceForToday(s.hour, s.minute, now) ?: now
+                            val doneAction = OwnedFeedAction(
+                                s.id, s.catId, s.hour, s.minute, s.label, s.grams, occurrence,
+                            )
                             val n = NotificationCompat.Builder(ctx, CH_FEED)
                                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                                 .setContentTitle("Masa makan untuk ${cat.name} \uD83C\uDF7D\uFE0F")
                                 .setContentText("${s.label}$extra. Jangan lupa bagi dia makan tau!")
                                 .setContentIntent(contentIntent(ctx, 20_000 + s.id.toInt(), "feeding", catId = cat.id))
+                                .addAction(
+                                    android.R.drawable.checkbox_on_background,
+                                    "Dah bagi makan",
+                                    feedDonePendingIntent(ctx, doneAction),
+                                )
                                 .setAutoCancel(true).build()
-                            NotificationManagerCompat.from(ctx).notify(1_000_000 + s.id.toInt(), n)
+                            NotificationManagerCompat.from(ctx).notify(ownedFeedNotificationId(s.id), n)
                         }
                         scheduleFeed(ctx, s)
                     }

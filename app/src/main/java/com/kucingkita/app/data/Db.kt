@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 
 @Database(
@@ -325,6 +326,60 @@ class CatRepository(private val db: AppDb) {
     }
 
     suspend fun deleteFeed(event: FeedEvent) = db.withTransaction { dao.delete(event) }
+
+    /**
+     * Log "Dah bagi makan" daripada notifikasi kucing sendiri. Semua semakan jadual/tuan/pemilik,
+     * enabled, snapshot tak berubah, kejadian hari ini dan replay berlaku dalam satu transaksi.
+     */
+    suspend fun logOwnedFeedFromReminder(
+        action: OwnedFeedAction,
+        nowMillis: Long,
+        lastConsumedOccurrence: Long?,
+    ): FeedActionOutcome = try {
+        db.withTransaction {
+            val schedule = dao.scheduleOnce(action.scheduleId)
+            val cat = schedule?.let { dao.catOnce(it.catId) }
+            val rejection = validateOwnedFeedAction(
+                action, schedule, cat, nowMillis,
+                lastConsumedOccurrence = lastConsumedOccurrence,
+            )
+            if (rejection != null) return@withTransaction FeedActionOutcome.Rejected(rejection)
+            val current = schedule ?: return@withTransaction FeedActionOutcome.Rejected(FeedActionRejection.NOT_FOUND)
+            dao.insert(ownedFeedingLogForReminder(current, nowMillis))
+            FeedActionOutcome.Saved(FeedActionKind.OWNED, current.id, ownedFeedNotificationId(current.id))
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        FeedActionOutcome.Rejected(FeedActionRejection.WRITE_FAILED)
+    }
+
+    /**
+     * Log sesi makan spot daripada notifikasi tanpa peserta atau butiran yang direka.
+     * Spot mesti masih aktif, jadual enabled dan snapshot tidak berubah; tiada SpotLog air/bersih ditulis.
+     */
+    suspend fun logSpotFeedFromReminder(
+        action: SpotFeedAction,
+        nowMillis: Long,
+        lastConsumedOccurrence: Long?,
+    ): FeedActionOutcome = try {
+        db.withTransaction {
+            val schedule = dao.spotScheduleOnce(action.scheduleId)
+            val spot = schedule?.let { dao.spotOnce(it.spotId) }
+            val rejection = validateSpotFeedAction(
+                action, schedule, spot, nowMillis,
+                lastConsumedOccurrence = lastConsumedOccurrence,
+            )
+            if (rejection != null) return@withTransaction FeedActionOutcome.Rejected(rejection)
+            val current = schedule ?: return@withTransaction FeedActionOutcome.Rejected(FeedActionRejection.NOT_FOUND)
+            dao.insert(spotFeedEventForReminder(current.spotId, nowMillis))
+            FeedActionOutcome.Saved(FeedActionKind.SPOT, current.id, spotFeedNotificationId(current.id))
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        FeedActionOutcome.Rejected(FeedActionRejection.WRITE_FAILED)
+    }
 
     /**
      * Tukar status makan seekor kucing di satu spot untuk hari ini (checklist "Makan hari ni").

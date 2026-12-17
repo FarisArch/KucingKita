@@ -18,6 +18,7 @@
             </intent-filter>
         </activity>
         <receiver android:name=".reminder.FeedReceiver" android:exported="false" />
+        <receiver android:name=".reminder.FeedActionReceiver" android:exported="false" />
         <receiver android:name=".reminder.BootReceiver" android:exported="true">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
         </receiver>
