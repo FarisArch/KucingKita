@@ -12,8 +12,8 @@ android {
         minSdk = 26
         targetSdk = 34
         testInstrumentationRunner = "com.kucingkita.app.DatabaseRegressionRunner"
-        versionCode = 7
-        versionName = "0.5.2"
+        versionCode = 8
+        versionName = "0.6.0"
     }
     buildTypes {
         release { isMinifyEnabled = false }
