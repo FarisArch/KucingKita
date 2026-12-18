@@ -3,10 +3,15 @@ package com.kucingkita.app.ui
 import com.kucingkita.app.data.FeedEvent
 import com.kucingkita.app.data.FeedParticipant
 import com.kucingkita.app.data.FeedSession
+import com.kucingkita.app.data.SPOT_REMINDER_NO_FOOD_LABEL
+import com.kucingkita.app.data.isSpotReminderPlaceholder
+import com.kucingkita.app.data.spotFeedEventForReminder
 import java.time.Instant
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SpotFeedingTest {
@@ -85,6 +90,49 @@ class SpotFeedingTest {
 
         val result = yesterdaySpotSession(listOf(beforeYesterday, yesterdayLate, todayStart), 1, today, zone)
         assertEquals(yesterdayLate.event, result?.event)
+    }
+
+    @Test fun placeholderSpotReminderDoesNotHideUsableYesterdayMealOrPrefillPlaceholders() {
+        val day = localDayAt(midnight + 20, malaysia)
+        val yesterdayStart = midnight - dayMs
+        val detailed = FeedSession(
+            FeedEvent(
+                id = 1, timeMillis = yesterdayStart + 10, spotId = 1,
+                foodType = "Makanan basah", quantity = "1", unit = "paket", unknownCats = 0,
+            ),
+            listOf(FeedParticipant(feedId = 1, strayId = 11, eating = true)),
+        )
+        val placeholder = FeedSession(
+            spotFeedEventForReminder(1, yesterdayStart + 30).copy(id = 2),
+            emptyList(),
+        )
+        val placeholderToday = FeedSession(
+            spotFeedEventForReminder(1, midnight + 1).copy(id = 3),
+            emptyList(),
+        )
+        assertTrue(isSpotReminderPlaceholder(placeholder.event))
+
+        val result = yesterdaySpotSession(listOf(detailed, placeholder, placeholderToday), 1, day, malaysia)
+        assertEquals(detailed, result)
+        assertNotEquals(SPOT_REMINDER_NO_FOOD_LABEL, result?.event?.foodType)
+        assertNull(yesterdaySpotSession(listOf(placeholder), 1, day, malaysia))
+    }
+
+    @Test fun placeholderSpotReminderDoesNotCountAsFedTodayOrInventDetails() {
+        val day = localDayAt(midnight + 1_000, malaysia)
+        val placeholder = FeedSession(
+            spotFeedEventForReminder(1, midnight + 10).copy(id = 1),
+            emptyList(),
+        )
+        val result = dailyFeeding(listOf(placeholder), day)
+        assertEquals(0, result.eatingCount)
+        assertEquals(0L, result.unknownCount)
+        assertTrue(result.bySpot.isEmpty())
+        assertTrue(result.fedBySpot.isEmpty())
+        assertEquals(emptySet<Long>(), fedCatIdsAtSpot(listOf(placeholder), 1, day))
+        assertEquals(SPOT_REMINDER_NO_FOOD_LABEL, placeholder.event.foodType)
+        assertEquals("", placeholder.event.unit)
+        assertEquals("", placeholder.event.quantity)
     }
 
     private fun session(

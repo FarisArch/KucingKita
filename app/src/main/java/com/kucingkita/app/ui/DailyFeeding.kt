@@ -3,6 +3,7 @@ package com.kucingkita.app.ui
 import com.kucingkita.app.data.FeedEvent
 import com.kucingkita.app.data.FeedSession
 import com.kucingkita.app.data.StrayCat
+import com.kucingkita.app.data.isSpotReminderPlaceholder
 import java.time.Instant
 import java.time.ZoneId
 
@@ -67,7 +68,10 @@ fun yesterdaySpotSession(
     val start = yesterday.atStartOfDay(zone).toInstant().toEpochMilli()
     val endExclusive = today.start
     return sessions
-        .filter { it.event.spotId == spotId && it.event.timeMillis >= start && it.event.timeMillis < endExclusive }
+        .filter {
+            it.event.spotId == spotId && it.event.timeMillis >= start && it.event.timeMillis < endExclusive &&
+                !isSpotReminderPlaceholder(it.event)
+        }
         .maxWithOrNull(compareBy<FeedSession> { it.event.timeMillis }.thenBy { it.event.id })
 }
 
