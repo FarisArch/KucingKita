@@ -657,6 +657,7 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
     if (feed && s != null) FeedDialog(vm, allSpots, listOf(s), catSpots, presetStray = s, onDismiss = { feed = false })
     if (noting) NoteDialog({ noting = false }) { txt ->
         s?.let { vm.addHealth(HealthNote(strayId = it.id, timeMillis = System.currentTimeMillis(), note = txt)) }
+        noting = false
     }
     if (addingVet && s != null) StrayVetDialog({ addingVet = false }) { title, dateMillis, notes ->
         vm.addStrayVet(StrayVetRecord(strayId = s.id, title = title, dateMillis = dateMillis, notes = notes))
