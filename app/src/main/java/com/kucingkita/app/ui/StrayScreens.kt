@@ -90,6 +90,9 @@ private fun StrayHome(vm: AppViewModel, go: (String) -> Unit) {
     val dailyFeeding by vm.feedingToday.collectAsStateWithLifecycle()
     val day by vm.localDay.collectAsStateWithLifecycle(localDayAt(System.currentTimeMillis()))
     val notSeenDays by vm.notSeenDays.collectAsStateWithLifecycle(14)
+    val waterStaleDays by vm.waterStaleDays.collectAsStateWithLifecycle(DEFAULT_WATER_STALE_DAYS)
+    val spotLogs by vm.allSpotLogs.collectAsStateWithLifecycle(emptyList())
+    val spotSchedules by vm.allSpotSchedules.collectAsStateWithLifecycle(emptyList())
     var addStray by rememberSaveable { mutableStateOf(false) }
     var feed by rememberSaveable { mutableStateOf(false) }
     var sighting by rememberSaveable { mutableStateOf(false) }
@@ -100,7 +103,14 @@ private fun StrayHome(vm: AppViewModel, go: (String) -> Unit) {
     val lastSeen = sightings.filter { it.timeMillis <= day.now }.groupBy { it.strayId }.mapValues { it.value.maxOf { s -> s.timeMillis } }
     val missing = strays.filter { s -> lastSeen[s.id]?.let { daysSince(it) >= notSeenDays } ?: true }
     val activeSpots = spots.filter { !it.archived }
-    val spotsNeedAttention = activeSpots.filter { it.id !in dailyFeeding.bySpot }
+    val spotsNeedAttention = spotsWithAttention(
+        spots = activeSpots,
+        day = day,
+        dailyFeeding = dailyFeeding,
+        logs = spotLogs,
+        schedules = spotSchedules,
+        waterStaleDays = waterStaleDays,
+    )
     val followUps = tnrFollowUps(strays, day)
     val unknownToday = dailyFeeding.unknownCount
 
@@ -162,8 +172,8 @@ private fun StrayHome(vm: AppViewModel, go: (String) -> Unit) {
         SectionTitle("Spot perlu perhatian (${spotsNeedAttention.size})", "Semua") { go("spots") }
         Card2(Modifier.fillMaxWidth()) {
             if (activeSpots.isEmpty()) Text("Belum ada spot. Tambah spot makan dulu.", fontSize = 13.sp, color = TextMuted)
-            else if (spotsNeedAttention.isEmpty()) Text("Semua spot dah diberi makan hari ni.", fontSize = 13.sp, color = TextMuted)
-            spotsNeedAttention.take(4).forEach { p ->
+            else if (spotsNeedAttention.isEmpty()) Text("Semua spot OK hari ni.", fontSize = 13.sp, color = TextMuted)
+            spotsNeedAttention.take(4).forEach { (p, reasons) ->
                 val cats = catsAtSpot(catSpots, strays, p.id)
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { vm.selectSpot(p.id); go("spot") },
@@ -173,6 +183,13 @@ private fun StrayHome(vm: AppViewModel, go: (String) -> Unit) {
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Text(p.name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        reasons.forEach { reason ->
+                            Text(
+                                "• $reason",
+                                fontSize = 12.sp, lineHeight = 16.sp, color = TextOrange,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
                         Text(
                             listOfNotNull(
                                 p.area.takeIf { it.isNotBlank() },
