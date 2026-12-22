@@ -65,10 +65,10 @@ jobs:
             app/build/reports/lint-results-debug.*
             python-tests.log
 
-      - name: Upload debug APK
+      - name: Upload debug APKs
         if: ${{ !cancelled() && steps.gradle.outcome == 'success' }}
         uses: actions/upload-artifact@v6
         with:
           name: android-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/app-*-debug.apk
           if-no-files-found: error

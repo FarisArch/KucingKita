@@ -148,7 +148,7 @@ export ANDROID_HOME=/path/to/android-sdk
 ./gradlew assembleDebug
 ```
 
-Output: `app/build/outputs/apk/debug/app-debug.apk` (debug-signed only — no release signing configured yet).
+Output: `app/build/outputs/apk/debug/app-<abi>-debug.apk` for each ABI (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`; debug-signed only, no universal debug APK — release signing is not configured yet).
 
 Memory: the project is tuned for a small machine in `gradle.properties` (`-Xmx1400m`, 2 workers, in-process Kotlin compilation). On a bigger machine you can raise those for faster builds; on less memory the build gets killed.
 
