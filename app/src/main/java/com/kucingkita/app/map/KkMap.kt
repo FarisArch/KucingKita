@@ -50,7 +50,6 @@ import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.SymbolLayer
-import org.maplibre.android.style.sources.GeoJsonOptions
 import org.maplibre.android.style.sources.GeoJsonSource
 import kotlin.math.roundToInt
 
@@ -133,6 +132,7 @@ private fun MapLibreMapBox(
     var list by remember { mutableStateOf(false) }
     var mapRef by remember { mutableStateOf<MapLibreMap?>(null) }
     var styleRef by remember { mutableStateOf<Style?>(null) }
+    var appliedMarkerJson by remember { mutableStateOf<String?>(null) }
 
     val currentPoints by rememberUpdatedState(points)
     val currentTap by rememberUpdatedState(onPointTap)
@@ -238,14 +238,9 @@ private fun MapLibreMapBox(
                 Style.Builder().fromUri(MapConfig.provider.styleUrl)
                     .withImage(MARKER_IMAGE_ID, createPinBitmap(ctx)),
             ) { loaded ->
-                loaded.addSource(
-                    GeoJsonSource(
-                        MARKER_SOURCE_ID,
-                        markerFeatureCollectionJson(currentPoints),
-                        GeoJsonOptions().withSynchronousUpdate(true),
-                    ),
-                )
+                loaded.addSource(GeoJsonSource(MARKER_SOURCE_ID, markerFeatureCollection(currentPoints)))
                 loaded.addLayer(markerSymbolLayer())
+                appliedMarkerJson = markerFeatureCollectionJson(currentPoints)
                 styleRef = loaded
             }
         }
@@ -263,8 +258,11 @@ private fun MapLibreMapBox(
     LaunchedEffect(points, styleRef, mapRef) {
         val map = mapRef ?: return@LaunchedEffect
         if (styleRef == null) return@LaunchedEffect
+        val json = markerFeatureCollectionJson(points)
+        if (json == appliedMarkerJson) return@LaunchedEffect
         val source = map.getStyle()?.getSourceAs<GeoJsonSource>(MARKER_SOURCE_ID) ?: return@LaunchedEffect
-        source.setGeoJson(markerFeatureCollectionJson(points))
+        source.setGeoJson(markerFeatureCollection(points))
+        appliedMarkerJson = json
     }
 
     LaunchedEffect(center, zoom, mapRef) {
