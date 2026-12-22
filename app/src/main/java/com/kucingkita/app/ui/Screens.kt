@@ -662,7 +662,7 @@ fun ProfileScreen(vm: AppViewModel) {
                     Text(
                         "• GPS dibaca sekali je bila kau tekan butang — tiada tracking di belakang.\n" +
                             "• Lokasi kucing disimpan dalam phone, tak dihantar ke server mana-mana.\n" +
-                            "• Peta guna jubin OpenStreetMap, jadi bila peta dibuka, telefon akan minta gambar peta dari internet.\n" +
+                            "• Peta guna data OpenStreetMap melalui OpenFreeMap; bila peta dibuka, telefon minta data peta dari internet.\n" +
                             "• Navigasi ke spot guna app Waze / Google Maps kalau ada.",
                         fontSize = 12.sp,
                     )
