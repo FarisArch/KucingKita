@@ -2,6 +2,9 @@ package com.kucingkita.app.map
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.RectF
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,22 +31,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.kucingkita.app.R
 import com.kucingkita.app.ui.Brown
 import com.kucingkita.app.ui.Cream
 import com.kucingkita.app.ui.Peach
 import kotlinx.coroutines.delay
-import org.maplibre.android.annotations.IconFactory
-import org.maplibre.android.annotations.MarkerOptions
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.sources.GeoJsonOptions
+import org.maplibre.android.style.sources.GeoJsonSource
+import kotlin.math.roundToInt
 
 data class KkPoint(
     val lat: Double,
@@ -131,10 +140,12 @@ private fun MapLibreMapBox(
     val currentReady by rememberUpdatedState(onTilesReady)
 
     val initialCenter = center ?: MapConfig.defaultCenter()
-    val mapView = remember {
+    val mapView: MapView = remember {
         MapConfig.init(ctx)
         // TextureView mode keeps the map inside Compose's view tree so crosshair/zoom/attribution/fallback overlays draw above it.
-        MapView(ctx, MapLibreMapOptions().textureMode(true)).apply { onCreate(null) }
+        val view = MapView(ctx, MapLibreMapOptions.createFromAttributes(ctx, null).textureMode(true))
+        view.onCreate(null)
+        view
     }
 
     DisposableEffect(mapView, lifecycle) {
@@ -169,7 +180,8 @@ private fun MapLibreMapBox(
             }
         }
         val onFailed = MapView.OnDidFailLoadingMapListener {
-            if (tiles != Tiles.READY) {
+            // Fail fast only when the style itself did not load; a late tile failure is covered by the timeout.
+            if (tiles != Tiles.READY && styleRef == null) {
                 tiles = Tiles.FAILED
                 currentReady(false)
             }
@@ -204,9 +216,16 @@ private fun MapLibreMapBox(
             }
             map.addOnCameraIdleListener { gestureMoving = false }
 
-            map.setOnMarkerClickListener { marker ->
-                val key = marker.title ?: return@setOnMarkerClickListener false
-                val point = currentPoints.firstOrNull { it.markerKey() == key }
+            map.addOnMapClickListener { latLng ->
+                val density = ctx.resources.displayMetrics.density
+                val slop = 24f * density
+                val screen = map.projection.toScreenLocation(latLng)
+                val hitArea = RectF(screen.x - slop, screen.y - slop, screen.x + slop, screen.y + slop)
+                val features = map.queryRenderedFeatures(hitArea, MARKER_LAYER_ID)
+                val key = features.firstNotNullOfOrNull { feature ->
+                    feature.getStringProperty(MARKER_PROP_KEY)?.takeIf { it.isNotBlank() }
+                }
+                val point = markerPointForTap(currentPoints, key)
                 if (point != null) {
                     currentTap?.invoke(point)
                     true
@@ -215,15 +234,26 @@ private fun MapLibreMapBox(
                 }
             }
 
-            map.setStyle(Style.Builder().fromUri(MapConfig.provider.styleUrl)) { loaded ->
+            map.setStyle(
+                Style.Builder().fromUri(MapConfig.provider.styleUrl)
+                    .withImage(MARKER_IMAGE_ID, createPinBitmap(ctx)),
+            ) { loaded ->
+                loaded.addSource(
+                    GeoJsonSource(
+                        MARKER_SOURCE_ID,
+                        markerFeatureCollectionJson(currentPoints),
+                        GeoJsonOptions().withSynchronousUpdate(true),
+                    ),
+                )
+                loaded.addLayer(markerSymbolLayer())
                 styleRef = loaded
             }
         }
     }
 
-    // Give the remote style/tiles the same 10 s budget as the old map; a failure or timeout shows the list.
+    // Cold style + sprite + glyph + first-tile budget. The loading overlay offers "Lihat senarai" immediately.
     LaunchedEffect(Unit) {
-        delay(10_000L)
+        delay(MAP_LOAD_TIMEOUT_MS)
         if (tiles == Tiles.LOADING) {
             tiles = Tiles.FAILED
             currentReady(false)
@@ -233,16 +263,8 @@ private fun MapLibreMapBox(
     LaunchedEffect(points, styleRef, mapRef) {
         val map = mapRef ?: return@LaunchedEffect
         if (styleRef == null) return@LaunchedEffect
-        map.removeAnnotations()
-        val icon = IconFactory.getInstance(ctx).defaultMarker()
-        points.forEach { point ->
-            map.addMarker(
-                MarkerOptions()
-                    .position(LatLng(point.lat, point.lon))
-                    .title(point.markerKey())
-                    .icon(icon),
-            )
-        }
+        val source = map.getStyle()?.getSourceAs<GeoJsonSource>(MARKER_SOURCE_ID) ?: return@LaunchedEffect
+        source.setGeoJson(markerFeatureCollectionJson(points))
     }
 
     LaunchedEffect(center, zoom, mapRef) {
@@ -293,6 +315,32 @@ private fun MapLibreMapBox(
             modifier = Modifier.align(Alignment.BottomStart).background(Cream).padding(4.dp),
         )
     }
+}
+
+private fun markerSymbolLayer(): SymbolLayer =
+    SymbolLayer(MARKER_LAYER_ID, MARKER_SOURCE_ID).withProperties(
+        PropertyFactory.symbolPlacement(Property.SYMBOL_PLACEMENT_POINT),
+        PropertyFactory.iconImage(MARKER_IMAGE_ID),
+        PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+        PropertyFactory.iconSize(1.0f),
+        PropertyFactory.iconAllowOverlap(true),
+        PropertyFactory.iconIgnorePlacement(true),
+        PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_VIEWPORT),
+        PropertyFactory.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_VIEWPORT),
+    )
+
+private fun createPinBitmap(ctx: Context): Bitmap {
+    val drawable = ContextCompat.getDrawable(ctx, R.drawable.ic_map_pin)
+        ?: error("Missing map pin drawable")
+    val dm = ctx.resources.displayMetrics
+    val width = (36f * dm.density).roundToInt().coerceAtLeast(1)
+    val height = (48f * dm.density).roundToInt().coerceAtLeast(1)
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    drawable.setBounds(0, 0, width, height)
+    drawable.draw(canvas)
+    bitmap.density = dm.densityDpi
+    return bitmap
 }
 
 @Composable

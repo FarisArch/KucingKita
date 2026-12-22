@@ -12,6 +12,9 @@ const val DEFAULT_MAP_LON = 101.6869
 /** Tolerance used when deciding whether dragging/picking the map has moved past its previous centre. */
 const val MAP_PICK_EPSILON = 0.00002
 
+/** Cold style + sprite + glyph + first-tile budget before showing the retry/list fallback. */
+const val MAP_LOAD_TIMEOUT_MS = 30_000L
+
 /**
  * Penyedia peta diasingkan dari data lokasi.
  * Lalai: OpenFreeMap (gaya Liberty, data OpenStreetMap). Untuk tukar pelayan/pelayan sendiri,
