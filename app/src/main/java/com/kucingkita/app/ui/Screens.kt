@@ -599,10 +599,12 @@ fun VetScreen(vm: AppViewModel, onBack: (() -> Unit)?, onFeeding: (() -> Unit)? 
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(vm: AppViewModel) {
     val mode by vm.mode.collectAsStateWithLifecycle()
     val notSeenDays by vm.notSeenDays.collectAsStateWithLifecycle(14)
+    val waterStaleDays by vm.waterStaleDays.collectAsStateWithLifecycle(DEFAULT_WATER_STALE_DAYS)
     val anySchedule by vm.anySchedule.collectAsStateWithLifecycle()
     Column(Modifier.verticalScroll(rememberScrollState())) {
         TopBar("Profil", null)
@@ -641,6 +643,17 @@ fun ProfileScreen(vm: AppViewModel) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                         listOf(7, 14, 30).forEach { d ->
                             FilterPill("$d hari", notSeenDays == d) { vm.setNotSeenDays(d) }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text("Air tak dicatat lebih dari ${waterStaleDays} hari:", fontSize = 12.sp, color = TextMuted)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(top = 8.dp),
+                    ) {
+                        WATER_STALE_DAY_OPTIONS.forEach { d ->
+                            FilterPill("$d hari", waterStaleDays == d) { vm.setWaterStaleDays(d) }
                         }
                     }
                 }

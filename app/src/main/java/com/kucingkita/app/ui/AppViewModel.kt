@@ -55,6 +55,18 @@ class AppViewModel(private val app: Application, private val state: SavedStateHa
         prefs.edit().putInt("not_seen_days", days).apply()
     }
 
+    /** Berapa hari tanpa rekod air dianggap "air tak dicatat" untuk spot perlu perhatian. */
+    private val _waterStaleDays = MutableStateFlow(
+        prefs.getInt("water_stale_days", DEFAULT_WATER_STALE_DAYS)
+            .takeIf { it in WATER_STALE_DAY_OPTIONS } ?: DEFAULT_WATER_STALE_DAYS
+    )
+    val waterStaleDays: StateFlow<Int> = _waterStaleDays
+    fun setWaterStaleDays(days: Int) {
+        if (days !in WATER_STALE_DAY_OPTIONS) return
+        _waterStaleDays.value = days
+        prefs.edit().putInt("water_stale_days", days).apply()
+    }
+
     /* ---------- kucing sendiri ---------- */
     val cats = repo.cats
     val selectedId = state.getStateFlow<Long?>("ownedId", null)

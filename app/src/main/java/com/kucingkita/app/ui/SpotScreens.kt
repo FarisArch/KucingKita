@@ -131,6 +131,8 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
     val participants by vm.allParticipants.collectAsStateWithLifecycle(emptyList())
     val allSpots by vm.spots.collectAsStateWithLifecycle(emptyList())
     val feedingToday by vm.feedingToday.collectAsStateWithLifecycle()
+    val day by vm.localDay.collectAsStateWithLifecycle(localDayAt(System.currentTimeMillis()))
+    val waterStaleDays by vm.waterStaleDays.collectAsStateWithLifecycle(DEFAULT_WATER_STALE_DAYS)
     var menu by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
     var feed by rememberSaveable { mutableStateOf(false) }
@@ -188,6 +190,27 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
                 ActionChip("Isi Air", Icons.Filled.WaterDrop, { logType = "water" })
                 ActionChip("Bersih", Icons.Filled.CleaningServices, { logType = "clean" })
                 ActionChip("Sighting", Icons.Filled.Visibility, { sighting = true }, TealLight, TextTeal)
+            }
+
+            val attentionReasons = spotAttentionReasons(
+                spot = p,
+                day = day,
+                dailyFeeding = feedingToday,
+                logs = logs,
+                schedules = schedules,
+                waterStaleDays = waterStaleDays,
+            )
+            if (attentionReasons.isNotEmpty()) {
+                Card2(Modifier.fillMaxWidth().padding(top = 12.dp), Peach) {
+                    Text("Perlu perhatian", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = TextOrange)
+                    attentionReasons.forEach { reason ->
+                        Text(
+                            "• $reason",
+                            fontSize = 12.sp, lineHeight = 16.sp, color = Brown,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                }
             }
 
             val cats = catsAtSpot(catSpots, strays, p.id)
