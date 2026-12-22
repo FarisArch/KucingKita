@@ -1,0 +1,220 @@
+KucingKita
+Copyright 2026 FarisArch
+
+KucingKita is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes third-party software and map data under the terms below.
+Unless a different licence is stated, the third-party software components are
+licensed under the Apache License, Version 2.0.
+
+Map data and attribution
+------------------------
+Map tiles and map data are provided by OpenFreeMap (https://openfreemap.org/)
+using OpenStreetMap data. OpenStreetMap data is © OpenStreetMap contributors
+and is licensed under the Open Database License (ODbL) 1.0:
+https://www.openstreetmap.org/copyright
+OpenMapTiles schema/style attribution: © OpenMapTiles
+(https://openmaptiles.org/).
+Attribution displayed in the app: "OpenFreeMap © OpenMapTiles Data from OpenStreetMap".
+
+Direct runtime dependencies (declared in app/build.gradle.kts)
+-------------------------------------------------------------
+- androidx.compose:compose-bom:2024.09.00 - Apache-2.0 (platform/BOM constraint; not a packaged library)
+- androidx.compose.material3:material3:1.3.0 - Apache-2.0
+- androidx.compose.material:material-icons-extended:1.7.0 - Apache-2.0
+- androidx.compose.ui:ui:1.7.0 - Apache-2.0
+- androidx.activity:activity-compose:1.9.2 - Apache-2.0
+- androidx.navigation:navigation-compose:2.8.0 - Apache-2.0
+- androidx.lifecycle:lifecycle-viewmodel-compose:2.8.5 - Apache-2.0
+- androidx.lifecycle:lifecycle-runtime-compose:2.8.5 - Apache-2.0
+- androidx.room:room-runtime:2.7.2 - Apache-2.0
+- androidx.room:room-ktx:2.7.2 - Apache-2.0
+- androidx.work:work-runtime-ktx:2.9.1 - Apache-2.0
+- io.coil-kt:coil-compose:2.7.0 - Apache-2.0
+- androidx.exifinterface:exifinterface:1.3.7 - Apache-2.0
+- org.maplibre.gl:android-sdk:13.8.0 (MapLibre Native Android) - BSD-2-Clause
+
+Key runtime libraries supplied by the toolchain or resolved transitively
+-----------------------------------------------------------------------
+- org.jetbrains.kotlin:kotlin-stdlib:2.2.10 - Apache-2.0
+- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 - Apache-2.0
+- org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2 - Apache-2.0
+- org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2 - Apache-2.0
+- org.maplibre.gl:maplibre-android-gestures:0.0.4 - BSD-2-Clause
+- org.maplibre.gl:android-sdk-geojson:6.0.1 - Apache-2.0
+- org.maplibre.gl:android-sdk-turf:6.0.1 - Apache-2.0
+- com.squareup.okhttp3:okhttp:4.12.0 - Apache-2.0
+- com.jakewharton.timber:timber:5.0.1 - Apache-2.0
+
+Complete resolved debug runtime dependency graph (Gradle 8.9)
+--------------------------------------------------------------
+Resolved from debugRuntimeClasspath at build time; includes platform/BOM
+constraints and variant modules, not all rows are distinct packaged binaries.
+
+Apache License 2.0 components:
+- androidx.activity:activity-compose:1.9.2
+- androidx.activity:activity-ktx:1.9.2
+- androidx.activity:activity:1.9.2
+- androidx.annotation:annotation-experimental:1.4.1
+- androidx.annotation:annotation-jvm:1.9.1
+- androidx.annotation:annotation:1.9.1
+- androidx.appcompat:appcompat-resources:1.6.1
+- androidx.arch.core:core-common:2.2.0
+- androidx.arch.core:core-runtime:2.2.0
+- androidx.autofill:autofill:1.0.0
+- androidx.collection:collection-jvm:1.4.2
+- androidx.collection:collection-ktx:1.4.2
+- androidx.collection:collection:1.4.2
+- androidx.compose.animation:animation-android:1.7.0
+- androidx.compose.animation:animation-core-android:1.7.0
+- androidx.compose.animation:animation-core:1.7.0
+- androidx.compose.animation:animation:1.7.0
+- androidx.compose.foundation:foundation-android:1.7.0
+- androidx.compose.foundation:foundation-layout-android:1.7.0
+- androidx.compose.foundation:foundation-layout:1.7.0
+- androidx.compose.foundation:foundation:1.7.0
+- androidx.compose.material3:material3-android:1.3.0
+- androidx.compose.material3:material3:1.3.0
+- androidx.compose.material:material-icons-core-android:1.7.0
+- androidx.compose.material:material-icons-core:1.7.0
+- androidx.compose.material:material-icons-extended-android:1.7.0
+- androidx.compose.material:material-icons-extended:1.7.0
+- androidx.compose.material:material-ripple-android:1.7.0
+- androidx.compose.material:material-ripple:1.7.0
+- androidx.compose.runtime:runtime-android:1.7.0
+- androidx.compose.runtime:runtime-saveable-android:1.7.0
+- androidx.compose.runtime:runtime-saveable:1.7.0
+- androidx.compose.runtime:runtime:1.7.0
+- androidx.compose.ui:ui-android:1.7.0
+- androidx.compose.ui:ui-geometry-android:1.7.0
+- androidx.compose.ui:ui-geometry:1.7.0
+- androidx.compose.ui:ui-graphics-android:1.7.0
+- androidx.compose.ui:ui-graphics:1.7.0
+- androidx.compose.ui:ui-text-android:1.7.0
+- androidx.compose.ui:ui-text:1.7.0
+- androidx.compose.ui:ui-unit-android:1.7.0
+- androidx.compose.ui:ui-unit:1.7.0
+- androidx.compose.ui:ui-util-android:1.7.0
+- androidx.compose.ui:ui-util:1.7.0
+- androidx.compose.ui:ui:1.7.0
+- androidx.compose:compose-bom:2024.09.00
+- androidx.concurrent:concurrent-futures:1.1.0
+- androidx.core:core-ktx:1.13.1
+- androidx.core:core:1.13.1
+- androidx.customview:customview-poolingcontainer:1.0.0
+- androidx.customview:customview:1.0.0
+- androidx.emoji2:emoji2:1.3.0
+- androidx.exifinterface:exifinterface:1.3.7
+- androidx.fragment:fragment:1.8.9
+- androidx.graphics:graphics-path:1.0.1
+- androidx.interpolator:interpolator:1.0.0
+- androidx.lifecycle:lifecycle-common-java8:2.8.5
+- androidx.lifecycle:lifecycle-common-jvm:2.8.5
+- androidx.lifecycle:lifecycle-common:2.8.5
+- androidx.lifecycle:lifecycle-livedata-core-ktx:2.8.5
+- androidx.lifecycle:lifecycle-livedata-core:2.8.5
+- androidx.lifecycle:lifecycle-livedata:2.8.5
+- androidx.lifecycle:lifecycle-process:2.8.5
+- androidx.lifecycle:lifecycle-runtime-android:2.8.5
+- androidx.lifecycle:lifecycle-runtime-compose-android:2.8.5
+- androidx.lifecycle:lifecycle-runtime-compose:2.8.5
+- androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.5
+- androidx.lifecycle:lifecycle-runtime-ktx:2.8.5
+- androidx.lifecycle:lifecycle-runtime:2.8.5
+- androidx.lifecycle:lifecycle-service:2.8.5
+- androidx.lifecycle:lifecycle-viewmodel-android:2.8.5
+- androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.5
+- androidx.lifecycle:lifecycle-viewmodel-compose:2.8.5
+- androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.5
+- androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.5
+- androidx.lifecycle:lifecycle-viewmodel:2.8.5
+- androidx.loader:loader:1.0.0
+- androidx.navigation:navigation-common-ktx:2.8.0
+- androidx.navigation:navigation-common:2.8.0
+- androidx.navigation:navigation-compose:2.8.0
+- androidx.navigation:navigation-runtime-ktx:2.8.0
+- androidx.navigation:navigation-runtime:2.8.0
+- androidx.profileinstaller:profileinstaller:1.3.1
+- androidx.room:room-common-jvm:2.7.2
+- androidx.room:room-common:2.7.2
+- androidx.room:room-ktx:2.7.2
+- androidx.room:room-runtime-android:2.7.2
+- androidx.room:room-runtime:2.7.2
+- androidx.savedstate:savedstate-ktx:1.2.1
+- androidx.savedstate:savedstate:1.2.1
+- androidx.sqlite:sqlite-android:2.5.1
+- androidx.sqlite:sqlite-framework-android:2.5.1
+- androidx.sqlite:sqlite-framework:2.5.1
+- androidx.sqlite:sqlite:2.5.1
+- androidx.startup:startup-runtime:1.1.1
+- androidx.tracing:tracing:1.0.0
+- androidx.vectordrawable:vectordrawable-animated:1.1.0
+- androidx.vectordrawable:vectordrawable:1.1.0
+- androidx.versionedparcelable:versionedparcelable:1.1.1
+- androidx.viewpager:viewpager:1.0.0
+- androidx.work:work-runtime-ktx:2.9.1
+- androidx.work:work-runtime:2.9.1
+- com.google.accompanist:accompanist-drawablepainter:0.32.0
+- com.google.code.gson:gson:2.10.1
+- com.google.guava:listenablefuture:1.0
+- com.jakewharton.timber:timber:5.0.1
+- com.squareup.okhttp3:okhttp:4.12.0
+- com.squareup.okio:okio-jvm:3.9.0
+- com.squareup.okio:okio:3.9.0
+- io.coil-kt:coil-base:2.7.0
+- io.coil-kt:coil-compose-base:2.7.0
+- io.coil-kt:coil-compose:2.7.0
+- io.coil-kt:coil:2.7.0
+- org.jetbrains.kotlin:kotlin-stdlib-common:2.2.10
+- org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.0
+- org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.0
+- org.jetbrains.kotlin:kotlin-stdlib:2.2.10
+- org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2
+- org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.10.2
+- org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2
+- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2
+- org.jetbrains.kotlinx:kotlinx-serialization-bom:1.6.3
+- org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.6.3
+- org.jetbrains.kotlinx:kotlinx-serialization-core:1.6.3
+- org.jetbrains:annotations:23.0.0
+- org.jspecify:jspecify:1.0.0
+- org.maplibre.gl:android-sdk-geojson:6.0.1
+- org.maplibre.gl:android-sdk-turf:6.0.1
+
+BSD 2-Clause components (https://opensource.org/licenses/BSD-2-Clause):
+- org.maplibre.gl:android-sdk:13.8.0
+- org.maplibre.gl:maplibre-android-gestures:0.0.4
+
+BSD-2-Clause licence text (MapLibre Native Android and MapLibre Android gestures):
+----------------------------------------------------------------------------
+
+BSD 2-Clause License
+
+Copyright (c) 2021 MapLibre contributors
+
+Copyright (c) 2018-2021 MapTiler.com
+
+Copyright (c) 2014-2020 Mapbox
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+* Redistributions of source code must retain the above copyright
+  notice, this list of conditions and the following disclaimer.
+* Redistributions in binary form must reproduce the above copyright
+  notice, this list of conditions and the following disclaimer in
+  the documentation and/or other materials provided with the
+  distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
+IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
