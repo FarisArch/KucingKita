@@ -31,6 +31,35 @@ fun markerPointForTap(points: List<KkPoint>, markerKey: String?): KkPoint? {
     return points.firstOrNull { it.markerKey() == markerKey }
 }
 
+/** A rendered marker candidate projected to screen pixels (anchor point of the pin). */
+data class MarkerCandidate(val x: Float, val y: Float, val key: String)
+
+/**
+ * Picks the marker whose screen anchor is nearest to the tap point. This is intentionally independent of
+ * the order features arrive from queryRenderedFeatures: overlapping ±24dp hit rects must never make the
+ * first-listed (wrong) pin win. Exact distance ties are broken deterministically by the lexicographically
+ * smaller markerKey. Candidates with a blank key or non-finite screen coordinates are ignored; returns null
+ * when no valid candidate exists (caller no-ops and never opens an arbitrary/wrong record).
+ */
+fun nearestMarkerKey(tapX: Float, tapY: Float, candidates: List<MarkerCandidate>): String? {
+    if (!tapX.isFinite() || !tapY.isFinite()) return null
+    var bestKey: String? = null
+    var bestDistanceSq = Double.POSITIVE_INFINITY
+    for (candidate in candidates) {
+        if (candidate.key.isBlank() || !candidate.x.isFinite() || !candidate.y.isFinite()) continue
+        val dx = candidate.x.toDouble() - tapX.toDouble()
+        val dy = candidate.y.toDouble() - tapY.toDouble()
+        val distanceSq = dx * dx + dy * dy
+        if (distanceSq < bestDistanceSq ||
+            (distanceSq == bestDistanceSq && (bestKey == null || candidate.key < bestKey))
+        ) {
+            bestDistanceSq = distanceSq
+            bestKey = candidate.key
+        }
+    }
+    return bestKey
+}
+
 private fun escapeJson(value: String): String {
     val out = StringBuilder(value.length + 8)
     for (ch in value) {

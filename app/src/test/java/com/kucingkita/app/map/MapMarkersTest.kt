@@ -73,4 +73,55 @@ class MapMarkersTest {
     fun coldLoadBudgetIsThirtySeconds() {
         assertEquals(30_000L, MAP_LOAD_TIMEOUT_MS)
     }
+
+    @Test
+    fun nearestMarkerWinsRegardlessOfCandidateListOrder() {
+        val masjidFar = MarkerCandidate(540f, 1344f, "kucingkita:SPOT:1")
+        val pasarNear = MarkerCandidate(624f, 1266f, "kucingkita:SPOT:2")
+        val tapX = 624f
+        val tapY = 1215f // Pasar Seni pin centre; distance to its anchor 51 px
+
+        assertEquals("kucingkita:SPOT:2", nearestMarkerKey(tapX, tapY, listOf(masjidFar, pasarNear)))
+        assertEquals("kucingkita:SPOT:2", nearestMarkerKey(tapX, tapY, listOf(pasarNear, masjidFar)))
+
+        val tapMasjidX = 540f
+        val tapMasjidY = 1293f // Masjid Jamek pin centre; distance to its anchor 51 px
+        assertEquals("kucingkita:SPOT:1", nearestMarkerKey(tapMasjidX, tapMasjidY, listOf(pasarNear, masjidFar)))
+        assertEquals("kucingkita:SPOT:1", nearestMarkerKey(tapMasjidX, tapMasjidY, listOf(masjidFar, pasarNear)))
+    }
+
+    @Test
+    fun nearestTieIsDeterministicByLexicographicallySmallerKey() {
+        val keyA = MarkerCandidate(3f, 4f, "kucingkita:SPOT:1") // both 5 px from origin
+        val keyB = MarkerCandidate(4f, 3f, "kucingkita:SPOT:2")
+        assertEquals("kucingkita:SPOT:1", nearestMarkerKey(0f, 0f, listOf(keyA, keyB)))
+        assertEquals("kucingkita:SPOT:1", nearestMarkerKey(0f, 0f, listOf(keyB, keyA)))
+    }
+
+    @Test
+    fun singleCandidateAndTapExactlyOnAnchorSelectIt() {
+        val only = MarkerCandidate(100f, 200f, "kucingkita:SIGHTING:9")
+        assertEquals("kucingkita:SIGHTING:9", nearestMarkerKey(100f, 200f, listOf(only)))
+        assertEquals("kucingkita:SIGHTING:9", nearestMarkerKey(150f, 250f, listOf(only)))
+
+        val neighbour = MarkerCandidate(101f, 200f, "kucingkita:SIGHTING:10")
+        val anchor = MarkerCandidate(100f, 200f, "kucingkita:SIGHTING:9")
+        assertEquals("kucingkita:SIGHTING:9", nearestMarkerKey(100f, 200f, listOf(neighbour, anchor)))
+        assertEquals("kucingkita:SIGHTING:9", nearestMarkerKey(100f, 200f, listOf(anchor, neighbour)))
+    }
+
+    @Test
+    fun emptyOrInvalidCandidatesReturnNullWithoutCrashing() {
+        assertNull(nearestMarkerKey(10f, 20f, emptyList()))
+        assertNull(nearestMarkerKey(10f, 20f, listOf(MarkerCandidate(10f, 20f, ""))))
+        assertNull(nearestMarkerKey(10f, 20f, listOf(MarkerCandidate(Float.NaN, 20f, "kucingkita:SPOT:1"))))
+        assertNull(nearestMarkerKey(10f, 20f, listOf(MarkerCandidate(10f, Float.POSITIVE_INFINITY, "kucingkita:SPOT:1"))))
+        assertNull(nearestMarkerKey(Float.NaN, 20f, listOf(MarkerCandidate(10f, 20f, "kucingkita:SPOT:1"))))
+
+        // Invalid/missing-anchor candidates are skipped in favour of a valid candidate, regardless of order.
+        val valid = MarkerCandidate(30f, 20f, "kucingkita:SPOT:2")
+        val bad = MarkerCandidate(Float.NaN, Float.NaN, "kucingkita:SPOT:1")
+        assertEquals("kucingkita:SPOT:2", nearestMarkerKey(20f, 20f, listOf(bad, valid)))
+        assertEquals("kucingkita:SPOT:2", nearestMarkerKey(20f, 20f, listOf(valid, bad)))
+    }
 }

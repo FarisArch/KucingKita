@@ -51,6 +51,7 @@ import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.Point
 import kotlin.math.roundToInt
 
 data class KkPoint(
@@ -219,15 +220,27 @@ private fun MapLibreMapBox(
             map.addOnMapClickListener { latLng ->
                 val density = ctx.resources.displayMetrics.density
                 val slop = 24f * density
-                val screen = map.projection.toScreenLocation(latLng)
+                val screen = runCatching { map.projection.toScreenLocation(latLng) }.getOrNull()
+                    ?: return@addOnMapClickListener false
                 val hitArea = RectF(screen.x - slop, screen.y - slop, screen.x + slop, screen.y + slop)
                 val features = map.queryRenderedFeatures(hitArea, MARKER_LAYER_ID)
-                val key = features.firstNotNullOfOrNull { feature ->
-                    feature.getStringProperty(MARKER_PROP_KEY)?.takeIf { it.isNotBlank() }
+                val candidates = features.mapNotNull { feature ->
+                    val key = feature.getStringProperty(MARKER_PROP_KEY)?.takeIf { it.isNotBlank() }
+                        ?: return@mapNotNull null
+                    val point = feature.geometry() as? Point ?: return@mapNotNull null
+                    val lat = point.latitude()
+                    val lon = point.longitude()
+                    if (!lat.isFinite() || !lon.isFinite()) return@mapNotNull null
+                    val anchor = runCatching { map.projection.toScreenLocation(LatLng(lat, lon)) }.getOrNull()
+                        ?: return@mapNotNull null
+                    if (!anchor.x.isFinite() || !anchor.y.isFinite()) return@mapNotNull null
+                    MarkerCandidate(anchor.x, anchor.y, key)
                 }
-                val point = markerPointForTap(currentPoints, key)
-                if (point != null) {
-                    currentTap?.invoke(point)
+                // Query rect can contain several nearby pins; always pick the nearest anchor, never list order.
+                val key = nearestMarkerKey(screen.x, screen.y, candidates)
+                val target = markerPointForTap(currentPoints, key)
+                if (target != null) {
+                    currentTap?.invoke(target)
                     true
                 } else {
                     false
