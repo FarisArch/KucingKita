@@ -39,13 +39,13 @@ The app has two modes, switched with a pill at the top of Home. The choice is re
 | TNR tracker | Five states (Tak pasti / Belum neuter / Dijadual / Sedang proses / Dah neuter), date, clinic, cost, photo, notes, follow-up date; progress from real records; filter by status and spot |
 | Health & care team | Health notes and dedicated vet records (title, date, notes, done) per stray, care team members with roles |
 | Reminders | Per-spot feeding schedules (separate from owned-cat schedules) |
-| Map | Spots and sightings on an OpenStreetMap base map; tap a marker for details and quick actions |
+| Map | Spots and sightings on an OpenStreetMap-data base map (MapLibre Native + OpenFreeMap); tap a marker for details and quick actions |
 
 ### Privacy by design
 
 - No analytics, no tracking SDKs, no accounts, no server of our own. Records are written locally and work with no network.
 - Cat locations are only ever on the device; nothing is uploaded.
-- Map tiles come from OpenStreetMap, so when a map is on screen the tile requests do reveal an approximate location to that third party. With no connectivity the map falls back to a list of saved coordinates and every record still works.
+- Map data is rendered by MapLibre Native from OpenFreeMap vector tiles (OpenStreetMap data), so when a map is on screen the tile requests reveal an approximate area to OpenFreeMap and its CDN. With no connectivity the map falls back to a list of saved coordinates and every record still works.
 - GPS is requested only when you tap a button, one fix at a time, foreground only. Nothing tracks in the background.
 
 ---
@@ -63,7 +63,7 @@ MainActivity
                │     └── exported schemas: app/schemas/com.kucingkita.app.data.AppDb/1..8.json
                ├── reminder/Reminders.kt — WorkManager (vet) + AlarmManager (feeding)
                ├── location/Loc.kt      — one-shot LocationManager fix
-               └── map/MapConfig.kt     — MapTileProvider interface (osmdroid behind it)
+               └── map/MapConfig.kt     — MapTileProvider interface (MapLibre Native + OpenFreeMap behind it)
 ```
 
 Data flows one way: Room `Flow` → `AppViewModel` (`StateFlow` via `stateIn`) → Composables read `collectAsStateWithLifecycle()`, and every mutation goes back through `CatRepository`.
@@ -172,4 +172,4 @@ See `CHANGELOG.md` for what shipped, `ROADMAP.md` for what is planned, and `AGEN
 
 ## Licence
 
-No licence has been chosen yet. Until one is added, all rights are reserved — pick one (for example MIT for the code) before publishing, and check the OpenStreetMap tile usage policy or move to your own tile server first.
+No licence has been chosen yet. Until one is added, all rights are reserved — pick one (for example MIT for the code) before publishing, and check the OpenFreeMap and OpenStreetMap attribution/usage terms or self-host first.

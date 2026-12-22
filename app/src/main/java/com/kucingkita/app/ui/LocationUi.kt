@@ -21,8 +21,9 @@ import androidx.compose.ui.window.DialogProperties
 import com.kucingkita.app.location.Fix
 import com.kucingkita.app.location.Loc
 import com.kucingkita.app.map.KkMap
+import com.kucingkita.app.map.MapConfig
+import com.kucingkita.app.map.shouldSelectManualCenter
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 internal const val SOURCE_GPS = "gps"
@@ -161,7 +162,7 @@ private fun MapPickerDialog(
     onPicked: (MapSelection) -> Unit,
 ) {
     var selection by remember { mutableStateOf(initial) }
-    var start by remember { mutableStateOf(initial?.let { it.lat to it.lon } ?: (3.1390 to 101.6869)) }
+    var start by remember { mutableStateOf(initial?.let { it.lat to it.lon } ?: MapConfig.defaultCenter()) }
     var mapKey by remember { mutableIntStateOf(0) }
     var ready by remember { mutableStateOf(false) }
     val chosen = selection
@@ -181,8 +182,12 @@ private fun MapPickerDialog(
                         showZoom = false,
                         onCenterChanged = { lat, lon ->
                             val previous = selection
-                            if (abs((previous?.lat ?: start.first) - lat) > 0.00002 ||
-                                abs((previous?.lon ?: start.second) - lon) > 0.00002) {
+                            if (shouldSelectManualCenter(
+                                    previous?.lat, previous?.lon,
+                                    start.first, start.second,
+                                    lat, lon,
+                                )
+                            ) {
                                 selection = MapSelection(lat, lon, null, SOURCE_MANUAL)
                             }
                         },

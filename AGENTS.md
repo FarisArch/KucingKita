@@ -81,7 +81,7 @@ Queries live in `data/Dao.kt`, and every write goes through `CatRepository` in `
 
 ## Known traps
 
-- osmdroid `MapView` needs `onResume`/`onPause`/`onDetach` driven from Compose `DisposableEffect` (see `KkMap.kt`) or the view leaks; map config must be initialised before the view is created.
+- MapLibre `MapView` needs `onCreate`/`onStart`/`onResume`/`onPause`/`onStop`/`onDestroy` driven from Compose `DisposableEffect` (see `KkMap.kt`) or the view leaks; call `MapLibre.getInstance` before creating the view, and use `textureMode(true)` so Compose overlays (crosshair, zoom, attribution, fallback) draw above the map. The legacy annotations/marker API is still present in 11.11.0 but deprecated; prefer `GeoJsonSource` + `SymbolLayer` when replacing the spike markers.
 - Photos are copied into `filesDir/photos` and referenced by path; deleting the app's data orphans nothing else, but never store raw content URIs — they expire.
 - Strings and copy are inline in composables by design (no `strings.xml` migration yet); if you touch user-visible text, keep the tone consistent.
 - `pickedToLocal()` exists because Material date pickers return UTC-midnight millis; use it instead of raw `DatePicker` values.
