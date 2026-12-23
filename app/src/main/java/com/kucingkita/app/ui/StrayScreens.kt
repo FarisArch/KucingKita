@@ -251,8 +251,8 @@ private fun StrayHome(vm: AppViewModel, go: (String) -> Unit) {
         Card2(Modifier.fillMaxWidth().padding(top = 16.dp), TealLight) {
             Text("Privasi", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             Text(
-                "Lokasi kucing kau tak dikongsi ke mana-mana. Semua rekod duduk dalam telefon ni, " +
-                    "dan GPS hanya dibaca bila kau tekan butang.",
+                "App ni tak hantar data ke server. Kalau backup Android hidup, Android boleh salin data app (rekod, lokasi, gambar) ke Google Drive kau sendiri. " +
+                    "GPS hanya dibaca bila kau tekan butang.",
                 fontSize = 11.sp, color = TextMuted,
             )
         }
@@ -506,7 +506,7 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                         TextButton({ addMember = true }) { Icon(Icons.Default.Add, null); Text("Tambah ahli") }
                     }
                     Card2(Modifier.fillMaxWidth().padding(top = 12.dp), TealLight) {
-                        Text("Lokasi dia tak dikongsi ke mana-mana. Semua dalam phone kau je.", fontSize = 11.sp, color = TextMuted)
+                        Text("App ni tak hantar lokasi ke server. Kalau backup Android hidup, Android boleh salin data app (termasuk lokasi) ke Google Drive kau sendiri.", fontSize = 11.sp, color = TextMuted)
                     }
                 }
                 1 -> {
