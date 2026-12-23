@@ -663,7 +663,7 @@ fun ProfileScreen(vm: AppViewModel) {
                         "• GPS dibaca sekali je bila kau tekan butang — tiada tracking di belakang.\n" +
                             "• App ni tak hantar data ke server. Kalau backup Android hidup, Android boleh salin data app (rekod, lokasi, gambar) ke Google Drive kau sendiri.\n" +
                             "• Peta guna data OpenStreetMap melalui OpenFreeMap; bila peta dibuka, telefon minta data peta dari internet.\n" +
-                            "• Navigasi ke spot guna app Waze / Google Maps kalau ada.",
+                            "• Navigasi ke spot guna app peta dalam telefon kau.",
                         fontSize = 12.sp,
                     )
                 }

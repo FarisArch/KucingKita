@@ -33,7 +33,7 @@ The app has two modes, switched with a pill at the top of Home. The choice is re
 | Dashboard | Real counts only: registered strays, cats fed today, TNR progress, spots needing attention, cats not seen recently, upcoming spot reminders |
 | Stray profiles | Photo, name, sex, markings, estimated age, description; four tabs — Ringkasan / Lokasi / Aktiviti / Nota. Last-seen is derived from the newest sighting |
 | Spots | Named feeding locations with optional GPS pin, photo, area, notes; list with search and Semua/Aktif/Tidak aktif filters; archive instead of delete when possible |
-| Spot detail | Map pin + copy coordinates + open in Waze/Maps, which cats are linked, feeding schedules, feeding history, water/cleaning history, sightings at that spot |
+| Spot detail | Map pin + copy coordinates + open in your maps app, which cats are linked, feeding schedules, feeding history, water/cleaning history, sightings at that spot |
 | Group feeding log | One entry per session: food type, quantity + unit, how many unidentified cats, water given, area cleaned, photo, note, and per-cat **Hadir / Tak hadir / Makan** so a cat that merely showed up is not counted as fed |
 | Sighting log | Timestamp, GPS or map pin or plain text, optional spot, photo, appetite, behaviour, health; older sightings can be corrected without overwriting a newer last-seen |
 | TNR tracker | Five states (Tak pasti / Belum neuter / Dijadual / Sedang proses / Dah neuter), date, clinic, cost, photo, notes, follow-up date; progress from real records; filter by status and spot |

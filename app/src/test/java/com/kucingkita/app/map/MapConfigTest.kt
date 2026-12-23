@@ -70,4 +70,28 @@ class MapConfigTest {
         assertEquals(3.1390, lat, 0.0)
         assertEquals(101.6869, lon, 0.0)
     }
+
+    @Test
+    fun geoDirectionsUriPreservesCoordinateOrderAndEncodedLabelShape() {
+        assertEquals(
+            "geo:3.13903,101.68687?q=3.13903,101.68687(Masjid%20Jamek)",
+            geoDirectionsUri(3.13903, 101.68687, "Masjid%20Jamek"),
+        )
+        assertEquals(
+            "geo:-6.2,106.816666?q=-6.2,106.816666()",
+            geoDirectionsUri(-6.2, 106.816666, ""),
+        )
+    }
+
+    @Test
+    fun osmDirectionsUriUsesToCoordinatePair() {
+        assertEquals(
+            "https://www.openstreetmap.org/directions?to=3.13903,101.68687",
+            osmDirectionsUri(3.13903, 101.68687),
+        )
+        assertEquals(
+            "https://www.openstreetmap.org/directions?to=-6.2,106.816666",
+            osmDirectionsUri(-6.2, 106.816666),
+        )
+    }
 }
