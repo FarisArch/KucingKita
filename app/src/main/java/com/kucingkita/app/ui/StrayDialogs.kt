@@ -229,7 +229,7 @@ fun NoteDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        Text("Disimpan dalam phone kau je.", fontSize = 11.sp, color = TextMuted)
+        Text("Disimpan dalam app ni. Kalau backup Android hidup, Android boleh salin ke Google Drive kau sendiri.", fontSize = 11.sp, color = TextMuted)
     }
 }
 
@@ -272,7 +272,7 @@ fun StrayVetDialog(onDismiss: () -> Unit, onSave: (String, Long, String) -> Unit
             minLines = 1, maxLines = 3,
             modifier = Modifier.fillMaxWidth(),
         )
-        Text("Disimpan dalam phone kau je.", fontSize = 11.sp, color = TextMuted)
+        Text("Disimpan dalam app ni. Kalau backup Android hidup, Android boleh salin ke Google Drive kau sendiri.", fontSize = 11.sp, color = TextMuted)
     }
     if (picking) {
         val state = rememberDatePickerState()

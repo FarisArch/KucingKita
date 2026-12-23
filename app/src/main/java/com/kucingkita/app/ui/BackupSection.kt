@@ -54,7 +54,7 @@ fun BackupSection(vm: AppViewModel) {
             Text("Pulih dari Backup", fontWeight = FontWeight.SemiBold)
         }
         Text(
-            "Fail backup pergi kat lokasi yang kau pilih je. Takde apa dihantar ke server.",
+            "Fail backup pergi kat lokasi yang kau pilih je. Untuk fail manual ni, takde apa dihantar ke server. Ni lain dengan backup automatik Android, yang boleh salin data app ke Google Drive kau sendiri kalau backup tu hidup dalam tetapan phone.",
             fontSize = 11.sp, color = TextMuted, modifier = Modifier.padding(top = 8.dp),
         )
     }

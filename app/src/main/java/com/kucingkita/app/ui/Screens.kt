@@ -611,7 +611,7 @@ fun ProfileScreen(vm: AppViewModel) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Card2(Modifier.fillMaxWidth()) {
                 Text("KucingKita v${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.SemiBold)
-                Text("Semua data duduk dalam phone kau je. Takde server, takde stalking.", fontSize = 13.sp, color = TextMuted)
+                Text("Semua data duduk dalam app ni. Takde server KucingKita, takde stalking. Kalau backup Android hidup, Android boleh salin data app ke Google Drive kau sendiri.", fontSize = 13.sp, color = TextMuted)
             }
             BackupSection(vm)
             NotificationsOffBanner(anySchedule, Modifier.fillMaxWidth())
@@ -661,7 +661,7 @@ fun ProfileScreen(vm: AppViewModel) {
                     Text("Privasi & peta", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     Text(
                         "• GPS dibaca sekali je bila kau tekan butang — tiada tracking di belakang.\n" +
-                            "• Lokasi kucing disimpan dalam phone, tak dihantar ke server mana-mana.\n" +
+                            "• App ni tak hantar data ke server. Kalau backup Android hidup, Android boleh salin data app (rekod, lokasi, gambar) ke Google Drive kau sendiri.\n" +
                             "• Peta guna data OpenStreetMap melalui OpenFreeMap; bila peta dibuka, telefon minta data peta dari internet.\n" +
                             "• Navigasi ke spot guna app Waze / Google Maps kalau ada.",
                         fontSize = 12.sp,

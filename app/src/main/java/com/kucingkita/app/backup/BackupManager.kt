@@ -67,7 +67,7 @@ private class InvalidBackupException(val reason: BackupRejection) : Exception(re
 /**
  * Eksport/pulih DB + folder gambar dalam satu zip.
  * Kerja fail dibuat di Dispatchers.IO; operasi backup disusun satu demi satu dengan mutex.
- * Tiada apa-apa dihantar keluar peranti — hanya URI yang dipilih pengguna melalui SAF.
+ * Tiada apa-apa dihantar ke server oleh app — hanya URI yang dipilih pengguna melalui SAF.
  */
 object BackupManager {
     private val mutex = Mutex()

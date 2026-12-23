@@ -7,7 +7,7 @@ Current release: **v0.5.2** (`versionCode 7`). Its version appears under **Profi
 - Package: `com.kucingkita.app`
 - Min Android: 8.0 (API 26) · Target/compile: API 34
 - App language: casual Bahasa Melayu (UI copy and notifications)
-- Storage: on-device only (Room + internal app storage)
+- Storage: Room + internal app storage (cat records, locations and photos). Android Auto Backup may copy app data to your own Google Drive when device backup is enabled. No app accounts or backend.
 
 ---
 
@@ -44,7 +44,7 @@ The app has two modes, switched with a pill at the top of Home. The choice is re
 ### Privacy by design
 
 - No analytics, no tracking SDKs, no accounts, no server of our own. Records are written locally and work with no network.
-- Cat locations are only ever on the device; nothing is uploaded.
+- The app never sends cat locations to a server. Android Auto Backup can copy app data (records, locations and photos) to your own Google Drive when device backup is enabled. The manual Backup & pulih zip goes only to the location you choose.
 - Map data is rendered by MapLibre Native from OpenFreeMap vector tiles (OpenStreetMap data), so when a map is on screen the tile requests reveal an approximate area to OpenFreeMap and its CDN. With no connectivity the map falls back to a list of saved coordinates and every record still works.
 - GPS is requested only when you tap a button, one fix at a time, foreground only. Nothing tracks in the background.
 
