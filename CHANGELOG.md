@@ -16,7 +16,7 @@ Dates are release dates in Malaysia time (UTC+8). Version numbers match `version
 
 ### Changed
 
-- **Maps navigation chooser**: "Navigasi" and "Buka peta" now open Android's generic app chooser with an untargeted `geo:` location intent so any installed maps app can handle it, instead of targeting specific maps apps, and fall back to an OpenStreetMap directions web link if the chooser cannot open. No new permissions or manifest package queries; copying coordinates and the no-app Toast wording are unchanged.
+- **Maps navigation chooser**: "Navigasi" and "Buka peta" now check for an installed `geo:` handler and, when one exists, open Android's generic app chooser with an untargeted location intent so any installed maps app can handle it, instead of targeting specific maps apps. With no handler, they open an OpenStreetMap directions web link directly. This adds only a minimal `geo:` package-visibility query in the manifest (no new permissions); copying coordinates and the no-app Toast wording are unchanged.
 
 ## [0.6.0] — 2026-12-17
 

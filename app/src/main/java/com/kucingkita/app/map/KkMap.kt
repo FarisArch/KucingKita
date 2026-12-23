@@ -2,6 +2,7 @@ package com.kucingkita.app.map
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.RectF
@@ -411,11 +412,18 @@ private fun MapFallback(
 /** Buka lokasi dalam pemilih app peta Android; kalau tak dapat dibuka, cuba arah OpenStreetMap dalam pelayar. */
 fun openInMaps(ctx: Context, lat: Double, lon: Double, label: String) {
     val geo = Intent(Intent.ACTION_VIEW, Uri.parse(geoDirectionsUri(lat, lon, Uri.encode(label))))
-    try {
-        ctx.startActivity(Intent.createChooser(geo, "Navigasi dengan"))
-        return
+    val hasGeoHandler = try {
+        ctx.packageManager.queryIntentActivities(geo, PackageManager.MATCH_DEFAULT_ONLY).isNotEmpty()
     } catch (e: Exception) {
-        // cuba fallback web
+        false
+    }
+    if (hasGeoHandler) {
+        try {
+            ctx.startActivity(Intent.createChooser(geo, "Navigasi dengan"))
+            return
+        } catch (e: Exception) {
+            // cuba fallback web
+        }
     }
     try {
         ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(osmDirectionsUri(lat, lon))))
