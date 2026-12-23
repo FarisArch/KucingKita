@@ -2,6 +2,7 @@ package com.kucingkita.app.map
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.RectF
@@ -408,23 +409,24 @@ private fun MapFallback(
     }
 }
 
-/** Buka lokasi dalam Waze atau Google Maps (jika app ada). */
+/** Buka lokasi dalam pemilih app peta Android; kalau tak dapat dibuka, cuba arah OpenStreetMap dalam pelayar. */
 fun openInMaps(ctx: Context, lat: Double, lon: Double, label: String) {
-    val apps = listOf(
-        Intent(Intent.ACTION_VIEW, Uri.parse("waze://?ll=$lat,$lon&navigate=yes")) to "com.waze",
-        Intent(Intent.ACTION_VIEW, Uri.parse("geo:$lat,$lon?q=$lat,$lon(${Uri.encode(label)})")) to "com.google.android.apps.maps",
-    )
-    for ((intent, pkg) in apps) {
+    val geo = Intent(Intent.ACTION_VIEW, Uri.parse(geoDirectionsUri(lat, lon, Uri.encode(label))))
+    val hasGeoHandler = try {
+        ctx.packageManager.queryIntentActivities(geo, PackageManager.MATCH_DEFAULT_ONLY).isNotEmpty()
+    } catch (e: Exception) {
+        false
+    }
+    if (hasGeoHandler) {
         try {
-            intent.setPackage(pkg)
-            ctx.startActivity(intent)
+            ctx.startActivity(Intent.createChooser(geo, "Navigasi dengan"))
             return
         } catch (e: Exception) {
-            // cuba yang seterusnya
+            // cuba fallback web
         }
     }
     try {
-        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=$lat,$lon")))
+        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(osmDirectionsUri(lat, lon))))
     } catch (e: Exception) {
         android.widget.Toast.makeText(ctx, "Tiada app peta dijumpai", android.widget.Toast.LENGTH_SHORT).show()
     }

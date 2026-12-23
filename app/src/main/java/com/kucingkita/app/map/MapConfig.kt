@@ -53,6 +53,14 @@ object MapConfig {
     }
 }
 
+/** Android geo: navigation URI; the label is already URI-encoded at the Android call site. */
+fun geoDirectionsUri(lat: Double, lon: Double, encodedLabel: String): String =
+    "geo:$lat,$lon?q=$lat,$lon($encodedLabel)"
+
+/** Web directions fallback when the generic geo: chooser cannot open. */
+fun osmDirectionsUri(lat: Double, lon: Double): String =
+    "https://www.openstreetmap.org/directions?to=$lat,$lon"
+
 /** Stable marker tag used to map a tapped MapLibre marker back to its KkPoint. */
 fun markerKey(kind: String, id: Long): String = "kucingkita:$kind:$id"
 

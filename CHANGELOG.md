@@ -14,6 +14,10 @@ Dates are release dates in Malaysia time (UTC+8). Version numbers match `version
 - **Spot attention reasons**: the stray dashboard and spot detail now explain why an active spot needs attention: no cat has eaten there today (Hadir-only still does not count), water has never been recorded or is stale by the configured number of days, or an enabled feeding schedule has passed today while the spot is still unfed. Profil's stray settings add a water-stale threshold choice of 1, 3, 5 or 7 days (default 3), and archived spots are never flagged.
 - **Backup wording**: privacy cards, stray location/note dialogs, Backup & pulih helper text and README now state that the app sends nothing to a server, while Android Auto Backup may copy app data (records, locations and photos) to your own Google Drive when device backup is enabled. The manual Backup & pulih zip still goes only to the chosen location; `allowBackup="true"` is unchanged.
 
+### Changed
+
+- **Maps navigation chooser**: "Navigasi" and "Buka peta" now check for an installed `geo:` handler and, when one exists, open Android's generic app chooser with an untargeted location intent so any installed maps app can handle it, instead of targeting specific maps apps. With no handler, they open an OpenStreetMap directions web link directly. This adds only a minimal `geo:` package-visibility query in the manifest (no new permissions); copying coordinates and the no-app Toast wording are unchanged.
+
 ## [0.6.0] — 2026-12-17
 
 ### Added
