@@ -3,6 +3,7 @@ package com.kucingkita.app.ui
 import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class CalendarMarkerTest {
@@ -34,5 +35,14 @@ class CalendarMarkerTest {
         assertNotEquals(markerFor(EvType.BERAT).shape, markerFor(EvType.BDAY).shape)
         assertNotEquals(markerFor(EvType.BERAT).color, markerFor(EvType.VET).color)
         assertEquals(ActionTeal, markerFor(EvType.MAKAN).color)
+    }
+
+    @Test fun selectedDayOutlinesFilledDotsOnly() {
+        assertEquals(Brown, markerOutline(EvType.VET, selected = true))
+        assertEquals(Brown, markerOutline(EvType.MAKAN, selected = true))
+        assertNull(markerOutline(EvType.VET, selected = false))
+        assertNull(markerOutline(EvType.MAKAN, selected = false))
+        assertNull(markerOutline(EvType.BERAT, selected = true))
+        assertNull(markerOutline(EvType.BDAY, selected = true))
     }
 }

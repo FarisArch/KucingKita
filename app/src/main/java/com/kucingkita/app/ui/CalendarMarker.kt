@@ -24,6 +24,14 @@ fun markerFor(type: EvType): MarkerSpec = when (type) {
 }
 
 /**
+ * On an orange selected day cell a filled orange Vet dot would otherwise merge into the
+ * cell fill. Outline filled dots in existing Brown there as a legibility aid only: it
+ * does not add a meaning, and non-selected days/legend keep the plain fill.
+ */
+fun markerOutline(type: EvType, selected: Boolean): Color? =
+    if (selected && markerFor(type).shape == MarkerShape.FILLED_DOT) Brown else null
+
+/**
  * Calendar marker shared by day cells and legend. On the selected day a white halo
  * sits behind the marker so its own shape and colour stay legible on the orange fill.
  */
@@ -42,7 +50,12 @@ fun EventMarker(type: EvType, modifier: Modifier = Modifier, size: Dp = 8.dp, se
             }
         }
         when (spec.shape) {
-            MarkerShape.FILLED_DOT -> drawCircle(spec.color, radius, center)
+            MarkerShape.FILLED_DOT -> {
+                drawCircle(spec.color, radius, center)
+                markerOutline(type, selected)?.let { outline ->
+                    drawCircle(outline, radius, center, style = Stroke(stroke * 0.72f))
+                }
+            }
             MarkerShape.HOLLOW_RING -> drawCircle(spec.color, radius - stroke / 2f, center, style = Stroke(stroke))
             MarkerShape.DIAMOND -> drawPath(diamond(center, radius), spec.color)
         }
