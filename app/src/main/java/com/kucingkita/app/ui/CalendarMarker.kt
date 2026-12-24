@@ -11,25 +11,26 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-enum class MarkerShape { FILLED_DOT, HOLLOW_RING, DIAMOND }
+enum class MarkerShape { FILLED_DOT, FILLED_SQUARE, HOLLOW_RING, DIAMOND }
 
 data class MarkerSpec(val shape: MarkerShape, val color: Color)
 
 /** One shape per calendar meaning; colour is kept from the existing EvType tokens. */
 fun markerFor(type: EvType): MarkerSpec = when (type) {
     EvType.VET -> MarkerSpec(MarkerShape.FILLED_DOT, type.color)
-    EvType.MAKAN -> MarkerSpec(MarkerShape.FILLED_DOT, type.color)
+    EvType.MAKAN -> MarkerSpec(MarkerShape.FILLED_SQUARE, type.color)
     EvType.BERAT -> MarkerSpec(MarkerShape.HOLLOW_RING, type.color)
     EvType.BDAY -> MarkerSpec(MarkerShape.DIAMOND, type.color)
 }
 
 /**
  * On an orange selected day cell a filled orange Vet dot would otherwise merge into the
- * cell fill. Outline filled dots in existing Brown there as a legibility aid only: it
- * does not add a meaning, and non-selected days/legend keep the plain fill.
+ * cell fill. Outline filled shapes (Vet circle, Makan square) in existing Brown there as
+ * a legibility aid only: it does not add a meaning, and non-selected days/legend keep
+ * the plain fill.
  */
 fun markerOutline(type: EvType, selected: Boolean): Color? =
-    if (selected && markerFor(type).shape == MarkerShape.FILLED_DOT) Brown else null
+    if (selected && markerFor(type).shape in setOf(MarkerShape.FILLED_DOT, MarkerShape.FILLED_SQUARE)) Brown else null
 
 /**
  * Calendar marker shared by day cells and legend. On the selected day a white halo
@@ -46,6 +47,7 @@ fun EventMarker(type: EvType, modifier: Modifier = Modifier, size: Dp = 8.dp, se
         if (selected) {
             when (spec.shape) {
                 MarkerShape.FILLED_DOT, MarkerShape.HOLLOW_RING -> drawCircle(Color.White, outer, center)
+                MarkerShape.FILLED_SQUARE -> drawPath(square(center, outer), Color.White)
                 MarkerShape.DIAMOND -> drawPath(diamond(center, outer), Color.White)
             }
         }
@@ -56,10 +58,24 @@ fun EventMarker(type: EvType, modifier: Modifier = Modifier, size: Dp = 8.dp, se
                     drawCircle(outline, radius, center, style = Stroke(stroke * 0.72f))
                 }
             }
+            MarkerShape.FILLED_SQUARE -> {
+                drawPath(square(center, radius), spec.color)
+                markerOutline(type, selected)?.let { outline ->
+                    drawPath(square(center, radius), outline, style = Stroke(stroke * 0.72f))
+                }
+            }
             MarkerShape.HOLLOW_RING -> drawCircle(spec.color, radius - stroke / 2f, center, style = Stroke(stroke))
             MarkerShape.DIAMOND -> drawPath(diamond(center, radius), spec.color)
         }
     }
+}
+
+private fun square(center: Offset, half: Float): Path = Path().apply {
+    moveTo(center.x - half, center.y - half)
+    lineTo(center.x + half, center.y - half)
+    lineTo(center.x + half, center.y + half)
+    lineTo(center.x - half, center.y + half)
+    close()
 }
 
 private fun diamond(center: Offset, radius: Float): Path = Path().apply {

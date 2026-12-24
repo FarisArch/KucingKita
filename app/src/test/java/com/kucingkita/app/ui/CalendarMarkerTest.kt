@@ -13,10 +13,16 @@ class CalendarMarkerTest {
         assertEquals(ActionOrange, marker.color)
     }
 
-    @Test fun makanIsFilledTealDot() {
+    @Test fun makanIsFilledTealSquare() {
         val marker = markerFor(EvType.MAKAN)
-        assertEquals(MarkerShape.FILLED_DOT, marker.shape)
+        assertEquals(MarkerShape.FILLED_SQUARE, marker.shape)
         assertEquals(ActionTeal, marker.color)
+    }
+
+    @Test fun vetAndMakanDifferByShapeNotOnlyColour() {
+        assertEquals(MarkerShape.FILLED_DOT, markerFor(EvType.VET).shape)
+        assertEquals(MarkerShape.FILLED_SQUARE, markerFor(EvType.MAKAN).shape)
+        assertNotEquals(markerFor(EvType.VET).shape, markerFor(EvType.MAKAN).shape)
     }
 
     @Test fun beratIsHollowBrownRing() {

@@ -17,7 +17,7 @@ Dates are release dates in Malaysia time (UTC+8). Version numbers match `version
 
 ### Changed
 
-- **Unslop P0 fixes**: the Log Sighting sheet now scrolls behind its fixed Batal/Simpan bar with a bottom inset equal to the bar height, so the Tingkah laku pills are fully visible and tappable at open; the per-cat calendar now gives each event its own shape (Vet filled orange dot, Makan filled teal dot, Berat hollow brown ring, Hari jadi brown diamond), keeps marker shape and colour on the selected day behind a white halo (filled dots gain a thin brown outline on the selected cell so they still read as filled dots), and uses the same shapes in the legend.
+- **Unslop P0 fixes**: the Log Sighting sheet now scrolls behind its fixed Batal/Simpan bar with a bottom inset equal to the bar height, so the Tingkah laku pills are fully visible and tappable at open; the per-cat calendar now gives each event its own shape (Vet filled orange circle, Makan filled teal square, Berat hollow brown ring, Hari jadi brown diamond), keeps marker shape and colour on the selected day behind a white halo (filled shapes gain a thin brown outline on the selected cell so they still read as filled), and uses the same shapes in the legend.
 - **Maps navigation chooser**: "Navigasi" and "Buka peta" now check for an installed `geo:` handler and, when one exists, open Android's generic app chooser with an untargeted location intent so any installed maps app can handle it, instead of targeting specific maps apps. With no handler, they open an OpenStreetMap directions web link directly. This adds only a minimal `geo:` package-visibility query in the manifest (no new permissions); copying coordinates and the no-app Toast wording are unchanged.
 
 ## [0.6.0] — 2026-12-17
