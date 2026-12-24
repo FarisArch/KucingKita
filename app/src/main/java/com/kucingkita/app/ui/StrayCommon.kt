@@ -175,6 +175,10 @@ fun feedAmountText(foodType: String, quantity: String, unit: String): String {
     return listOf(food, q, unit.trim()).filter { it.isNotEmpty() }.joinToString(" ")
 }
 
+/** Owned-cat feed log has an optional gram amount; same rule: no dangling unit without amount. */
+fun ownedFeedAmountText(food: String, amountGrams: Int?): String =
+    feedAmountText(food, amountGrams?.toString() ?: "", "g")
+
 fun sexText(sex: Int): String = when (sex) {
     1 -> "Jantan"
     2 -> "Betina"

@@ -118,7 +118,7 @@ private fun historyData(
         ownedFeeds.map {
             HistoryRow(
                 it.timeMillis, fmtTime(it.timeMillis),
-                it.food + (it.amountGrams?.let { g -> " · $g g" } ?: ""),
+                ownedFeedAmountText(it.food, it.amountGrams),
                 scheduleSourceText(it.timeMillis, ownedSchedules) ?: "",
             )
         },

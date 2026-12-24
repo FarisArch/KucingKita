@@ -365,7 +365,7 @@ fun CatDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit) 
                 1 -> {
                     if (feed.isEmpty() && weights.isEmpty()) Empty("Belum ada rekod lagi.")
                     weights.reversed().forEach { Card2(Modifier.fillMaxWidth()) { Text("Berat %.1f kg · ${fmtDate(it.timeMillis)}".format(it.kg)) } }
-                    feed.forEach { Card2(Modifier.fillMaxWidth()) { Text("Makan: ${it.food}${it.amountGrams?.let { g -> " · $g g" } ?: ""} · ${fmtDateTime(it.timeMillis)}") } }
+                    feed.forEach { Card2(Modifier.fillMaxWidth()) { Text("Makan: ${ownedFeedAmountText(it.food, it.amountGrams)} · ${fmtDateTime(it.timeMillis)}") } }
                 }
                 else -> {
                     if (vets.isEmpty()) Empty("Takde peringatan lagi.")
@@ -460,7 +460,7 @@ fun FeedingScreen(vm: AppViewModel, onBack: () -> Unit, onSeeAll: () -> Unit = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.CheckCircle, null, tint = ActionTeal); Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(f.food + (f.amountGrams?.let { " · $it g" } ?: ""), fontWeight = FontWeight.SemiBold)
+                                Text(ownedFeedAmountText(f.food, f.amountGrams), fontWeight = FontWeight.SemiBold)
                                 Text(fmtDateTime(f.timeMillis), fontSize = 13.sp, color = TextMuted)
                                 scheduleSourceText(f.timeMillis, schedules.map { it.hour to it.minute })?.let {
                                     Text(it, fontSize = 11.sp, color = TextTeal)
@@ -654,7 +654,7 @@ fun ProfileScreen(vm: AppViewModel) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Card2(Modifier.fillMaxWidth()) {
                 Text("KucingKita v${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.SemiBold)
-                Text("Semua data duduk dalam app ni. Takde server KucingKita, takde stalking. Kalau backup Android hidup, Android boleh salin data app ke Google Drive kau sendiri.", fontSize = 13.sp, color = TextMuted)
+                Text("App ni tak hantar data ke server. Semua rekod duduk dalam phone ni.", fontSize = 13.sp, color = TextMuted)
             }
             BackupSection(vm)
             NotificationsOffBanner(anySchedule, Modifier.fillMaxWidth())

@@ -12,6 +12,11 @@ class UnslopP1Test {
         assertEquals("Makanan kering 50 g", feedAmountText("Makanan kering", "50", "g"))
     }
 
+    @Test fun ownedFeedAmountTextOmitsUnitWhenAmountMissing() {
+        assertEquals("Makanan kering", ownedFeedAmountText("Makanan kering", null))
+        assertEquals("Makanan kering 50 g", ownedFeedAmountText("Makanan kering", 50))
+    }
+
     @Test fun markerLabelsNameTypeAndShape() {
         assertEquals("Vet bulatan", markerA11yLabel(EvType.VET))
         assertEquals("Makan petak", markerA11yLabel(EvType.MAKAN))

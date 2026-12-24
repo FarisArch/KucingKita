@@ -178,7 +178,7 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             "${cats.count { it.id in fedCats }}/${cats.size} dah makan",
-                            fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f),
+                            fontWeight = FontWeight.SemiBold, fontSize = 14.sp, style = TabularNums, modifier = Modifier.weight(1f),
                         )
                         if (p.archived) StrayBadge("Arkib", TextMuted, Color(0xFFEFE6DC))
                     }

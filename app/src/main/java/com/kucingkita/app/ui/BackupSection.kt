@@ -10,8 +10,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.paneTitle
@@ -34,6 +38,7 @@ fun BackupSection(vm: AppViewModel) {
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.stageImport(uri)
     }
+    var showBackupDetail by rememberSaveable { mutableStateOf(false) }
 
     Card2(Modifier.fillMaxWidth()) {
         Text("Backup & pulih", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
@@ -53,9 +58,22 @@ fun BackupSection(vm: AppViewModel) {
         ) {
             Text("Pulih dari Backup", fontWeight = FontWeight.SemiBold)
         }
-        Text(
-            "Fail backup pergi kat lokasi yang kau pilih je. Untuk fail manual ni, takde apa dihantar ke server. Ni lain dengan backup automatik Android, yang boleh salin data app ke Google Drive kau sendiri kalau backup tu hidup dalam tetapan phone.",
-            fontSize = 11.sp, color = TextMuted, modifier = Modifier.padding(top = 8.dp),
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "Fail .zip ni pergi ke lokasi yang kau pilih je. Kalau backup automatik Android hidup, Android boleh salin data app ke Google Drive kau sendiri.",
+                fontSize = 11.sp, lineHeight = 15.sp, color = TextMuted, modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                { showBackupDetail = !showBackupDetail },
+                contentPadding = PaddingValues(horizontal = 8.dp),
+            ) { Text(if (showBackupDetail) "Tutup" else "Ketahui lagi", fontSize = 11.sp) }
+        }
+        if (showBackupDetail) Text(
+            "Untuk fail manual ni, takde apa dihantar ke server. Backup automatik Android lain: kalau hidup dalam tetapan phone, Android boleh salin rekod, lokasi dan gambar ke Google Drive kau sendiri. Pulih dari fail ni guna .zip yang kau simpan, bukan salinan Google Drive tu.",
+            fontSize = 11.sp, lineHeight = 15.sp, color = TextMuted, modifier = Modifier.padding(top = 4.dp),
         )
     }
 
