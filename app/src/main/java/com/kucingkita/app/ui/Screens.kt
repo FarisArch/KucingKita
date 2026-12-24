@@ -43,18 +43,18 @@ import com.kucingkita.app.data.*
 
 private data class NavTab(val route: String, val label: String, val icon: ImageVector)
 
-private val ownedTabs = listOf(
-    NavTab("home", "Beranda", Icons.Filled.Home),
-    NavTab("cats", "Kucing", Icons.Filled.Pets),
-    NavTab("reminders", "Peringatan", Icons.Filled.Notifications),
-    NavTab("profile", "Profil", Icons.Filled.Person),
-)
-
-private val strayTabs = listOf(
+/** Same five tabs in the same order for both modes; only the mode-owned destinations differ. */
+private fun navTabsFor(mode: Mode): List<NavTab> = if (mode == Mode.STRAY) listOf(
     NavTab("home", "Beranda", Icons.Filled.Home),
     NavTab("straycats", "Kucing", Icons.Filled.Pets),
     NavTab("spots", "Spot", Icons.Filled.Place),
     NavTab("strayreminders", "Peringatan", Icons.Filled.Notifications),
+    NavTab("profile", "Profil", Icons.Filled.Person),
+) else listOf(
+    NavTab("home", "Beranda", Icons.Filled.Home),
+    NavTab("cats", "Kucing", Icons.Filled.Pets),
+    NavTab("spots", "Spot", Icons.Filled.Place),
+    NavTab("reminders", "Peringatan", Icons.Filled.Notifications),
     NavTab("profile", "Profil", Icons.Filled.Person),
 )
 
@@ -108,7 +108,7 @@ fun KucingKitaApp(
     val vm: AppViewModel = viewModel()
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
     val mode by vm.mode.collectAsStateWithLifecycle()
-    val navTabs = if (mode == Mode.STRAY) strayTabs else ownedTabs
+    val navTabs = navTabsFor(mode)
     val snackbarHost = remember { SnackbarHostState() }
 
     LaunchedEffect(startRoute, startCatId, startSpotId) {
@@ -250,25 +250,58 @@ private fun Tile(icon: ImageVector, title: String, sub: String, modifier: Modifi
 fun CatsScreen(vm: AppViewModel, onOpen: (Long) -> Unit) {
     val cats by vm.cats.collectAsStateWithLifecycle(emptyList())
     var adding by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val filtered = cats.filter { c ->
+        query.isBlank() || c.name.contains(query, true) || c.breed.contains(query, true)
+    }
     Column {
-        TopBar("Kucing Aku", null)
-        Box(Modifier.padding(horizontal = 16.dp)) { PrimaryButton("Tambah Kucing", { Icon(Icons.Default.Add, null) }) { adding = true } }
-        if (cats.isEmpty()) Empty("Sunyi je kat sini. Tambah kucing pertama kau.") else LazyColumn(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(cats, key = { it.id }) { c ->
+        TopBar("Kucing Aku", null) {
+            IconButton({ adding = true }) { Icon(Icons.Default.Add, "Tambah kucing") }
+        }
+        OutlinedTextField(
+            query, { query = it }, placeholder = { Text("Cari nama / ciri", fontSize = 13.sp) },
+            leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            shape = RoundedCornerShape(12.dp),
+        )
+        if (cats.isEmpty()) Empty("Sunyi je kat sini. Tambah kucing pertama kau.")
+        else if (filtered.isEmpty()) Empty("Takde kucing yang sepadan dengan carian ni.")
+        else LazyColumn(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(filtered, key = { it.id }) { c ->
                 Card2(Modifier.fillMaxWidth(), onClick = { onOpen(c.id) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(c, 52); Spacer(Modifier.width(12.dp))
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) { Text(c.name, fontWeight = FontWeight.SemiBold); Spacer(Modifier.width(8.dp)); GenderMark(c.gender) }
-                            val info = listOfNotNull(c.birthDateMillis?.let(::ageText), c.breed.ifBlank { null }).joinToString(" · ")
-                            if (info.isNotBlank()) Text(info, fontSize = 13.sp, color = TextMuted)
+                        Avatar(c, 56); Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(c.name, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                                Spacer(Modifier.width(8.dp)); GenderMark(c.gender)
+                            }
+                            Text(
+                                "${c.breed.ifBlank { "Baka belum direkod" }} · ${c.birthDateMillis?.let(::ageText) ?: "Umur belum direkod"}",
+                                fontSize = 13.sp, color = TextMuted,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            StrayBadge(Neuter.label(c.neuterStatus), neuterTextColor(c.neuterStatus), neuterBgColor(c.neuterStatus))
                         }
+                        Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
                     }
                 }
             }
         }
     }
     if (adding) CatDialog(vm, null, { adding = false }) { vm.add(it); adding = false }
+}
+
+private fun neuterTextColor(status: Int): Color = when (status) {
+    Neuter.DAH_NEUTER -> TextTeal
+    Neuter.BELUM -> TextOrange
+    else -> TextMuted
+}
+
+private fun neuterBgColor(status: Int): Color = when (status) {
+    Neuter.DAH_NEUTER -> TealLight
+    Neuter.BELUM -> Peach
+    else -> Color(0xFFEFE6DC)
 }
 
 @Composable
@@ -281,11 +314,17 @@ fun CatDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit) 
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var confirm by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
+    var menu by rememberSaveable { mutableStateOf(false) }
     val c = cat
     Column {
         TopBar(c?.name ?: "", onBack) {
             IconButton({ editing = true }) { Icon(Icons.Default.Edit, "Edit") }
-            IconButton({ confirm = true }) { Icon(Icons.Default.Delete, "Padam kucing") }
+            Box {
+                IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Lain-lain") }
+                DropdownMenu(menu, { menu = false }) {
+                    DropdownMenuItem({ Text("Padam kucing") }, { confirm = true; menu = false })
+                }
+            }
         }
         if (c == null) { NoCat(vm); return@Column }
         Column(Modifier.padding(horizontal = 16.dp)) {
@@ -317,7 +356,11 @@ fun CatDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit) 
                         if (active.isEmpty()) "Belum set lagi" else "${active.size} kali sehari · " + active.joinToString(", ") { "%02d:%02d".format(it.hour, it.minute) }) { go("feeding") }
                     SummaryRow(Icons.Filled.MonitorWeight, "Berat Terkini", weights.lastOrNull()?.let { "%.1f kg (${fmtDate(it.timeMillis)})".format(it.kg) } ?: "Belum ada") { go("weight") }
                     val next = vets.filter { !it.done && it.nextDueMillis != null }.minByOrNull { it.nextDueMillis!! }
-                    SummaryRow(Icons.Filled.Vaccines, "Peringatan Vet", next?.let { "${it.title} · ${fmtDate(it.nextDueMillis!!)}" } ?: "Takde") { go("vet") }
+                    SummaryRow(Icons.Filled.Vaccines, "Peringatan Vet", next?.let { v ->
+                        val due = v.nextDueMillis!!
+                        val d = daysUntil(due)
+                        "${v.title} · ${fmtDate(due)}" + if (d in 0..30) " · lagi $d hari" else ""
+                    } ?: "Takde") { go("vet") }
                 }
                 1 -> {
                     if (feed.isEmpty() && weights.isEmpty()) Empty("Belum ada rekod lagi.")
@@ -615,27 +658,6 @@ fun ProfileScreen(vm: AppViewModel) {
             }
             BackupSection(vm)
             NotificationsOffBanner(anySchedule, Modifier.fillMaxWidth())
-            Card2(Modifier.fillMaxWidth()) {
-                Text("Mod paparan", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                Text("Tukar antara kucing sendiri dan kucing jalanan.", fontSize = 12.sp, color = TextMuted)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    listOf(Mode.OWNED to "Kucing Sendiri", Mode.STRAY to "Kucing Jalanan").forEach { (m, label) ->
-                        Box(
-                            Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
-                                .background(if (mode == m) ActionOrange else CardCream)
-                                .border(1.dp, if (mode == m) ActionOrange else Hairline, RoundedCornerShape(10.dp))
-                                .clickable { vm.setMode(m) }.padding(8.dp),
-                            Alignment.Center,
-                        ) {
-                            Text(
-                                label, fontSize = 13.sp, textAlign = TextAlign.Center,
-                                fontWeight = if (mode == m) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (mode == m) Color.White else Brown,
-                            )
-                        }
-                    }
-                }
-            }
             if (mode == Mode.STRAY) {
                 Card2(Modifier.fillMaxWidth()) {
                     Text("Tetapan kucing jalanan", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
@@ -646,7 +668,7 @@ fun ProfileScreen(vm: AppViewModel) {
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    Text("Air tak dicatat lebih dari ${waterStaleDays} hari:", fontSize = 12.sp, color = TextMuted)
+                    Text("Peringatan air selepas berapa hari?", fontSize = 12.sp, color = TextMuted)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),

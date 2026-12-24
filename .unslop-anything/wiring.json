@@ -1,21 +1,183 @@
 {
   "version": 1,
   "targets": [
-    "app/src/main/java/com/kucingkita/app/ui/CalendarMarker.kt",
-    "app/src/main/java/com/kucingkita/app/ui/CalendarUi.kt"
+    "app/src/main/java/com/kucingkita/app/ui/Screens.kt",
+    "app/src/main/java/com/kucingkita/app/ui/StrayScreens.kt"
   ],
   "items": [
     {
       "kind": "file",
-      "value": "app/src/main/java/com/kucingkita/app/ui/CalendarMarker.kt",
-      "file": "app/src/main/java/com/kucingkita/app/ui/CalendarMarker.kt",
+      "value": "app/src/main/java/com/kucingkita/app/ui/Screens.kt",
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt",
       "line": 1
     },
     {
+      "kind": "link",
+      "value": "cat",
+      "line": 138,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "link",
+      "value": "feeding",
+      "line": 139,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "link",
+      "value": "history/ownedfeed",
+      "line": 142,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onOpen",
+      "line": 258,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onClick",
+      "line": 351,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "route",
+      "value": "home",
+      "line": 137,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "route",
+      "value": "cats",
+      "line": 138,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "route",
+      "value": "reminders",
+      "line": 139,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "route",
+      "value": "profile",
+      "line": 140,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "route",
+      "value": "cat",
+      "line": 141,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "route",
+      "value": "feeding",
+      "line": 142,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "route",
+      "value": "weight",
+      "line": 143,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "route",
+      "value": "vet",
+      "line": 144,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "route",
+      "value": "straycats",
+      "line": 145,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "route",
+      "value": "stray",
+      "line": 146,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "route",
+      "value": "spots",
+      "line": 147,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "route",
+      "value": "spot",
+      "line": 148,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "route",
+      "value": "map",
+      "line": 149,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "route",
+      "value": "sightings",
+      "line": 150,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "route",
+      "value": "tnr",
+      "line": 151,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "route",
+      "value": "strayreminders",
+      "line": 152,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
+      "kind": "route",
+      "value": "history/{kind}",
+      "line": 153,
+      "file": "app/src/main/java/com/kucingkita/app/ui/Screens.kt"
+    },
+    {
       "kind": "file",
-      "value": "app/src/main/java/com/kucingkita/app/ui/CalendarUi.kt",
-      "file": "app/src/main/java/com/kucingkita/app/ui/CalendarUi.kt",
+      "value": "app/src/main/java/com/kucingkita/app/ui/StrayScreens.kt",
+      "file": "app/src/main/java/com/kucingkita/app/ui/StrayScreens.kt",
       "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onClick",
+      "line": 273,
+      "file": "app/src/main/java/com/kucingkita/app/ui/StrayScreens.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick vm.selectStray",
+      "line": 305,
+      "file": "app/src/main/java/com/kucingkita/app/ui/StrayScreens.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick if",
+      "line": 734,
+      "file": "app/src/main/java/com/kucingkita/app/ui/StrayScreens.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick vm.selectSpot",
+      "line": 805,
+      "file": "app/src/main/java/com/kucingkita/app/ui/StrayScreens.kt"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick vm.selectStray",
+      "line": 841,
+      "file": "app/src/main/java/com/kucingkita/app/ui/StrayScreens.kt"
     }
   ]
 }

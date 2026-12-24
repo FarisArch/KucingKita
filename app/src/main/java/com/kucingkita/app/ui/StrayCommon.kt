@@ -137,6 +137,10 @@ fun lastSeenText(ms: Long?): String {
 
 fun daysSince(ms: Long): Long = ChronoUnit.DAYS.between(toLocalDate(ms), LocalDate.now())
 
+/** Stray list row wording: today's last-seen is stated as "Dilihat hari ni", not bare "Hari ni". */
+fun straySeenText(ms: Long?): String =
+    if (ms != null && daysSince(ms) <= 0L) "Dilihat hari ni" else lastSeenText(ms)
+
 fun spotName(spots: List<Spot>, id: Long?): String = spots.firstOrNull { it.id == id }?.name ?: "Tiada spot"
 
 fun catsAtSpot(catSpots: List<CatSpot>, strays: List<StrayCat>, spotId: Long): List<StrayCat> {
