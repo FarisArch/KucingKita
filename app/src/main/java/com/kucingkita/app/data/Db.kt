@@ -314,10 +314,12 @@ class CatRepository(private val db: AppDb) {
     suspend fun remove(s: SpotSchedule) = dao.delete(s)
     suspend fun remove(e: FeedEvent) = dao.delete(e)
 
-    /** Satu log + peserta, dalam satu transaksi. Tiada rekod berganda. */
+    /** Satu log + peserta + satu sighting setiap peserta, dalam satu transaksi. Tiada rekod berganda. */
     suspend fun addFeed(event: FeedEvent, participants: List<FeedParticipant>): Long = db.withTransaction {
         val id = dao.insert(event)
         participants.forEach { dao.insert(it.copy(feedId = id)) }
+        val spotName = event.spotId?.let { dao.spotOnce(it)?.name }
+        sightingsForFeed(event, participants, spotName).forEach { dao.insert(it) }
         event.spotId?.let { spotId ->
             if (event.water) dao.insert(SpotLog(spotId = spotId, timeMillis = event.timeMillis, type = "water"))
             if (event.cleaned) dao.insert(SpotLog(spotId = spotId, timeMillis = event.timeMillis, type = "clean"))
