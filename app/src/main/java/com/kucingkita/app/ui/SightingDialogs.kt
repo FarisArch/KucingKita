@@ -141,11 +141,15 @@ fun SightingDialog(
                 }
 
                 SectionTitle("Selera makan")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    maxItemsInEachRow = 2,
+                ) {
                     appetites.forEach { a -> WrapFilterChip(appetite == a, { appetite = if (appetite == a) "" else a }, a) }
                 }
                 SectionTitle("Tingkah laku")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     behaviours.forEach { b -> WrapFilterChip(behaviour == b, { behaviour = if (behaviour == b) "" else b }, b) }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -191,7 +195,7 @@ fun SightingDialog(
                         },
                         Modifier.weight(1.4f).heightIn(min = 48.dp),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = ActionTeal),
+                        colors = ButtonDefaults.buttonColors(containerColor = ActionOrange),
                         enabled = catId != null,
                     ) { Text("Simpan", fontWeight = FontWeight.SemiBold) }
                 }

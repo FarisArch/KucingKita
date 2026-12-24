@@ -108,9 +108,9 @@ fun ActionChip(
     text: String,
     icon: ImageVector,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     container: Color = Peach,
     content: Color = Brown,
-    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier.clip(RoundedCornerShape(10.dp)).background(container).heightIn(min = 48.dp)

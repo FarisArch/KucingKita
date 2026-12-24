@@ -164,7 +164,7 @@ private fun StrayHome(vm: AppViewModel, go: (String) -> Unit) {
         SectionTitle("Aksi pantas")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MenuTile("Log Bagi Makan", Icons.Filled.Restaurant, Modifier.weight(1f), ActionOrange, Color.White) { feed = true }
-            MenuTile("Log Sighting", Icons.Filled.Visibility, Modifier.weight(1f), CardCream, TextTeal) { sighting = true }
+            MenuTile("Log Sighting", Icons.Filled.Visibility, Modifier.weight(1f), CardCream, TextTeal, Brown) { sighting = true }
         }
         Row(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MenuTile("Peta", Icons.Filled.Map, Modifier.weight(1f), Peach, Brown) { go("map") }
@@ -254,14 +254,14 @@ private fun StrayHome(vm: AppViewModel, go: (String) -> Unit) {
 }
 
 @Composable
-private fun MenuTile(text: String, icon: ImageVector, modifier: Modifier, bg: Color, fg: Color, onClick: () -> Unit) {
+private fun MenuTile(text: String, icon: ImageVector, modifier: Modifier, bg: Color, fg: Color, labelColor: Color = fg, onClick: () -> Unit) {
     Column(
         modifier.heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp)).background(bg)
             .border(1.dp, Hairline, RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(icon, null, tint = fg, modifier = Modifier.size(18.dp))
-        Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = fg, lineHeight = 14.sp, modifier = Modifier.padding(top = 2.dp))
+        Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = labelColor, lineHeight = 14.sp, modifier = Modifier.padding(top = 2.dp))
     }
 }
 
@@ -410,8 +410,8 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
             }
 
             FlowRow(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionChip("Log Sighting", Icons.Filled.Visibility, { addSighting = true }, ActionTeal, Color.White)
-                ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, ActionOrange, Color.White)
+                ActionChip("Log Sighting", Icons.Filled.Visibility, { addSighting = true }, container = ActionTeal, content = Color.White)
+                ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, container = ActionOrange, content = Color.White)
             }
 
             Row(Modifier.padding(top = 12.dp).fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -632,11 +632,11 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                                         onDelete = { vm.removeStrayVet(v) },
                                         undo = { vm.addStrayVet(v) },
                                     ))
-                                }) { Icon(Icons.Default.Close, "Padam", modifier = Modifier.size(16.dp)) }
+                                }) { Icon(Icons.Default.Close, "Padam rekod ini", modifier = Modifier.size(16.dp)) }
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ActionChip("Rekod vet", Icons.Filled.MedicalServices, { addingVet = true }, TealLight, TextTeal)
+                            ActionChip("Rekod vet", Icons.Filled.MedicalServices, { addingVet = true }, container = TealLight, content = TextTeal)
                         }
                     }
                 }

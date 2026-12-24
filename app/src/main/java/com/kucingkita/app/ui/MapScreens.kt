@@ -120,8 +120,8 @@ fun MapScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
                     IconButton({ selectedPoint = null }) { Icon(Icons.Default.Close, "Tutup") }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    if (!p.archived) ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, ActionOrange, Color.White)
-                    ActionChip("Sighting", Icons.Filled.Visibility, { sighting = true }, TealLight, TextTeal)
+                    if (!p.archived) ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, container = ActionOrange, content = Color.White)
+                    ActionChip("Sighting", Icons.Filled.Visibility, { sighting = true }, container = TealLight, content = TextTeal)
                     if (p.lat != null && p.lon != null) ActionChip("Navigasi", Icons.Filled.Navigation, { openInMaps(ctx, p.lat!!, p.lon!!, p.name) })
                     ActionChip("Butiran", Icons.Filled.ChevronRight, { vm.selectSpot(p.id); go("spot") })
                 }

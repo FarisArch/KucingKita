@@ -161,12 +161,12 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
         if (p == null) Empty("Rekod spot makan tak dijumpai.") else Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             if (p.archived) StrayBadge("Arkib", TextMuted, Color(0xFFEFE6DC))
             Row(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, ActionOrange, Color.White, Modifier.weight(1f))
-                ActionChip("Sighting", Icons.Filled.Visibility, { sighting = true }, TealLight, TextTeal, Modifier.weight(1f))
+                ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, Modifier.weight(1f), ActionOrange, Color.White)
+                ActionChip("Sighting", Icons.Filled.Visibility, { sighting = true }, Modifier.weight(1f), TealLight, TextTeal)
             }
             Row(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionChip("Isi Air", Icons.Filled.WaterDrop, { logType = "water" }, Peach, Brown, Modifier.weight(1f))
-                ActionChip("Bersih", Icons.Filled.CleaningServices, { logType = "clean" }, Peach, Brown, Modifier.weight(1f))
+                ActionChip("Isi Air", Icons.Filled.WaterDrop, { logType = "water" }, Modifier.weight(1f), Peach, Brown)
+                ActionChip("Bersih", Icons.Filled.CleaningServices, { logType = "clean" }, Modifier.weight(1f), Peach, Brown)
             }
 
             val cats = catsAtSpot(catSpots, strays, p.id)

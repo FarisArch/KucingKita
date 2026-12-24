@@ -59,6 +59,13 @@ private val LongIntMapSaver = Saver<Map<Long, Int>, String>(
     },
 )
 
+/** "Semua makan": sets only cats not yet marked (state 0) to Makan (state 2), leaving other marks intact. */
+fun bulkAllEat(marks: Map<Long, Int>, catIds: List<Long>): Map<Long, Int> {
+    val out = marks.toMutableMap()
+    catIds.forEach { id -> if ((out[id] ?: 0) == 0) out[id] = 2 }
+    return out
+}
+
 /** Tanda kehadiran untuk prefill "Sama seperti semalam", hanya untuk kucing yang masih dikaitkan dengan spot. */
 private fun repeatMarks(session: FeedSession, linkedIds: Set<Long>): Map<Long, Int> {
     val out = mutableMapOf<Long, Int>()
@@ -124,6 +131,8 @@ fun FeedDialog(
     }
     val repeatSession = yesterdaySession?.takeIf { mode == 0 && activeSpots.any { p -> p.id == spotId } }
     val nothingLogged = mode == 0 && marks.values.all { it == NONE } && (unknown.toIntOrNull() ?: 0) == 0
+    val presentCount = marks.count { it.value == PRESENT }
+    val eatingCount = marks.count { it.value == EATING }
 
     Dialog({ if (!saving) onDismiss() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(
@@ -199,6 +208,12 @@ fun FeedDialog(
                 if (mode == 0 && here.isNotEmpty()) {
                     SectionTitle("Siapa ada?")
                     Text("Hadir tak dikira sebagai makan.", fontSize = 12.sp, color = TextMuted, modifier = Modifier.padding(bottom = 4.dp))
+                    if (here.size > 3) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        OutlinedButton(
+                            { marks = bulkAllEat(marks, here.map { it.id }) },
+                            Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp),
+                        ) { Text("Semua makan", fontSize = 13.sp) }
+                    }
                     here.forEach { c ->
                         val st = marks[c.id] ?: NONE
                         Column(
@@ -232,9 +247,6 @@ fun FeedDialog(
                             }
                         }
                     }
-                    val present = marks.count { it.value == PRESENT }
-                    val eating = marks.count { it.value == EATING }
-                    if (present + eating > 0) Text("$present hadir · $eating makan", fontSize = 12.sp, color = TextMuted)
                 } else if (mode == 0) {
                     Text("Tiada kucing dikaitkan dengan spot ni. Kau masih boleh log dengan bilangan kucing tak dikenali.", fontSize = 11.sp, color = TextMuted)
                 }
@@ -297,6 +309,11 @@ fun FeedDialog(
             }
             if (saveFailed) Text("Rekod tak dapat disimpan. Semak pilihan kau dan cuba lagi.", modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error)
             if (nothingLogged) Text("Tandakan sekurang-kurangnya seekor kucing, atau isi bilangan kucing tak dikenali.", modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+            if (mode == 0 && presentCount + eatingCount > 0) Text(
+                "$presentCount hadir · $eatingCount makan",
+                fontSize = 12.sp, color = TextMuted,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+            )
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onDismiss, Modifier.weight(1f).heightIn(min = 48.dp), enabled = !saving) { Text("Batal") }
                 Button(
