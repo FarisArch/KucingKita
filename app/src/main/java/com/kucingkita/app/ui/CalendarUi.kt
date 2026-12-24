@@ -79,9 +79,9 @@ fun CatCalendar(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vet
 
     Card2(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton({ go(month.minusMonths(1)) }) { Icon(Icons.Default.ChevronLeft, "Bulan lepas") }
+            IconButton({ go(month.minusMonths(1)) }) { Icon(Icons.Default.ChevronLeft, "Bulan sebelumnya") }
             Text("${bulan[month.monthValue - 1]} ${month.year}", Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
-            IconButton({ go(month.plusMonths(1)) }) { Icon(Icons.Default.ChevronRight, "Bulan depan") }
+            IconButton({ go(month.plusMonths(1)) }) { Icon(Icons.Default.ChevronRight, "Bulan seterusnya") }
         }
         val fontScale = LocalDensity.current.fontScale
         val headerScale = minOf(fontScale, HEADER_MAX_SCALE) / fontScale
@@ -116,7 +116,8 @@ fun CatCalendar(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vet
                     Modifier.weight(1f).fillMaxHeight()
                         .selectable(selected = isSel, role = Role.Button) { selDay = date }
                         .semantics {
-                            contentDescription = if (dayEvents.isEmpty()) dayLabel else "$dayLabel, ${dayEvents.size} rekod"
+                            contentDescription = if (dayEvents.isEmpty()) dayLabel
+                            else "$dayLabel, ${dayEvents.size} rekod: ${dots.joinToString(", ") { markerA11yLabel(it) }}"
                         }
                         .padding(2.dp).clip(RoundedCornerShape(10.dp))
                         .background(if (isSel) ActionOrange else Color.Transparent)
@@ -129,7 +130,7 @@ fun CatCalendar(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vet
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        dots.forEach { type -> EventMarker(type, selected = isSel) }
+                        dots.forEach { type -> EventMarker(type, selected = isSel, accessibleLabel = false) }
                     }
                 }
             }

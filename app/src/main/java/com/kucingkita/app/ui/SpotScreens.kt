@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -94,7 +95,7 @@ fun SpotListScreen(vm: AppViewModel, go: (String) -> Unit) {
                                 listOfNotNull(
                                     if (cats.isEmpty()) null else "${cats.size} kucing",
                                     p.area.takeIf { it.isNotBlank() },
-                                ).joinToString(" · ").ifBlank { "Tiada koordinat" },
+                                ).joinToString(" · ").ifBlank { coordsText(p.lat, p.lon) },
                                 fontSize = 12.sp, color = TextMuted,
                             )
                         }
@@ -146,50 +147,66 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
 
     Column {
         TopBar(p?.name ?: "Spot", onBack) {
-            IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Lagi") }
-            DropdownMenu(menu, { menu = false }) {
-                DropdownMenuItem({ Text("Edit spot") }, { editing = true; menu = false })
-                if (p != null) DropdownMenuItem({ Text(if (p.archived) "Aktifkan semula" else "Arkibkan") }, {
-                    vm.archiveSpot(p, !p.archived); menu = false
-                })
-                DropdownMenuItem({ Text("Padam spot") }, { confirmDelete = true; menu = false })
+            IconButton({ editing = true }) { Icon(Icons.Default.Edit, "Edit") }
+            Box {
+                IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Lain-lain") }
+                DropdownMenu(menu, { menu = false }) {
+                    if (p != null) DropdownMenuItem({ Text(if (p.archived) "Aktifkan semula" else "Arkibkan") }, {
+                        vm.archiveSpot(p, !p.archived); menu = false
+                    })
+                    DropdownMenuItem({ Text("Padam spot") }, { confirmDelete = true; menu = false })
+                }
             }
         }
         if (p == null) Empty("Rekod spot makan tak dijumpai.") else Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            Box(Modifier.fillMaxWidth().height(152.dp).clip(RoundedCornerShape(16.dp)).background(Peach), Alignment.Center) {
-                val ph = p.photoPath
-                if (ph != null) AsyncImage(File(ph), p.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                else Icon(Icons.Filled.Place, null, tint = TextOrange, modifier = Modifier.size(56.dp))
-                if (p.archived) Text(
-                    "Arkib", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White,
-                    modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
-                        .clip(RoundedCornerShape(6.dp)).background(Brown).padding(horizontal = 8.dp, vertical = 4.dp),
-                )
+            if (p.archived) StrayBadge("Arkib", TextMuted, Color(0xFFEFE6DC))
+            Row(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, ActionOrange, Color.White, Modifier.weight(1f))
+                ActionChip("Sighting", Icons.Filled.Visibility, { sighting = true }, TealLight, TextTeal, Modifier.weight(1f))
             }
-            if (p.area.isNotBlank() || p.lat == null) Text(
-                p.area.ifBlank { "Tiada keterangan lokasi" }, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp),
-            )
-            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(coordsText(p.lat, p.lon), fontSize = 12.sp, color = TextTeal, modifier = Modifier.weight(1f))
-                if (p.lat != null && p.lon != null) {
-                    TextButton({ openInMaps(ctx, p.lat!!, p.lon!!, p.name) }) { Text("Buka peta", fontSize = 12.sp) }
-                    TextButton({
-                        val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
-                        cm.setPrimaryClip(android.content.ClipData.newPlainText("koordinat", coordsText(p.lat, p.lon)))
-                        android.widget.Toast.makeText(ctx, "Koordinat disalin", android.widget.Toast.LENGTH_SHORT).show()
-                    }) { Text("Salin", fontSize = 12.sp) }
+            Row(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ActionChip("Isi Air", Icons.Filled.WaterDrop, { logType = "water" }, Peach, Brown, Modifier.weight(1f))
+                ActionChip("Bersih", Icons.Filled.CleaningServices, { logType = "clean" }, Peach, Brown, Modifier.weight(1f))
+            }
+
+            val cats = catsAtSpot(catSpots, strays, p.id)
+            val fedCats = feedingToday.fedBySpot[p.id].orEmpty()
+            SectionTitle("Makan hari ni")
+            Card2(Modifier.fillMaxWidth()) {
+                if (cats.isEmpty()) Text("Belum ada kucing dikaitkan.", fontSize = 13.sp)
+                else {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "${cats.count { it.id in fedCats }}/${cats.size} dah makan",
+                            fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f),
+                        )
+                        if (p.archived) StrayBadge("Arkib", TextMuted, Color(0xFFEFE6DC))
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    cats.forEach { c ->
+                        SpotFedTodayRow(
+                            cat = c,
+                            fed = c.id in fedCats,
+                            enabled = !p.archived,
+                            onToggle = { wanted -> vm.setSpotCatFedToday(p.id, c.id, wanted) },
+                        )
+                    }
                 }
+            }
+
+            if (p.area.isNotBlank()) Text(p.area, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+            Text(coordsText(p.lat, p.lon), fontSize = 12.sp, color = TextTeal, modifier = Modifier.padding(top = 8.dp))
+            if (p.lat != null && p.lon != null) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton({ openInMaps(ctx, p.lat!!, p.lon!!, p.name) }) { Text("Buka peta", fontSize = 12.sp) }
+                TextButton({
+                    val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("koordinat", coordsText(p.lat, p.lon)))
+                    android.widget.Toast.makeText(ctx, "Koordinat disalin", android.widget.Toast.LENGTH_SHORT).show()
+                }) { Text("Salin koordinat", fontSize = 12.sp) }
             }
             locationDescription(p.locationSource, p.accuracy)?.let { Text(it, fontSize = 12.sp, color = TextMuted) }
             if (p.notes.isNotBlank()) Card2(Modifier.fillMaxWidth().padding(top = 8.dp), TealLight) {
                 Text(p.notes, fontSize = 13.sp)
-            }
-
-            FlowRow(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, ActionOrange, Color.White)
-                ActionChip("Isi Air", Icons.Filled.WaterDrop, { logType = "water" })
-                ActionChip("Bersih", Icons.Filled.CleaningServices, { logType = "clean" })
-                ActionChip("Sighting", Icons.Filled.Visibility, { sighting = true }, TealLight, TextTeal)
             }
 
             val attentionReasons = spotAttentionReasons(
@@ -208,36 +225,6 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
                             "• $reason",
                             fontSize = 12.sp, lineHeight = 16.sp, color = Brown,
                             modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
-                }
-            }
-
-            val cats = catsAtSpot(catSpots, strays, p.id)
-            val fedCats = feedingToday.fedBySpot[p.id].orEmpty()
-            SectionTitle("Makan hari ni")
-            Card2(Modifier.fillMaxWidth()) {
-                if (cats.isEmpty()) Text("Belum ada kucing dikaitkan.", fontSize = 13.sp)
-                else {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "${cats.count { it.id in fedCats }}/${cats.size} dah makan",
-                            fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f),
-                        )
-                        if (p.archived) StrayBadge("Arkib", TextMuted, Color(0xFFEFE6DC))
-                    }
-                    Text(
-                        if (p.archived) "Spot arkib: paparan sahaja."
-                        else "Tekan nama kucing untuk tandakan dah makan atau belum.",
-                        fontSize = 11.sp, lineHeight = 15.sp, color = TextMuted, modifier = Modifier.padding(top = 2.dp),
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    cats.forEach { c ->
-                        SpotFedTodayRow(
-                            cat = c,
-                            fed = c.id in fedCats,
-                            enabled = !p.archived,
-                            onToggle = { wanted -> vm.setSpotCatFedToday(p.id, c.id, wanted) },
                         )
                     }
                 }
@@ -299,7 +286,7 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
                     val eaten = who.filter { it.eating }.mapNotNull { fp -> strays.firstOrNull { it.id == fp.strayId }?.name }
                     RowItem(
                         fmtDateTime(e.timeMillis),
-                        "${e.foodType} ${e.quantity}${if (e.quantity.isNotBlank()) " ${e.unit}" else ""}".trim(),
+                        feedAmountText(e.foodType, e.quantity, e.unit),
                         buildString {
                             if (eaten.isNotEmpty()) append(eaten.joinToString(", "))
                             if (e.unknownCats > 0) append(if (isEmpty()) "" else " + ").append("${e.unknownCats} tak dikenali")
@@ -403,10 +390,10 @@ private fun SpotFedTodayRow(
     val status = if (fed) "dah makan" else "belum makan"
     val base = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
     val rowModifier = if (enabled) {
-        base.toggleable(value = fed, role = Role.Checkbox, onValueChange = onToggle)
-            .semantics(mergeDescendants = true) { contentDescription = "${cat.name}, $status" }
+        base.toggleable(value = fed, role = Role.Button, onValueChange = onToggle)
+            .semantics(mergeDescendants = true) { contentDescription = "${cat.name}, $status, butang" }
     } else {
-        base.semantics(mergeDescendants = true) { contentDescription = "${cat.name}, $status, spot arkib" }
+        base.semantics(mergeDescendants = true) { contentDescription = "${cat.name}, $status, butang, spot arkib" }
     }
     Row(rowModifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         StrayAvatar(cat, 34)
@@ -422,12 +409,17 @@ private fun SpotFedTodayRow(
         }
         Spacer(Modifier.width(8.dp))
         Box(
-            Modifier.size(28.dp).clip(CircleShape)
+            Modifier.size(32.dp).clip(CircleShape)
                 .background(if (fed) ActionTeal else CardCream)
                 .border(1.dp, if (fed) ActionTeal else Hairline, CircleShape),
             Alignment.Center,
         ) {
-            if (fed) Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(18.dp))
+            Icon(
+                if (fed) Icons.Filled.Pets else Icons.Outlined.Pets,
+                null,
+                tint = if (fed) Color.White else TextMuted,
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 }

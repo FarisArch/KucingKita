@@ -104,9 +104,16 @@ fun WrapFilterChip(
 }
 
 @Composable
-fun ActionChip(text: String, icon: ImageVector, onClick: () -> Unit, container: Color = Peach, content: Color = Brown) {
+fun ActionChip(
+    text: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    container: Color = Peach,
+    content: Color = Brown,
+    modifier: Modifier = Modifier,
+) {
     Row(
-        Modifier.clip(RoundedCornerShape(10.dp)).background(container).heightIn(min = 48.dp)
+        modifier.clip(RoundedCornerShape(10.dp)).background(container).heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -160,6 +167,14 @@ fun lastFeedForSpot(events: List<FeedEvent>, spotId: Long): FeedEvent? =
 fun coordsText(lat: Double?, lon: Double?): String =
     if (lat == null || lon == null) "Tiada koordinat" else "%.5f, %.5f".format(lat, lon)
 
+/** Feed history amount: omit the unit when no amount was recorded, e.g. "Makanan kering". */
+fun feedAmountText(foodType: String, quantity: String, unit: String): String {
+    val food = foodType.trim()
+    val q = quantity.trim()
+    if (q.isEmpty()) return food
+    return listOf(food, q, unit.trim()).filter { it.isNotEmpty() }.joinToString(" ")
+}
+
 fun sexText(sex: Int): String = when (sex) {
     1 -> "Jantan"
     2 -> "Betina"
@@ -191,7 +206,7 @@ fun RowItem(title: String, main: String, note: String, onDelete: (() -> Unit)? =
             Text(main, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             if (note.isNotBlank()) Text(note, fontSize = 12.sp, color = TextMuted)
         }
-        if (onDelete != null) IconButton(onDelete) { Icon(Icons.Default.Close, "Padam", modifier = Modifier.size(16.dp)) }
+        if (onDelete != null) IconButton(onDelete) { Icon(Icons.Default.Close, "Padam rekod ini", modifier = Modifier.size(16.dp)) }
     }
 }
 

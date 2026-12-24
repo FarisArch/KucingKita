@@ -8,6 +8,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -21,6 +23,14 @@ fun markerFor(type: EvType): MarkerSpec = when (type) {
     EvType.MAKAN -> MarkerSpec(MarkerShape.FILLED_SQUARE, type.color)
     EvType.BERAT -> MarkerSpec(MarkerShape.HOLLOW_RING, type.color)
     EvType.BDAY -> MarkerSpec(MarkerShape.DIAMOND, type.color)
+}
+
+/** Spoken marker label: names the type and its shape, never colour alone. */
+fun markerA11yLabel(type: EvType): String = when (markerFor(type).shape) {
+    MarkerShape.FILLED_DOT -> "${type.label} bulatan"
+    MarkerShape.FILLED_SQUARE -> "${type.label} petak"
+    MarkerShape.HOLLOW_RING -> "${type.label} bulatan berongga"
+    MarkerShape.DIAMOND -> "${type.label} berlian"
 }
 
 /**
@@ -37,8 +47,15 @@ fun markerOutline(type: EvType, selected: Boolean): Color? =
  * sits behind the marker so its own shape and colour stay legible on the orange fill.
  */
 @Composable
-fun EventMarker(type: EvType, modifier: Modifier = Modifier, size: Dp = 8.dp, selected: Boolean = false) {
-    Canvas(modifier.size(size)) {
+fun EventMarker(
+    type: EvType,
+    modifier: Modifier = Modifier,
+    size: Dp = 8.dp,
+    selected: Boolean = false,
+    accessibleLabel: Boolean = true,
+) {
+    val semanticsModifier = if (accessibleLabel) Modifier.semantics { contentDescription = markerA11yLabel(type) } else Modifier
+    Canvas(modifier.size(size).then(semanticsModifier)) {
         val spec = markerFor(type)
         val center = Offset(this.size.width / 2f, this.size.height / 2f)
         val outer = this.size.minDimension / 2f

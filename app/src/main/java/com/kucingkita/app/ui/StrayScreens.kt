@@ -351,7 +351,7 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
     Column {
         TopBar(s?.name ?: "Kucing Jalanan", onBack) {
             IconButton({ editing = true }) { Icon(Icons.Default.Edit, "Edit") }
-            IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Lagi") }
+            IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Lain-lain") }
             DropdownMenu(menu, { menu = false }) {
                 DropdownMenuItem({ Text("Tambah ahli care team") }, { addMember = true; menu = false })
                 DropdownMenuItem({ Text("Padam profil") }, { confirm = true; menu = false })
@@ -412,7 +412,6 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
             FlowRow(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionChip("Log Sighting", Icons.Filled.Visibility, { addSighting = true }, ActionTeal, Color.White)
                 ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, ActionOrange, Color.White)
-                ActionChip("Nota", Icons.Filled.EditNote, { noting = true })
             }
 
             Row(Modifier.padding(top = 12.dp).fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -545,16 +544,14 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                                         onDelete = { vm.removeSighting(g) },
                                         undo = { vm.addSighting(g) },
                                     ))
-                                }) { Icon(Icons.Default.Close, "Padam", modifier = Modifier.size(16.dp)) }
+                                }) { Icon(Icons.Default.Close, "Padam rekod ini", modifier = Modifier.size(16.dp)) }
                             }
                         }
                     }
                 }
                 2 -> {
                     SectionTitle("Aktiviti makan")
-                    val eaten = parts.count { it.eating }
                     Card2(Modifier.fillMaxWidth()) {
-                        InfoRow("Kali direkod makan", "$eaten")
                         val eatenIds = parts.filter { it.eating }.map { it.feedId }.toSet()
                         InfoRow("Terakhir makan", feeds.firstOrNull { it.id in eatenIds }?.let { fmtDateTime(it.timeMillis) } ?: "Belum ada rekod")
                         InfoRow("Jumlah log", "${feeds.size}")
@@ -566,7 +563,7 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                             val st = parts.firstOrNull { it.feedId == e.id }
                             RowItem(
                                 fmtDateTime(e.timeMillis),
-                                "${e.foodType} ${e.quantity} ${e.unit}".trim(),
+                                feedAmountText(e.foodType, e.quantity, e.unit),
                                 listOfNotNull(
                                     if (st?.eating == false) "hadir je, tak makan" else "makan",
                                     allSpots.firstOrNull { it.id == e.spotId }?.name,

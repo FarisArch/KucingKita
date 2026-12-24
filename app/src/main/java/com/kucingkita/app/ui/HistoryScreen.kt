@@ -130,7 +130,7 @@ private fun historyData(
                 .mapNotNull { p -> strays[p.strayId] }
             HistoryRow(
                 e.timeMillis, fmtTime(e.timeMillis),
-                "${e.foodType} ${e.quantity} ${e.unit}".trim(),
+                feedAmountText(e.foodType, e.quantity, e.unit),
                 listOfNotNull(
                     names.takeIf { it.isNotEmpty() }?.joinToString(", "),
                     scheduleSourceText(e.timeMillis, allSpotSchedules),
@@ -170,7 +170,7 @@ private fun historyData(
                 .mapNotNull { p -> strays[p.strayId] }
             HistoryRow(
                 e.timeMillis, fmtTime(e.timeMillis),
-                "${e.foodType} ${e.quantity} ${e.unit}".trim(),
+                feedAmountText(e.foodType, e.quantity, e.unit),
                 listOfNotNull(
                     names.takeIf { it.isNotEmpty() }?.joinToString(", "),
                     scheduleSourceText(e.timeMillis, spotSchedules),
