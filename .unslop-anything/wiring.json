@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "targets": [
+    "app/src/main/java/com/kucingkita/app/ui/SightingDialogs.kt",
+    "app/src/main/java/com/kucingkita/app/ui/CalendarUi.kt"
+  ],
+  "items": [
+    {
+      "kind": "file",
+      "value": "app/src/main/java/com/kucingkita/app/ui/SightingDialogs.kt",
+      "file": "app/src/main/java/com/kucingkita/app/ui/SightingDialogs.kt",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "app/src/main/java/com/kucingkita/app/ui/CalendarUi.kt",
+      "file": "app/src/main/java/com/kucingkita/app/ui/CalendarUi.kt",
+      "line": 1
+    }
+  ]
+}

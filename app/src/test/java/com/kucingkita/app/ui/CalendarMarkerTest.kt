@@ -1,0 +1,38 @@
+package com.kucingkita.app.ui
+
+import androidx.compose.ui.graphics.Color
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Test
+
+class CalendarMarkerTest {
+    @Test fun vetIsFilledOrangeDot() {
+        val marker = markerFor(EvType.VET)
+        assertEquals(MarkerShape.FILLED_DOT, marker.shape)
+        assertEquals(ActionOrange, marker.color)
+    }
+
+    @Test fun makanIsFilledTealDot() {
+        val marker = markerFor(EvType.MAKAN)
+        assertEquals(MarkerShape.FILLED_DOT, marker.shape)
+        assertEquals(ActionTeal, marker.color)
+    }
+
+    @Test fun beratIsHollowBrownRing() {
+        val marker = markerFor(EvType.BERAT)
+        assertEquals(MarkerShape.HOLLOW_RING, marker.shape)
+        assertEquals(Brown, marker.color)
+    }
+
+    @Test fun birthdayIsBrownDiamond() {
+        val marker = markerFor(EvType.BDAY)
+        assertEquals(MarkerShape.DIAMOND, marker.shape)
+        assertEquals(Color(0xFF8C4A1E), marker.color)
+    }
+
+    @Test fun beratAndBirthdayNoLongerShareOneDot() {
+        assertNotEquals(markerFor(EvType.BERAT).shape, markerFor(EvType.BDAY).shape)
+        assertNotEquals(markerFor(EvType.BERAT).color, markerFor(EvType.VET).color)
+        assertEquals(ActionTeal, markerFor(EvType.MAKAN).color)
+    }
+}

@@ -6,7 +6,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -125,8 +124,12 @@ fun CatCalendar(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vet
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
                     Text("$dayNum", fontSize = 14.sp, lineHeight = 16.sp, color = if (isSel) Color.White else Brown, fontWeight = if (date == today) FontWeight.SemiBold else FontWeight.Normal)
-                    Row(Modifier.height(8.dp).padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        dots.forEach { Box(Modifier.size(6.dp).clip(CircleShape).background(if (isSel) Color.White else it.color)) }
+                    Row(
+                        Modifier.height(10.dp).padding(top = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        dots.forEach { type -> EventMarker(type, selected = isSel) }
                     }
                 }
             }
@@ -135,7 +138,7 @@ fun CatCalendar(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vet
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             EvType.values().forEach {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(it.color)); Spacer(Modifier.width(4.dp)); Text(it.label, fontSize = 11.sp, color = TextMuted)
+                    EventMarker(it); Spacer(Modifier.width(4.dp)); Text(it.label, fontSize = 11.sp, color = TextMuted)
                 }
             }
         }

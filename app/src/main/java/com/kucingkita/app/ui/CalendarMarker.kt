@@ -1,0 +1,58 @@
+package com.kucingkita.app.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+enum class MarkerShape { FILLED_DOT, HOLLOW_RING, DIAMOND }
+
+data class MarkerSpec(val shape: MarkerShape, val color: Color)
+
+/** One shape per calendar meaning; colour is kept from the existing EvType tokens. */
+fun markerFor(type: EvType): MarkerSpec = when (type) {
+    EvType.VET -> MarkerSpec(MarkerShape.FILLED_DOT, type.color)
+    EvType.MAKAN -> MarkerSpec(MarkerShape.FILLED_DOT, type.color)
+    EvType.BERAT -> MarkerSpec(MarkerShape.HOLLOW_RING, type.color)
+    EvType.BDAY -> MarkerSpec(MarkerShape.DIAMOND, type.color)
+}
+
+/**
+ * Calendar marker shared by day cells and legend. On the selected day a white halo
+ * sits behind the marker so its own shape and colour stay legible on the orange fill.
+ */
+@Composable
+fun EventMarker(type: EvType, modifier: Modifier = Modifier, size: Dp = 8.dp, selected: Boolean = false) {
+    Canvas(modifier.size(size)) {
+        val spec = markerFor(type)
+        val center = Offset(this.size.width / 2f, this.size.height / 2f)
+        val outer = this.size.minDimension / 2f
+        val radius = outer * 0.75f
+        val stroke = outer * 0.28f
+        if (selected) {
+            when (spec.shape) {
+                MarkerShape.FILLED_DOT, MarkerShape.HOLLOW_RING -> drawCircle(Color.White, outer, center)
+                MarkerShape.DIAMOND -> drawPath(diamond(center, outer), Color.White)
+            }
+        }
+        when (spec.shape) {
+            MarkerShape.FILLED_DOT -> drawCircle(spec.color, radius, center)
+            MarkerShape.HOLLOW_RING -> drawCircle(spec.color, radius - stroke / 2f, center, style = Stroke(stroke))
+            MarkerShape.DIAMOND -> drawPath(diamond(center, radius), spec.color)
+        }
+    }
+}
+
+private fun diamond(center: Offset, radius: Float): Path = Path().apply {
+    moveTo(center.x, center.y - radius)
+    lineTo(center.x + radius, center.y)
+    lineTo(center.x, center.y + radius)
+    lineTo(center.x - radius, center.y)
+    close()
+}
