@@ -1,6 +1,8 @@
 package com.kucingkita.app.ui
 
 import android.app.Activity
+import android.os.Build
+import android.view.WindowInsetsController
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -13,7 +15,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -261,12 +262,20 @@ fun KucingKitaTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Compos
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
+            // Bar colours/appearance come from themes.xml; only the icon polarity follows
+            // the system theme here. Use the native controller on API 30+ instead of the
+            // legacy WindowCompat path, which still writes SYSTEM_UI_FLAG_* on Android 15
+            // and changed the window insets used by the full-screen sheets.
             val window = (view.context as? Activity)?.window ?: return@SideEffect
-            window.statusBarColor = palette.cream.toArgb()
-            window.navigationBarColor = palette.cream.toArgb()
-            WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = !darkTheme
-                isAppearanceLightNavigationBars = !darkTheme
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                    WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                window.insetsController?.setSystemBarsAppearance(if (darkTheme) 0 else mask, mask)
+            } else {
+                WindowCompat.getInsetsController(window, view).apply {
+                    isAppearanceLightStatusBars = !darkTheme
+                    isAppearanceLightNavigationBars = !darkTheme
+                }
             }
         }
     }
