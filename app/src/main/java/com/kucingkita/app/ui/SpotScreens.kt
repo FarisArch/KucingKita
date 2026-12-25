@@ -25,7 +25,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -99,7 +98,7 @@ fun SpotListScreen(vm: AppViewModel, go: (String) -> Unit) {
                                 fontSize = 12.sp, color = TextMuted,
                             )
                         }
-                        if (p.archived) StrayBadge("Arkib", TextMuted, Color(0xFFEFE6DC))
+                        if (p.archived) StrayBadge("Arkib", NeutralBadgeText, NeutralBadgeBg)
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -159,9 +158,9 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
             }
         }
         if (p == null) Empty("Rekod spot makan tak dijumpai.") else Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            if (p.archived) StrayBadge("Arkib", TextMuted, Color(0xFFEFE6DC))
+            if (p.archived) StrayBadge("Arkib", NeutralBadgeText, NeutralBadgeBg)
             Row(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, Modifier.weight(1f), ActionOrange, Color.White)
+                ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, Modifier.weight(1f), ActionOrange, OnPrimary)
                 ActionChip("Sighting", Icons.Filled.Visibility, { sighting = true }, Modifier.weight(1f), TealLight, TextTeal)
             }
             Row(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -180,7 +179,7 @@ fun SpotDetailScreen(vm: AppViewModel, onBack: () -> Unit, go: (String) -> Unit)
                             "${cats.count { it.id in fedCats }}/${cats.size} dah makan",
                             fontWeight = FontWeight.SemiBold, fontSize = 14.sp, style = TabularNums, modifier = Modifier.weight(1f),
                         )
-                        if (p.archived) StrayBadge("Arkib", TextMuted, Color(0xFFEFE6DC))
+                        if (p.archived) StrayBadge("Arkib", NeutralBadgeText, NeutralBadgeBg)
                     }
                     Spacer(Modifier.height(4.dp))
                     cats.forEach { c ->
@@ -410,14 +409,14 @@ private fun SpotFedTodayRow(
         Spacer(Modifier.width(8.dp))
         Box(
             Modifier.size(32.dp).clip(CircleShape)
-                .background(if (fed) ActionTeal else CardCream)
-                .border(1.dp, if (fed) ActionTeal else Hairline, CircleShape),
+                .background(if (fed) ActionTeal else PawUnfedBg)
+                .border(1.dp, if (fed) ActionTeal else PawUnfedOutline, CircleShape),
             Alignment.Center,
         ) {
             Icon(
                 if (fed) Icons.Filled.Pets else Icons.Outlined.Pets,
                 null,
-                tint = if (fed) Color.White else TextMuted,
+                tint = if (fed) OnSecondary else PawUnfedGlyph,
                 modifier = Modifier.size(18.dp),
             )
         }

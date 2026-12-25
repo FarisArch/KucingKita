@@ -28,7 +28,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -237,7 +236,7 @@ fun FeedDialog(
                                     ) {
                                         Text(
                                             label, fontSize = 12.sp, lineHeight = 16.sp,
-                                            color = if (selected) Color.White else Brown,
+                                            color = if (selected) OnSecondary else Brown,
                                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                                             maxLines = 2, textAlign = TextAlign.Center,
                                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
@@ -350,7 +349,7 @@ fun FeedDialog(
                     },
                     Modifier.weight(1.4f).heightIn(min = 48.dp),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = ActionOrange),
+                    colors = ButtonDefaults.buttonColors(containerColor = ActionOrange, contentColor = OnPrimary),
                     enabled = !saving && !nothingLogged && if (mode == 0) activeSpots.any { it.id == spotId } else strays.any { it.id == catId },
                 ) { Text(if (saving) "Sedang simpan…" else "Simpan rekod", fontWeight = FontWeight.SemiBold) }
             }

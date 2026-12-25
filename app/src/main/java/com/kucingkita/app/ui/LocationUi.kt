@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -12,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -168,6 +170,7 @@ private fun MapPickerDialog(
     var mapKey by remember { mutableIntStateOf(0) }
     var ready by remember { mutableStateOf(false) }
     val chosen = selection
+    val isDark = LocalKkPalette.current.isDark
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxSize().background(Cream)) {
             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -196,7 +199,18 @@ private fun MapPickerDialog(
                         onTilesReady = { ready = it },
                     )
                 }
-                if (ready) Icon(Icons.Default.Add, "Titik dipilih", tint = ActionOrange, modifier = Modifier.align(Alignment.Center).size(32.dp))
+                if (ready) {
+                    if (isDark) {
+                        // The map canvas stays light in dark mode, so the crosshair sits on an
+                        // espresso disc to keep the apricot icon legible over light tiles.
+                        Box(
+                            Modifier.align(Alignment.Center).size(40.dp).clip(CircleShape).background(Cream),
+                            Alignment.Center,
+                        ) { Icon(Icons.Default.Add, "Titik dipilih", tint = ActionOrange, modifier = Modifier.size(32.dp)) }
+                    } else {
+                        Icon(Icons.Default.Add, "Titik dipilih", tint = ActionOrange, modifier = Modifier.align(Alignment.Center).size(32.dp))
+                    }
+                }
             }
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (chosen == null) Text(
