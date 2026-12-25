@@ -292,16 +292,18 @@ fun CatsScreen(vm: AppViewModel, onOpen: (Long) -> Unit) {
     if (adding) CatDialog(vm, null, { adding = false }) { vm.add(it); adding = false }
 }
 
+@Composable
 private fun neuterTextColor(status: Int): Color = when (status) {
     Neuter.DAH_NEUTER -> TextTeal
     Neuter.BELUM -> TextOrange
     else -> TextMuted
 }
 
+@Composable
 private fun neuterBgColor(status: Int): Color = when (status) {
     Neuter.DAH_NEUTER -> TealLight
     Neuter.BELUM -> Peach
-    else -> Color(0xFFEFE6DC)
+    else -> NeutralBadgeBg
 }
 
 @Composable
@@ -548,17 +550,19 @@ fun WeightScreen(vm: AppViewModel, onBack: () -> Unit) {
 @Composable
 fun WeightChart(values: List<Double>, modifier: Modifier = Modifier) {
     if (values.size < 2) return
+    val grid = Hairline
+    val line = ActionTeal
     Canvas(modifier) {
         repeat(3) { i ->
             val y = size.height * i / 2f
-            drawLine(Hairline, Offset(0f, y), Offset(size.width, y), 1f)
+            drawLine(grid, Offset(0f, y), Offset(size.width, y), 1f)
         }
         val lo = values.min(); val hi = values.max()
         val span = (hi - lo).takeIf { it > 0.0 } ?: 1.0
         val pts = values.mapIndexed { i, v -> Offset(size.width * i / (values.size - 1), (size.height * (1 - (v - lo) / span)).toFloat()) }
         val path = Path().apply { moveTo(pts[0].x, pts[0].y); pts.drop(1).forEach { lineTo(it.x, it.y) } }
-        drawPath(path, ActionTeal, style = Stroke(width = 4f))
-        pts.forEach { drawCircle(ActionTeal, 5f, it) }
+        drawPath(path, line, style = Stroke(width = 4f))
+        pts.forEach { drawCircle(line, 5f, it) }
     }
 }
 

@@ -69,7 +69,7 @@ fun FilterPill(text: String, selected: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             text, fontSize = 13.sp,
-            color = if (selected) Color.White else Brown,
+            color = if (selected) OnSecondary else Brown,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
         )
     }
@@ -191,12 +191,13 @@ fun sexSymbol(sex: Int): String = when (sex) {
     else -> "?"
 }
 
+@Composable
 fun tnrColors(status: Int): Pair<Color, Color> = when (status) {
     Tnr.DAH_NEUTER -> TextTeal to TealLight
     Tnr.PEMULIHAN -> RecoveryText to RecoveryBg
     Tnr.DAH_PLAN -> TextOrange to Peach
     Tnr.BELUM -> LateText to LateBg
-    else -> TextMuted to Color(0xFFEFE6DC)
+    else -> TextMuted to NeutralBadgeBg
 }
 
 fun distText(meters: Double): String =

@@ -97,7 +97,7 @@ fun SexSelector(sex: Int, modifier: Modifier = Modifier, onSex: (Int) -> Unit) {
                     label,
                     fontSize = 13.sp, lineHeight = 16.sp,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (selected) Color.White else Brown,
+                    color = if (selected) OnSecondary else Brown,
                     maxLines = 2,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
@@ -131,7 +131,7 @@ fun NoCat(vm: AppViewModel) {
 @Composable
 fun PrimaryButton(text: String, icon: @Composable () -> Unit = {}, onClick: () -> Unit) = Button(
     onClick, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp),
-    colors = ButtonDefaults.buttonColors(containerColor = ActionOrange),
+    colors = ButtonDefaults.buttonColors(containerColor = ActionOrange, contentColor = OnPrimary),
 ) { icon(); Spacer(Modifier.width(8.dp)); Text(text, fontWeight = FontWeight.SemiBold) }
 
 /** Pemilih kucing (dropdown) macam dalam mockup. */

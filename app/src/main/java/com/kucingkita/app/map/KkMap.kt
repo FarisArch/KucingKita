@@ -25,7 +25,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +39,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.kucingkita.app.R
 import com.kucingkita.app.ui.Brown
 import com.kucingkita.app.ui.Cream
+import com.kucingkita.app.ui.LocalKkPalette
+import com.kucingkita.app.ui.MapControlBorder
 import com.kucingkita.app.ui.Peach
 import kotlinx.coroutines.delay
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -129,6 +130,7 @@ private fun MapLibreMapBox(
     onRetry: () -> Unit,
 ) {
     val ctx = LocalContext.current
+    val pinDrawable = if (LocalKkPalette.current.isDark) R.drawable.ic_map_pin_dark else R.drawable.ic_map_pin
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var tiles by remember { mutableStateOf(Tiles.LOADING) }
     var list by remember { mutableStateOf(false) }
@@ -250,7 +252,7 @@ private fun MapLibreMapBox(
 
             map.setStyle(
                 Style.Builder().fromUri(MapConfig.provider.styleUrl)
-                    .withImage(MARKER_IMAGE_ID, createPinBitmap(ctx)),
+                    .withImage(MARKER_IMAGE_ID, createPinBitmap(ctx, pinDrawable)),
             ) { loaded ->
                 loaded.addSource(GeoJsonSource(MARKER_SOURCE_ID, markerFeatureCollection(currentPoints)))
                 loaded.addLayer(markerSymbolLayer())
@@ -343,8 +345,8 @@ private fun markerSymbolLayer(): SymbolLayer =
         PropertyFactory.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_VIEWPORT),
     )
 
-private fun createPinBitmap(ctx: Context): Bitmap {
-    val drawable = ContextCompat.getDrawable(ctx, R.drawable.ic_map_pin)
+private fun createPinBitmap(ctx: Context, drawableRes: Int): Bitmap {
+    val drawable = ContextCompat.getDrawable(ctx, drawableRes)
         ?: error("Missing map pin drawable")
     val dm = ctx.resources.displayMetrics
     val width = (36f * dm.density).roundToInt().coerceAtLeast(1)
@@ -361,7 +363,7 @@ private fun createPinBitmap(ctx: Context): Bitmap {
 private fun MapZoomButton(icon: ImageVector, description: String, onClick: () -> Unit) {
     Box(
         Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(Cream)
-            .border(1.dp, Color(0xFFE6D8C4), RoundedCornerShape(10.dp))
+            .border(1.dp, MapControlBorder, RoundedCornerShape(10.dp))
             .clickable(onClick = onClick),
         Alignment.Center,
     ) {

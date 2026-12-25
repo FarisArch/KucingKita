@@ -22,7 +22,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -195,7 +194,7 @@ fun SightingDialog(
                         },
                         Modifier.weight(1.4f).heightIn(min = 48.dp),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = ActionOrange),
+                        colors = ButtonDefaults.buttonColors(containerColor = ActionOrange, contentColor = OnPrimary),
                         enabled = catId != null,
                     ) { Text("Simpan", fontWeight = FontWeight.SemiBold) }
                 }

@@ -17,16 +17,26 @@ enum class MarkerShape { FILLED_DOT, FILLED_SQUARE, HOLLOW_RING, DIAMOND }
 
 data class MarkerSpec(val shape: MarkerShape, val color: Color)
 
-/** One shape per calendar meaning; colour is kept from the existing EvType tokens. */
-fun markerFor(type: EvType): MarkerSpec = when (type) {
-    EvType.VET -> MarkerSpec(MarkerShape.FILLED_DOT, type.color)
-    EvType.MAKAN -> MarkerSpec(MarkerShape.FILLED_SQUARE, type.color)
-    EvType.BERAT -> MarkerSpec(MarkerShape.HOLLOW_RING, type.color)
-    EvType.BDAY -> MarkerSpec(MarkerShape.DIAMOND, type.color)
+/** One shape per calendar meaning; colour comes from the active light/dark palette. */
+fun markerShape(type: EvType): MarkerShape = when (type) {
+    EvType.VET -> MarkerShape.FILLED_DOT
+    EvType.MAKAN -> MarkerShape.FILLED_SQUARE
+    EvType.BERAT -> MarkerShape.HOLLOW_RING
+    EvType.BDAY -> MarkerShape.DIAMOND
 }
 
+fun markerColor(type: EvType, palette: KkPalette): Color = when (type) {
+    EvType.VET -> palette.markerVet
+    EvType.MAKAN -> palette.markerMakan
+    EvType.BERAT -> palette.markerBerat
+    EvType.BDAY -> palette.markerBday
+}
+
+fun markerFor(type: EvType, palette: KkPalette = KkPalette.Light): MarkerSpec =
+    MarkerSpec(markerShape(type), markerColor(type, palette))
+
 /** Spoken marker label: names the type and its shape, never colour alone. */
-fun markerA11yLabel(type: EvType): String = when (markerFor(type).shape) {
+fun markerA11yLabel(type: EvType): String = when (markerShape(type)) {
     MarkerShape.FILLED_DOT -> "${type.label} bulatan"
     MarkerShape.FILLED_SQUARE -> "${type.label} petak"
     MarkerShape.HOLLOW_RING -> "${type.label} bulatan berongga"
@@ -34,17 +44,18 @@ fun markerA11yLabel(type: EvType): String = when (markerFor(type).shape) {
 }
 
 /**
- * On an orange selected day cell a filled orange Vet dot would otherwise merge into the
- * cell fill. Outline filled shapes (Vet circle, Makan square) in existing Brown there as
- * a legibility aid only: it does not add a meaning, and non-selected days/legend keep
- * the plain fill.
+ * On a selected day cell a filled marker would otherwise merge into the cell fill.
+ * Outline filled shapes (Vet circle, Makan square) in the palette's calendar outline
+ * there as a legibility aid only: it does not add a meaning, and non-selected
+ * days/legend keep the plain fill. Light keeps Brown; dark uses the espresso outline.
  */
-fun markerOutline(type: EvType, selected: Boolean): Color? =
-    if (selected && markerFor(type).shape in setOf(MarkerShape.FILLED_DOT, MarkerShape.FILLED_SQUARE)) Brown else null
+fun markerOutline(type: EvType, selected: Boolean, palette: KkPalette = KkPalette.Light): Color? =
+    if (selected && markerShape(type) in setOf(MarkerShape.FILLED_DOT, MarkerShape.FILLED_SQUARE)) palette.calendarOutline else null
 
 /**
- * Calendar marker shared by day cells and legend. On the selected day a white halo
- * sits behind the marker so its own shape and colour stay legible on the orange fill.
+ * Calendar marker shared by day cells and legend. On the selected day a palette halo
+ * sits behind the marker so its own shape and colour stay legible on the cell fill
+ * (white on the light orange cell, near-black espresso halo on the dark burnt-orange cell).
  */
 @Composable
 fun EventMarker(
@@ -54,32 +65,31 @@ fun EventMarker(
     selected: Boolean = false,
     accessibleLabel: Boolean = true,
 ) {
+    val palette = LocalKkPalette.current
+    val spec = markerFor(type, palette)
+    val halo = palette.calendarHalo
+    val outline = markerOutline(type, selected, palette)
     val semanticsModifier = if (accessibleLabel) Modifier.semantics { contentDescription = markerA11yLabel(type) } else Modifier
     Canvas(modifier.size(size).then(semanticsModifier)) {
-        val spec = markerFor(type)
         val center = Offset(this.size.width / 2f, this.size.height / 2f)
         val outer = this.size.minDimension / 2f
         val radius = outer * 0.75f
         val stroke = outer * 0.28f
         if (selected) {
             when (spec.shape) {
-                MarkerShape.FILLED_DOT, MarkerShape.HOLLOW_RING -> drawCircle(Color.White, outer, center)
-                MarkerShape.FILLED_SQUARE -> drawPath(square(center, outer), Color.White)
-                MarkerShape.DIAMOND -> drawPath(diamond(center, outer), Color.White)
+                MarkerShape.FILLED_DOT, MarkerShape.HOLLOW_RING -> drawCircle(halo, outer, center)
+                MarkerShape.FILLED_SQUARE -> drawPath(square(center, outer), halo)
+                MarkerShape.DIAMOND -> drawPath(diamond(center, outer), halo)
             }
         }
         when (spec.shape) {
             MarkerShape.FILLED_DOT -> {
                 drawCircle(spec.color, radius, center)
-                markerOutline(type, selected)?.let { outline ->
-                    drawCircle(outline, radius, center, style = Stroke(stroke * 0.72f))
-                }
+                outline?.let { drawCircle(it, radius, center, style = Stroke(stroke * 0.72f)) }
             }
             MarkerShape.FILLED_SQUARE -> {
                 drawPath(square(center, radius), spec.color)
-                markerOutline(type, selected)?.let { outline ->
-                    drawPath(square(center, radius), outline, style = Stroke(stroke * 0.72f))
-                }
+                outline?.let { drawPath(square(center, radius), it, style = Stroke(stroke * 0.72f)) }
             }
             MarkerShape.HOLLOW_RING -> drawCircle(spec.color, radius - stroke / 2f, center, style = Stroke(stroke))
             MarkerShape.DIAMOND -> drawPath(diamond(center, radius), spec.color)

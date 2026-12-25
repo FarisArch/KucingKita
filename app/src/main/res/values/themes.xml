@@ -1,1 +1,7 @@
-<resources><style name="Theme.KucingKita" parent="android:Theme.Material.Light.NoActionBar" /></resources>
+<resources>
+    <style name="Theme.KucingKita" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FFF8EE</item>
+        <item name="android:statusBarColor">#FFF8EE</item>
+        <item name="android:navigationBarColor">#FFF8EE</item>
+    </style>
+</resources>

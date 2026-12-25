@@ -71,7 +71,7 @@ private fun ModeSwitch(vm: AppViewModel) {
             ) {
                 Text(
                     label, fontSize = 13.sp, fontWeight = if (mode == m) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (mode == m) Color.White else Brown, textAlign = TextAlign.Center,
+                    color = if (mode == m) OnPrimary else Brown, textAlign = TextAlign.Center,
                 )
             }
         }
@@ -163,7 +163,7 @@ private fun StrayHome(vm: AppViewModel, go: (String) -> Unit) {
 
         SectionTitle("Aksi pantas")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MenuTile("Log Bagi Makan", Icons.Filled.Restaurant, Modifier.weight(1f), ActionOrange, Color.White) { feed = true }
+            MenuTile("Log Bagi Makan", Icons.Filled.Restaurant, Modifier.weight(1f), ActionOrange, OnPrimary) { feed = true }
             MenuTile("Log Sighting", Icons.Filled.Visibility, Modifier.weight(1f), CardCream, TextTeal, Brown) { sighting = true }
         }
         Row(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -410,8 +410,8 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
             }
 
             FlowRow(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionChip("Log Sighting", Icons.Filled.Visibility, { addSighting = true }, container = ActionTeal, content = Color.White)
-                ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, container = ActionOrange, content = Color.White)
+                ActionChip("Log Sighting", Icons.Filled.Visibility, { addSighting = true }, container = ActionTeal, content = OnSecondary)
+                ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, container = ActionOrange, content = OnPrimary)
             }
 
             Row(Modifier.padding(top = 12.dp).fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -425,7 +425,7 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                     ) {
                         Text(
                             l, fontSize = 12.sp, lineHeight = 16.sp,
-                            color = if (tab == i) Color.White else Brown,
+                            color = if (tab == i) OnSecondary else Brown,
                             fontWeight = if (tab == i) FontWeight.SemiBold else FontWeight.Normal,
                             maxLines = 2, textAlign = TextAlign.Center,
                             modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp),

@@ -16,7 +16,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -120,7 +119,7 @@ fun MapScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
                     IconButton({ selectedPoint = null }) { Icon(Icons.Default.Close, "Tutup") }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    if (!p.archived) ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, container = ActionOrange, content = Color.White)
+                    if (!p.archived) ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, container = ActionOrange, content = OnPrimary)
                     ActionChip("Sighting", Icons.Filled.Visibility, { sighting = true }, container = TealLight, content = TextTeal)
                     if (p.lat != null && p.lon != null) ActionChip("Navigasi", Icons.Filled.Navigation, { openInMaps(ctx, p.lat!!, p.lon!!, p.name) })
                     ActionChip("Butiran", Icons.Filled.ChevronRight, { vm.selectSpot(p.id); go("spot") })

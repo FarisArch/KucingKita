@@ -37,8 +37,8 @@ private val hariPenuh = listOf("Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "S
 // kekal untuk pembaca skrin.
 private const val HEADER_MAX_SCALE = 1.25f
 
-enum class EvType(val label: String, val color: Color) {
-    VET("Vet", ActionOrange), MAKAN("Makan", ActionTeal), BERAT("Berat", Brown), BDAY("Hari jadi", Color(0xFF8C4A1E))
+enum class EvType(val label: String) {
+    VET("Vet"), MAKAN("Makan"), BERAT("Berat"), BDAY("Hari jadi")
 }
 
 data class CalEvent(val date: LocalDate, val type: EvType, val title: String, val sub: String)
@@ -73,6 +73,7 @@ fun CatCalendar(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vet
     var month by remember { mutableStateOf(YearMonth.now()) }
     var selDay by remember { mutableStateOf(LocalDate.now()) }
     val events = remember(cat, feeds, weights, vets, month) { buildEvents(cat, feeds, weights, vets, month) }
+    val palette = LocalKkPalette.current
     val today = LocalDate.now()
 
     fun go(m: YearMonth) { month = m; selDay = if (m == YearMonth.now()) today else m.atDay(1) }
@@ -120,11 +121,11 @@ fun CatCalendar(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vet
                             else "$dayLabel, ${dayEvents.size} rekod: ${dots.joinToString(", ") { markerA11yLabel(it) }}"
                         }
                         .padding(2.dp).clip(RoundedCornerShape(10.dp))
-                        .background(if (isSel) ActionOrange else Color.Transparent)
+                        .background(if (isSel) CalendarSelectedCell else Color.Transparent)
                         .let { if (date == today && !isSel) it.border(1.dp, ActionOrange, RoundedCornerShape(10.dp)) else it },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
-                    Text("$dayNum", fontSize = 14.sp, lineHeight = 16.sp, color = if (isSel) Color.White else Brown, fontWeight = if (date == today) FontWeight.SemiBold else FontWeight.Normal)
+                    Text("$dayNum", fontSize = 14.sp, lineHeight = 16.sp, color = if (isSel) CalendarSelectedText else Brown, fontWeight = if (date == today) FontWeight.SemiBold else FontWeight.Normal)
                     Row(
                         Modifier.height(10.dp).padding(top = 2.dp),
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -157,7 +158,7 @@ fun CatCalendar(cat: Cat, feeds: List<FeedingLog>, weights: List<WeightLog>, vet
                     .border(1.dp, Hairline, RoundedCornerShape(12.dp)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.width(4.dp).height(32.dp).clip(RoundedCornerShape(2.dp)).background(e.type.color))
+                Box(Modifier.width(4.dp).height(32.dp).clip(RoundedCornerShape(2.dp)).background(markerColor(e.type, palette)))
                 Spacer(Modifier.width(12.dp))
                 Column { Text(e.title, fontWeight = FontWeight.SemiBold); if (e.sub.isNotBlank()) Text(e.sub, fontSize = 12.sp, color = TextMuted) }
             }
