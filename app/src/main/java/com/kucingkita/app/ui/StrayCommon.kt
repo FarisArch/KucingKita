@@ -104,9 +104,16 @@ fun WrapFilterChip(
 }
 
 @Composable
-fun ActionChip(text: String, icon: ImageVector, onClick: () -> Unit, container: Color = Peach, content: Color = Brown) {
+fun ActionChip(
+    text: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    container: Color = Peach,
+    content: Color = Brown,
+) {
     Row(
-        Modifier.clip(RoundedCornerShape(10.dp)).background(container).heightIn(min = 48.dp)
+        modifier.clip(RoundedCornerShape(10.dp)).background(container).heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -137,6 +144,10 @@ fun lastSeenText(ms: Long?): String {
 
 fun daysSince(ms: Long): Long = ChronoUnit.DAYS.between(toLocalDate(ms), LocalDate.now())
 
+/** Stray list row wording: today's last-seen is stated as "Dilihat hari ni", not bare "Hari ni". */
+fun straySeenText(ms: Long?): String =
+    if (ms != null && daysSince(ms) <= 0L) "Dilihat hari ni" else lastSeenText(ms)
+
 fun spotName(spots: List<Spot>, id: Long?): String = spots.firstOrNull { it.id == id }?.name ?: "Tiada spot"
 
 fun catsAtSpot(catSpots: List<CatSpot>, strays: List<StrayCat>, spotId: Long): List<StrayCat> {
@@ -155,6 +166,18 @@ fun lastFeedForSpot(events: List<FeedEvent>, spotId: Long): FeedEvent? =
 
 fun coordsText(lat: Double?, lon: Double?): String =
     if (lat == null || lon == null) "Tiada koordinat" else "%.5f, %.5f".format(lat, lon)
+
+/** Feed history amount: omit the unit when no amount was recorded, e.g. "Makanan kering". */
+fun feedAmountText(foodType: String, quantity: String, unit: String): String {
+    val food = foodType.trim()
+    val q = quantity.trim()
+    if (q.isEmpty()) return food
+    return listOf(food, q, unit.trim()).filter { it.isNotEmpty() }.joinToString(" ")
+}
+
+/** Owned-cat feed log has an optional gram amount; same rule: no dangling unit without amount. */
+fun ownedFeedAmountText(food: String, amountGrams: Int?): String =
+    feedAmountText(food, amountGrams?.toString() ?: "", "g")
 
 fun sexText(sex: Int): String = when (sex) {
     1 -> "Jantan"
@@ -187,7 +210,7 @@ fun RowItem(title: String, main: String, note: String, onDelete: (() -> Unit)? =
             Text(main, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             if (note.isNotBlank()) Text(note, fontSize = 12.sp, color = TextMuted)
         }
-        if (onDelete != null) IconButton(onDelete) { Icon(Icons.Default.Close, "Padam", modifier = Modifier.size(16.dp)) }
+        if (onDelete != null) IconButton(onDelete) { Icon(Icons.Default.Close, "Padam rekod ini", modifier = Modifier.size(16.dp)) }
     }
 }
 

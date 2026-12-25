@@ -324,7 +324,9 @@ private fun MapLibreMapBox(
         if (!list && tiles != Tiles.FAILED) Text(
             MapConfig.provider.attribution,
             fontSize = 10.sp,
-            modifier = Modifier.align(Alignment.BottomStart).background(Cream).padding(4.dp),
+            modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
+                .clip(RoundedCornerShape(6.dp)).background(Cream)
+                .padding(horizontal = 6.dp, vertical = 3.dp),
         )
     }
 }

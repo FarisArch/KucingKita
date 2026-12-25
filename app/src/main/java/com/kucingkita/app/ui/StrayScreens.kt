@@ -112,63 +112,9 @@ private fun StrayHome(vm: AppViewModel, go: (String) -> Unit) {
         waterStaleDays = waterStaleDays,
     )
     val followUps = tnrFollowUps(strays, day)
-    val unknownToday = dailyFeeding.unknownCount
+    val todaySightings = sightings.count { it.timeMillis in day }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        Box(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                .background(TealLight).border(1.dp, Hairline, RoundedCornerShape(20.dp)).padding(20.dp),
-        ) {
-            Column {
-                Text("Kucing jalanan pun\nnak dijaga", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp)
-                Text("Langkah kecil, kasih besar.", fontSize = 12.sp, color = TextMuted, modifier = Modifier.padding(top = 4.dp))
-            }
-        }
-
-        Row(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) { StatTile("${strays.size}", "Kucing dijaga", ActionTeal) }
-            Box(Modifier.weight(1f)) { StatTile("${dailyFeeding.eatingCount}", "Makan hari ini", ActionOrange) }
-            Box(Modifier.weight(1f)) { StatTile("$neutered", "Dah neuter", TextTeal) }
-        }
-        val todaySightings = sightings.count { it.timeMillis in day }
-        if (unknownToday > 0 || todaySightings > 0) Text(
-            listOfNotNull(
-                unknownToday.takeIf { it > 0 }?.let { "+ $it kucing tak dikenali hari ini" },
-                todaySightings.takeIf { it > 0 }?.let { "$it nampak hari ini" },
-            ).joinToString(" · "),
-            fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp), color = TextTeal,
-        )
-
-        SectionTitle("Aksi pantas")
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MenuTile("Log Bagi Makan", Icons.Filled.Restaurant, Modifier.weight(1f), ActionOrange, Color.White) { feed = true }
-            MenuTile("Log Sighting", Icons.Filled.Visibility, Modifier.weight(1f), ActionTeal, Color.White) { sighting = true }
-        }
-        Row(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MenuTile("Peta", Icons.Filled.Map, Modifier.weight(1f), Peach, Brown) { go("map") }
-            MenuTile("Sejarah Sighting", Icons.Filled.History, Modifier.weight(1f), TealLight, Brown) { go("sightings") }
-        }
-
-        SectionTitle("Kemajuan pemandulan", "TNR") { go("tnr") }
-        Card2(Modifier.fillMaxWidth()) {
-            Text("$neutered / $known dah neuter", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            Spacer(Modifier.height(8.dp))
-            SimpleProgress(if (known == 0) 0f else neutered.toFloat() / known)
-            Text(
-                "${strays.count { it.tnrStatus == Tnr.TAK_PASTI }} status belum pasti · " +
-                    "${strays.count { it.tnrStatus == Tnr.BELUM || it.tnrStatus == Tnr.DAH_PLAN }} belum neuter",
-                fontSize = 11.sp, color = TextMuted, modifier = Modifier.padding(top = 4.dp),
-            )
-            followUps.take(3).forEach { s ->
-                Text(
-                    "${s.name}: ${tnrFollowUpText(s, day)}",
-                    fontSize = 11.sp,
-                    color = if (tnrFollowUpOverdue(s, day)) LateText else TextOrange,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-        }
-
         SectionTitle("Spot perlu perhatian (${spotsNeedAttention.size})", "Semua") { go("spots") }
         Card2(Modifier.fillMaxWidth()) {
             if (activeSpots.isEmpty()) Text("Belum ada spot. Tambah spot makan dulu.", fontSize = 13.sp, color = TextMuted)
@@ -205,6 +151,46 @@ private fun StrayHome(vm: AppViewModel, go: (String) -> Unit) {
             TextButton({ addSpot = true }) { Icon(Icons.Default.Add, null); Text("Tambah spot") }
         }
 
+        Row(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f)) { StatTile("${strays.size}", "Kucing dijaga", ActionTeal) }
+            Box(Modifier.weight(1f)) { StatTile("${dailyFeeding.eatingCount}", "Makan hari ini", ActionOrange) }
+            Box(Modifier.weight(1f)) { StatTile("$neutered", "Dah neuter", TextTeal) }
+        }
+        Text(
+            "$todaySightings nampak · ${dailyFeeding.eatingCount} dah makan",
+            fontSize = 12.sp, color = TextTeal, modifier = Modifier.padding(top = 6.dp),
+        )
+
+        SectionTitle("Aksi pantas")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MenuTile("Log Bagi Makan", Icons.Filled.Restaurant, Modifier.weight(1f), ActionOrange, Color.White) { feed = true }
+            MenuTile("Log Sighting", Icons.Filled.Visibility, Modifier.weight(1f), CardCream, TextTeal, Brown) { sighting = true }
+        }
+        Row(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MenuTile("Peta", Icons.Filled.Map, Modifier.weight(1f), Peach, Brown) { go("map") }
+            MenuTile("Sejarah Sighting", Icons.Filled.History, Modifier.weight(1f), TealLight, Brown) { go("sightings") }
+        }
+
+        SectionTitle("Kemajuan pemandulan", "TNR") { go("tnr") }
+        Card2(Modifier.fillMaxWidth()) {
+            Text("$neutered daripada $known yang dirancang dah neuter", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Spacer(Modifier.height(8.dp))
+            SimpleProgress(if (known == 0) 0f else neutered.toFloat() / known)
+            Text(
+                "${strays.count { it.tnrStatus == Tnr.TAK_PASTI }} status belum pasti · " +
+                    "${strays.count { it.tnrStatus == Tnr.BELUM || it.tnrStatus == Tnr.DAH_PLAN }} belum neuter",
+                fontSize = 11.sp, color = TextMuted, modifier = Modifier.padding(top = 4.dp),
+            )
+            followUps.take(3).forEach { s ->
+                Text(
+                    "${s.name}: ${tnrFollowUpText(s, day)}",
+                    fontSize = 11.sp,
+                    color = if (tnrFollowUpOverdue(s, day)) LateText else TextOrange,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        }
+
         SectionTitle("Dah lama tak nampak", "Tetapan") { go("profile") }
         Card2(Modifier.fillMaxWidth()) {
             if (strays.isEmpty()) Text("Belum ada kucing jalanan direkod.", fontSize = 13.sp, color = TextMuted)
@@ -236,7 +222,7 @@ private fun StrayHome(vm: AppViewModel, go: (String) -> Unit) {
                 ) {
                     StrayAvatar(s, 52)
                     Text(s.name, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
-                    Text(lastSeenText(lastSeen[s.id]), fontSize = 11.sp, color = TextTeal)
+                    Text(straySeenText(lastSeen[s.id]), fontSize = 11.sp, color = TextTeal)
                 }
             }
             Column(
@@ -268,13 +254,14 @@ private fun StrayHome(vm: AppViewModel, go: (String) -> Unit) {
 }
 
 @Composable
-private fun MenuTile(text: String, icon: ImageVector, modifier: Modifier, bg: Color, fg: Color, onClick: () -> Unit) {
+private fun MenuTile(text: String, icon: ImageVector, modifier: Modifier, bg: Color, fg: Color, labelColor: Color = fg, onClick: () -> Unit) {
     Column(
-        modifier.heightIn(min = 72.dp).clip(RoundedCornerShape(16.dp)).background(bg).clickable(onClick = onClick).padding(12.dp),
+        modifier.heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp)).background(bg)
+            .border(1.dp, Hairline, RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(icon, null, tint = fg, modifier = Modifier.size(18.dp))
-        Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = fg, lineHeight = 14.sp, modifier = Modifier.padding(top = 4.dp))
+        Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = labelColor, lineHeight = 14.sp, modifier = Modifier.padding(top = 2.dp))
     }
 }
 
@@ -291,7 +278,7 @@ fun StrayCatsScreen(vm: AppViewModel, go: (String) -> Unit) {
     val lastSeen = sightings.groupBy { it.strayId }.mapValues { it.value.maxOf { s -> s.timeMillis } }
     val filtered = strays.filter { query.isBlank() || it.name.contains(query, true) || it.markings.contains(query, true) }
     Column {
-        TopBar("Kucing Jalanan", null) { IconButton({ adding = true }) { Icon(Icons.Default.Add, "Tambah") } }
+        TopBar("Kucing Jalanan", null) { IconButton({ adding = true }) { Icon(Icons.Default.Add, "Tambah kucing jalanan") } }
         OutlinedTextField(
             query, { query = it }, placeholder = { Text("Cari nama / ciri", fontSize = 13.sp) },
             leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true,
@@ -318,7 +305,7 @@ fun StrayCatsScreen(vm: AppViewModel, go: (String) -> Unit) {
                             StrayBadge(Tnr.label(s.tnrStatus), fg, bg)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text(lastSeenText(lastSeen[s.id]), fontSize = 11.sp, color = TextTeal)
+                            Text(straySeenText(lastSeen[s.id]), fontSize = 11.sp, color = TextTeal)
                             Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
                         }
                     }
@@ -364,7 +351,7 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
     Column {
         TopBar(s?.name ?: "Kucing Jalanan", onBack) {
             IconButton({ editing = true }) { Icon(Icons.Default.Edit, "Edit") }
-            IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Lagi") }
+            IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Lain-lain") }
             DropdownMenu(menu, { menu = false }) {
                 DropdownMenuItem({ Text("Tambah ahli care team") }, { addMember = true; menu = false })
                 DropdownMenuItem({ Text("Padam profil") }, { confirm = true; menu = false })
@@ -423,9 +410,8 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
             }
 
             FlowRow(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionChip("Log Sighting", Icons.Filled.Visibility, { addSighting = true }, ActionTeal, Color.White)
-                ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, ActionOrange, Color.White)
-                ActionChip("Nota", Icons.Filled.EditNote, { noting = true })
+                ActionChip("Log Sighting", Icons.Filled.Visibility, { addSighting = true }, container = ActionTeal, content = Color.White)
+                ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, container = ActionOrange, content = Color.White)
             }
 
             Row(Modifier.padding(top = 12.dp).fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -558,16 +544,14 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                                         onDelete = { vm.removeSighting(g) },
                                         undo = { vm.addSighting(g) },
                                     ))
-                                }) { Icon(Icons.Default.Close, "Padam", modifier = Modifier.size(16.dp)) }
+                                }) { Icon(Icons.Default.Close, "Padam rekod ini", modifier = Modifier.size(16.dp)) }
                             }
                         }
                     }
                 }
                 2 -> {
                     SectionTitle("Aktiviti makan")
-                    val eaten = parts.count { it.eating }
                     Card2(Modifier.fillMaxWidth()) {
-                        InfoRow("Kali direkod makan", "$eaten")
                         val eatenIds = parts.filter { it.eating }.map { it.feedId }.toSet()
                         InfoRow("Terakhir makan", feeds.firstOrNull { it.id in eatenIds }?.let { fmtDateTime(it.timeMillis) } ?: "Belum ada rekod")
                         InfoRow("Jumlah log", "${feeds.size}")
@@ -579,7 +563,7 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                             val st = parts.firstOrNull { it.feedId == e.id }
                             RowItem(
                                 fmtDateTime(e.timeMillis),
-                                "${e.foodType} ${e.quantity} ${e.unit}".trim(),
+                                feedAmountText(e.foodType, e.quantity, e.unit),
                                 listOfNotNull(
                                     if (st?.eating == false) "hadir je, tak makan" else "makan",
                                     allSpots.firstOrNull { it.id == e.spotId }?.name,
@@ -648,11 +632,11 @@ fun StrayDetailScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit
                                         onDelete = { vm.removeStrayVet(v) },
                                         undo = { vm.addStrayVet(v) },
                                     ))
-                                }) { Icon(Icons.Default.Close, "Padam", modifier = Modifier.size(16.dp)) }
+                                }) { Icon(Icons.Default.Close, "Padam rekod ini", modifier = Modifier.size(16.dp)) }
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ActionChip("Rekod vet", Icons.Filled.MedicalServices, { addingVet = true }, TealLight, TextTeal)
+                            ActionChip("Rekod vet", Icons.Filled.MedicalServices, { addingVet = true }, container = TealLight, content = TextTeal)
                         }
                     }
                 }
@@ -791,35 +775,51 @@ fun StrayRemindersScreen(vm: AppViewModel, go: (String) -> Unit) {
             val spotsHungry = spots.filter { !it.archived && it.id !in dailyFeeding.bySpot }
             val staleHealth = strays.filter { s -> lastHealth[s.id]?.let { daysSince(it) > 60 } ?: false }
 
-            item { ReminderHead("Susulan TNR", followUps.size) }
-            item { ReminderList(followUps, vm, go) { s -> tnrFollowUpText(s, day) } }
-            item { ReminderHead("Dalam pemulihan", pemulihan.size) }
-            item { ReminderList(pemulihan, vm, go) { s -> Tnr.label(s.tnrStatus) } }
-            item { ReminderHead("Belum neuter / dah plan", belum.size) }
-            item { ReminderList(belum, vm, go) { s -> Tnr.label(s.tnrStatus) } }
-            item { ReminderHead("Spot belum diberi makan hari ni", spotsHungry.size) }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (spotsHungry.isEmpty()) Text("Semua spot dah settle.", fontSize = 13.sp, color = TextMuted)
-                    spotsHungry.forEach { p ->
-                        Card2(Modifier.fillMaxWidth(), onClick = { vm.selectSpot(p.id); go("spot") }) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Filled.Place, null, tint = TextOrange, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(p.name, fontWeight = FontWeight.SemiBold)
-                                    Text("${catsAtSpot(catSpots, strays, p.id).size} kucing · ${p.area.ifBlank { "tiada area" }}", fontSize = 12.sp, color = TextMuted)
+            if (followUps.isNotEmpty()) {
+                item { ReminderHead("Susulan TNR", followUps.size) }
+                item { ReminderList(followUps, vm, go) { s -> tnrFollowUpText(s, day) } }
+            }
+            if (pemulihan.isNotEmpty()) {
+                item { ReminderHead("Dalam pemulihan", pemulihan.size) }
+                item { ReminderList(pemulihan, vm, go) { s -> Tnr.label(s.tnrStatus) } }
+            }
+            if (belum.isNotEmpty()) {
+                item { ReminderHead("Belum neuter / dah plan", belum.size) }
+                item { ReminderList(belum, vm, go) { s -> Tnr.label(s.tnrStatus) } }
+            }
+            if (spotsHungry.isNotEmpty()) {
+                item { ReminderHead("Spot belum diberi makan hari ni", spotsHungry.size) }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        spotsHungry.forEach { p ->
+                            Card2(Modifier.fillMaxWidth(), onClick = { vm.selectSpot(p.id); go("spot") }) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Filled.Place, null, tint = TextOrange, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(p.name, fontWeight = FontWeight.SemiBold)
+                                        Text("${catsAtSpot(catSpots, strays, p.id).size} kucing · ${p.area.ifBlank { "tiada area" }}", fontSize = 12.sp, color = TextMuted)
+                                    }
+                                    StrayBadge("Belum makan", TextOrange, Peach)
                                 }
-                                StrayBadge("Belum makan", TextOrange, Peach)
                             }
                         }
                     }
                 }
             }
-            item { ReminderHead("Dah $notSeenDays hari tak nampak", missing.size) }
-            item { ReminderList(missing, vm, go) { s -> "Terakhir: ${lastSeenText(lastSeen[s.id])}" } }
-            item { ReminderHead("Nota kesihatan dah lama", staleHealth.size) }
-            item { ReminderList(staleHealth, vm, go) { s -> "Nota terakhir: ${lastSeenText(lastHealth[s.id])}" } }
+            if (missing.isNotEmpty()) {
+                item { ReminderHead("Dah $notSeenDays hari tak nampak", missing.size) }
+                item { ReminderList(missing, vm, go) { s -> "Terakhir: ${lastSeenText(lastSeen[s.id])}" } }
+            }
+            if (staleHealth.isNotEmpty()) {
+                item { ReminderHead("Nota kesihatan dah lama", staleHealth.size) }
+                item { ReminderList(staleHealth, vm, go) { s -> "Nota terakhir: ${lastSeenText(lastHealth[s.id])}" } }
+            }
+            val anyClear = followUps.isEmpty() || pemulihan.isEmpty() || belum.isEmpty() ||
+                spotsHungry.isEmpty() || missing.isEmpty() || staleHealth.isEmpty()
+            if (anyClear) item {
+                Text("Tiada peringatan lain.", fontSize = 13.sp, color = TextMuted, modifier = Modifier.padding(top = 4.dp))
+            }
             item { Spacer(Modifier.height(16.dp)) }
         }
     }
@@ -836,7 +836,6 @@ private fun ReminderHead(title: String, count: Int) {
 @Composable
 private fun ReminderList(list: List<StrayCat>, vm: AppViewModel, go: (String) -> Unit, sub: (StrayCat) -> String) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (list.isEmpty()) Text("Semua clear.", fontSize = 12.sp, color = TextMuted)
         list.take(6).forEach { s ->
             Card2(Modifier.fillMaxWidth(), onClick = { vm.selectStray(s.id); go("stray") }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

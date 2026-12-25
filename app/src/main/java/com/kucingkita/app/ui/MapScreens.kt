@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Navigation
@@ -17,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,8 +64,13 @@ fun MapScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
 
     Column {
         TopBar(if (showSightings) "Peta Sighting" else "Peta Spot Makan", onBack) {
-            TextButton({ if (showSightings) sighting = true else feed = true }) {
-                Text(if (showSightings) "+ Sighting" else "+ Makan", fontSize = 12.sp)
+            val addLabel = if (showSightings) "Tambah sighting" else "Tambah spot makan"
+            TextButton(
+                { if (showSightings) sighting = true else feed = true },
+                Modifier.heightIn(min = 48.dp).semantics { contentDescription = addLabel },
+            ) {
+                Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp))
+                Text(if (showSightings) "Sighting" else "Makan", fontSize = 12.sp)
             }
         }
         FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -112,8 +120,8 @@ fun MapScreen(vm: AppViewModel, go: (String) -> Unit, onBack: () -> Unit) {
                     IconButton({ selectedPoint = null }) { Icon(Icons.Default.Close, "Tutup") }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    if (!p.archived) ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, ActionOrange, Color.White)
-                    ActionChip("Sighting", Icons.Filled.Visibility, { sighting = true }, TealLight, TextTeal)
+                    if (!p.archived) ActionChip("Log Makan", Icons.Filled.Restaurant, { feed = true }, container = ActionOrange, content = Color.White)
+                    ActionChip("Sighting", Icons.Filled.Visibility, { sighting = true }, container = TealLight, content = TextTeal)
                     if (p.lat != null && p.lon != null) ActionChip("Navigasi", Icons.Filled.Navigation, { openInMaps(ctx, p.lat!!, p.lon!!, p.name) })
                     ActionChip("Butiran", Icons.Filled.ChevronRight, { vm.selectSpot(p.id); go("spot") })
                 }

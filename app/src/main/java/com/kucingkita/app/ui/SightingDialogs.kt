@@ -24,7 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,6 +72,8 @@ fun SightingDialog(
     var pickTime by rememberSaveable { mutableStateOf(false) }
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    var actionBarHeight by remember { mutableStateOf(80.dp) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
             val path = vm.storePhoto(uri)
@@ -79,12 +83,19 @@ fun SightingDialog(
     }
 
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.92f).windowInsetsPadding(WindowInsets.systemBars).imePadding().clip(RoundedCornerShape(20.dp)).background(Cream)) {
+        // 0.96f gives the scroll content enough room that the Tingkah laku row clears
+        // the overlaid Batal/Simpan bar at initial open on a standard phone.
+        Column(Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.96f).windowInsetsPadding(WindowInsets.systemBars).imePadding().clip(RoundedCornerShape(20.dp)).background(Cream)) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (initial == null) "Log Sighting" else "Betulkan Sighting", fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.weight(1f))
                 IconButton(onDismiss) { Icon(Icons.Default.Close, "Tutup") }
             }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp).padding(bottom = actionBarHeight),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                 if (strays.isEmpty()) Text("Tambah kucing jalanan dulu ya.", fontSize = 12.sp, color = TextOrange)
                 else Box {
                     OutlinedButton({ catMenu = true }, Modifier.fillMaxWidth()) {
@@ -130,11 +141,15 @@ fun SightingDialog(
                 }
 
                 SectionTitle("Selera makan")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    maxItemsInEachRow = 2,
+                ) {
                     appetites.forEach { a -> WrapFilterChip(appetite == a, { appetite = if (appetite == a) "" else a }, a) }
                 }
                 SectionTitle("Tingkah laku")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     behaviours.forEach { b -> WrapFilterChip(behaviour == b, { behaviour = if (behaviour == b) "" else b }, b) }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -158,26 +173,32 @@ fun SightingDialog(
                     Text(if (photo == null) "Tambah gambar (pilihan)" else "Gambar dah dipilih", fontSize = 12.sp)
                 }
                 Spacer(Modifier.height(8.dp))
-            }
-            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onDismiss, Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Batal") }
-                Button(
-                    {
-                        catId?.let { id ->
-                            val rec = (initial ?: Sighting(strayId = id, timeMillis = time, place = "")).copy(
-                                strayId = id, timeMillis = time, place = place.trim(), note = note.trim(),
-                                lat = lat, lon = lon, accuracy = acc, locationSource = source, spotId = spotId, photoPath = photo,
-                                appetite = appetite, behaviour = behaviour, health = health.trim(),
-                            )
-                            if (initial == null) vm.addSighting(rec) else vm.updateSighting(rec)
-                        }
-                        onDismiss()
-                    },
-                    Modifier.weight(1.4f).heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = ActionTeal),
-                    enabled = catId != null,
-                ) { Text("Simpan", fontWeight = FontWeight.SemiBold) }
+                }
+                Row(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Cream)
+                        .onSizeChanged { actionBarHeight = with(density) { it.height.toDp() } }
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(onDismiss, Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Batal") }
+                    Button(
+                        {
+                            catId?.let { id ->
+                                val rec = (initial ?: Sighting(strayId = id, timeMillis = time, place = "")).copy(
+                                    strayId = id, timeMillis = time, place = place.trim(), note = note.trim(),
+                                    lat = lat, lon = lon, accuracy = acc, locationSource = source, spotId = spotId, photoPath = photo,
+                                    appetite = appetite, behaviour = behaviour, health = health.trim(),
+                                )
+                                if (initial == null) vm.addSighting(rec) else vm.updateSighting(rec)
+                            }
+                            onDismiss()
+                        },
+                        Modifier.weight(1.4f).heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = ActionOrange),
+                        enabled = catId != null,
+                    ) { Text("Simpan", fontWeight = FontWeight.SemiBold) }
+                }
             }
         }
     }

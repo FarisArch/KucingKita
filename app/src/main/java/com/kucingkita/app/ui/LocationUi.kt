@@ -78,7 +78,7 @@ private fun GpsAction(onGetGps: suspend () -> Fix?, onFix: (Fix) -> Unit) {
         else message = "Izin lokasi tak diberi. Kau masih boleh isi lokasi secara manual."
     }
 
-    OutlinedButton(
+    FilledTonalButton(
         onClick = {
             if (Loc.hasPermission(ctx)) grab()
             else {
@@ -89,6 +89,7 @@ private fun GpsAction(onGetGps: suspend () -> Fix?, onFix: (Fix) -> Unit) {
         enabled = !busy && !requesting,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         shape = RoundedCornerShape(12.dp),
+        colors = ButtonDefaults.filledTonalButtonColors(containerColor = TealLight, contentColor = TextTeal),
     ) {
         if (busy) {
             CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -140,8 +141,9 @@ fun LocationField(
             )
             OutlinedTextField(
                 text, onText, modifier = Modifier.fillMaxWidth(),
-                minLines = 1, maxLines = 2, supportingText = { Text(hint) },
+                minLines = 1, maxLines = 3,
             )
+            Text(hint, fontSize = 11.sp, lineHeight = 15.sp, color = TextMuted)
         }
     }
     if (picking) MapPickerDialog(
