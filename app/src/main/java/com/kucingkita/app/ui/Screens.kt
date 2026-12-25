@@ -45,13 +45,13 @@ private data class NavTab(val route: String, val label: String, val icon: ImageV
 
 /** Same five tabs in the same order for both modes; only the mode-owned destinations differ. */
 private fun navTabsFor(mode: Mode): List<NavTab> = if (mode == Mode.STRAY) listOf(
-    NavTab("home", "Beranda", Icons.Filled.Home),
+    NavTab("home", "Home", Icons.Filled.Home),
     NavTab("straycats", "Kucing", Icons.Filled.Pets),
     NavTab("spots", "Spot", Icons.Filled.Place),
     NavTab("strayreminders", "Peringatan", Icons.Filled.Notifications),
     NavTab("profile", "Profil", Icons.Filled.Person),
 ) else listOf(
-    NavTab("home", "Beranda", Icons.Filled.Home),
+    NavTab("home", "Home", Icons.Filled.Home),
     NavTab("cats", "Kucing", Icons.Filled.Pets),
     NavTab("spots", "Spot", Icons.Filled.Place),
     NavTab("reminders", "Peringatan", Icons.Filled.Notifications),
